@@ -48,7 +48,7 @@ PG_FieldPlanted(field, now) {
 }
 
 PG_FieldHarvested(field, now) {
-    PG_FieldTick(field, now)
+    PG_FieldTick(field, now, PG_SessionContinuous(GetRobloxHWND()) || PG_OfflineVoucher())
     record := IniRead("settings\nm_config.ini", "PlanterDegradation", PG_FieldKey(field), "")
     level := PG_HarvestLevel(PG_DecayedLevel(record, now), PG_AccruedOf(record))
     IniWrite Round(level, 4) "|" Round(now) "|empty|0", "settings\nm_config.ini", "PlanterDegradation", PG_FieldKey(field)
@@ -59,25 +59,39 @@ PG_FieldCleared(field, now) {
     IniWrite Round(PG_FieldLevel(field, now), 4) "|" Round(now) "|empty|0", "settings\nm_config.ini", "PlanterDegradation", PG_FieldKey(field)
 }
 
-PG_FieldTick(field, now) {
+PG_OfflineVoucher() {
+    return IniRead("settings\nm_config.ini", "Planters", "PlanterOfflineVoucher", 0) = 1
+}
+
+PG_SessionContinuous(hwnd) {
+    previous := IniRead("settings\nm_config.ini", "PlanterDegradation", "SessionHandle", 0)
+    IniWrite hwnd, "settings\nm_config.ini", "PlanterDegradation", "SessionHandle"
+    return hwnd && previous = hwnd
+}
+
+PG_FieldTick(field, now, continuous := false) {
     record := IniRead("settings\nm_config.ini", "PlanterDegradation", PG_FieldKey(field), "")
     parts := StrSplit(record, "|")
     if (parts.Length < 3 || parts[3] != "busy" || !IsNumber(parts[1]) || !IsNumber(parts[2]))
         return
-    accrued := PG_AccruedOf(record)+Min(Max(0, now-Number(parts[2])), 150)
+    gap := Max(0, now-Number(parts[2]))
+    accrued := PG_AccruedOf(record)+(continuous ? gap : Min(gap, 150))
     IniWrite parts[1] "|" Round(now) "|busy|" Round(accrued), "settings\nm_config.ini", "PlanterDegradation", PG_FieldKey(field)
 }
 
 PG_TickFields() {
-    if !GetRobloxHWND()
+    if !(hwnd := GetRobloxHWND()) {
+        IniWrite 0, "settings\nm_config.ini", "PlanterDegradation", "SessionHandle"
         return
+    }
+    continuous := PG_SessionContinuous(hwnd) || PG_OfflineVoucher()
     now := nowUnix(), seen := Map()
     Loop 3 {
         field := IniRead("settings\nm_config.ini", "Planters", "PlanterField" A_Index, "None")
         if (field = "None" || field = "" || seen.Has(field))
             continue
         seen[field] := 1
-        PG_FieldTick(field, now)
+        PG_FieldTick(field, now, continuous)
     }
 }
 
