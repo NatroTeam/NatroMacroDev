@@ -878,6 +878,7 @@ nm_importConfig()
 		, "AdaptivePlanterGatherInterrupt", 0
 		, "ConvertFullBagHarvest", 0
 		, "GatherPlanterLoot", 1
+		, "PlanterOfflineVoucher", 0
 		, "PlasticPlanterCheck", 1
 		, "CandyPlanterCheck", 1
 		, "BlueClayPlanterCheck", 1
@@ -3226,8 +3227,8 @@ MainGui.Add("Text", "x250 y61 w100 h20 +Center +BackgroundTrans vTextZone1" hidd
 MainGui.Add("Text", "x250 y142 w100 h20 +Center +BackgroundTrans vTextZone2" hidden, "-- 5 bee zone --")
 MainGui.Add("Text", "x250 y195 w100 h20 +Center +BackgroundTrans vTextZone3" hidden, "-- 10 bee zone --")
 MainGui.Add("Text", "x375 y61 w100 h20 +Center +BackgroundTrans vTextZone4" hidden, "-- 15 bee zone --")
-MainGui.Add("Text", "x375 y128 w100 h20 +Center +BackgroundTrans vTextZone5" hidden, "-- 25 bee zone --")
-MainGui.Add("Text", "x375 y153 w100 h20 +Center +BackgroundTrans vTextZone6" hidden, "-- 35 bee zone --")
+MainGui.Add("Text", "x375 y120 w100 h20 +Center +BackgroundTrans vTextZone5" hidden, "-- 25 bee zone --")
+MainGui.Add("Text", "x375 y143 w100 h20 +Center +BackgroundTrans vTextZone6" hidden, "-- 35 bee zone --")
 
 MainGui.SetFont("s8 cDefault Norm", "Tahoma")
 (GuiCtrl := MainGui.Add("CheckBox", "x258 y72 vDandelionFieldCheck Disabled Checked" DandelionFieldCheck hidden, "Dandelion (COM)")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
@@ -3241,16 +3242,17 @@ MainGui.SetFont("s8 cDefault Norm", "Tahoma")
 (GuiCtrl := MainGui.Add("CheckBox", "xp y206 w93 h13 vPineappleFieldCheck Disabled Checked" PineappleFieldCheck hidden, "Pineapple (SAT)")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
 (GuiCtrl := MainGui.Add("CheckBox", "xp y220 vStumpFieldCheck Disabled Checked" StumpFieldCheck hidden, "Stump (MOT)")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
 (GuiCtrl := MainGui.Add("CheckBox", "xp+122 y72 vCactusFieldCheck Disabled Checked" CactusFieldCheck hidden, "Cactus (INV)")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
-(GuiCtrl := MainGui.Add("CheckBox", "xp y86 vPumpkinFieldCheck Disabled Checked" PumpkinFieldCheck hidden, "Pumpkin (SAT)")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
-(GuiCtrl := MainGui.Add("CheckBox", "xp y100 vPineTreeFieldCheck Disabled Checked" PineTreeFieldCheck hidden, "Pine Tree (COM)")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
-(GuiCtrl := MainGui.Add("CheckBox", "xp y114 vRoseFieldCheck Disabled Checked" RoseFieldCheck hidden, "Rose (MOT)")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
-(GuiCtrl := MainGui.Add("CheckBox", "xp y139 vMountainTopFieldCheck Disabled Checked" MountainTopFieldCheck hidden, "Mountain Top (INV)")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
-(GuiCtrl := MainGui.Add("CheckBox", "xp y164 vCoconutFieldCheck Disabled Checked" CoconutFieldCheck hidden, "Coconut (REF)")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
-(GuiCtrl := MainGui.Add("CheckBox", "xp y178 vPepperFieldCheck Disabled Checked" PepperFieldCheck hidden, "Pepper (INV)")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
+(GuiCtrl := MainGui.Add("CheckBox", "xp y84 vPumpkinFieldCheck Disabled Checked" PumpkinFieldCheck hidden, "Pumpkin (SAT)")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
+(GuiCtrl := MainGui.Add("CheckBox", "xp y96 vPineTreeFieldCheck Disabled Checked" PineTreeFieldCheck hidden, "Pine Tree (COM)")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
+(GuiCtrl := MainGui.Add("CheckBox", "xp y108 vRoseFieldCheck Disabled Checked" RoseFieldCheck hidden, "Rose (MOT)")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
+(GuiCtrl := MainGui.Add("CheckBox", "xp y131 vMountainTopFieldCheck Disabled Checked" MountainTopFieldCheck hidden, "Mountain Top (INV)")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
+(GuiCtrl := MainGui.Add("CheckBox", "xp y154 vCoconutFieldCheck Disabled Checked" CoconutFieldCheck hidden, "Coconut (REF)")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
+(GuiCtrl := MainGui.Add("CheckBox", "xp y166 vPepperFieldCheck Disabled Checked" PepperFieldCheck hidden, "Pepper (INV)")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
 
-MainGui.Add("Text", "x354 y196 w144 h36 0x7 vTextBox1" hidden)
-(GuiCtrl := MainGui.Add("CheckBox", "x358 y200 w138 h13 vConvertFullBagHarvest Disabled Checked" ConvertFullBagHarvest hidden, "Convert Full Bag Harvest")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
-(GuiCtrl := MainGui.Add("CheckBox", "x358 y216 w138 h13 vGatherPlanterLoot Disabled Checked" GatherPlanterLoot hidden, "Gather Planter Loot")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
+MainGui.Add("Text", "x354 y188 w144 h48 0x7 vTextBox1" hidden)
+(GuiCtrl := MainGui.Add("CheckBox", "x358 y192 w138 h13 vConvertFullBagHarvest Disabled Checked" ConvertFullBagHarvest hidden, "Convert Full Bag Harvest")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
+(GuiCtrl := MainGui.Add("CheckBox", "x358 y206 w138 h13 vGatherPlanterLoot Disabled Checked" GatherPlanterLoot hidden, "Gather Planter Loot")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
+(GuiCtrl := MainGui.Add("CheckBox", "x358 y220 w138 h13 vPlanterOfflineVoucher Disabled Checked" PlanterOfflineVoucher hidden, "Offline Voucher Active")).Section := "Planters", GuiCtrl.OnEvent("Click", nm_saveConfig)
 SetLoadingProgress(38)
 
 ;Manual Planters
@@ -3358,6 +3360,7 @@ try {
 }
 
 SetTimer Background, 2000
+SetTimer PG_TickFields, 60000
 if (A_Args.Has(1) && (A_Args[1] = 1)){
 	ForceStart := 1
 	SetTimer start, -1000
@@ -3941,6 +3944,7 @@ nm_TabPlantersLock(){
 	MainGui["gatherFieldSipping"].Enabled := 0
 	MainGui["ConvertFullBagHarvest"].Enabled := 0
 	MainGui["GatherPlanterLoot"].Enabled := 0
+	MainGui["PlanterOfflineVoucher"].Enabled := 0
 	MainGui["PlasticPlanterCheck"].Enabled := 0
 	MainGui["CandyPlanterCheck"].Enabled := 0
 	MainGui["BlueClayPlanterCheck"].Enabled := 0
@@ -4015,6 +4019,7 @@ nm_TabPlantersUnLock(){
 	MainGui["gatherFieldSipping"].Enabled := 1
 	MainGui["ConvertFullBagHarvest"].Enabled := 1
 	MainGui["GatherPlanterLoot"].Enabled := 1
+	MainGui["PlanterOfflineVoucher"].Enabled := 1
 	MainGui["PlasticPlanterCheck"].Enabled := 1
 	MainGui["CandyPlanterCheck"].Enabled := 1
 	MainGui["BlueClayPlanterCheck"].Enabled := 1
@@ -6094,7 +6099,7 @@ ba_planterSwitch(*){
 		,"PlasticPlanterCheck","CandyPlanterCheck","BlueClayPlanterCheck","RedClayPlanterCheck","TackyPlanterCheck","PesticidePlanterCheck"
 		,"HeatTreatedPlanterCheck","HydroponicPlanterCheck","PetalPlanterCheck","PlanterOfPlentyCheck","PaperPlanterCheck","TicketPlanterCheck"
 		,"gotoPlanterField","gatherFieldSipping","TextMax","MaxAllowedPlanters","MaxAllowedPlantersText"
-	,"TextAllowedPlanters","TextAllowedFields","TimersButton","SimulatePlantersButton","ConvertFullBagHarvest","GatherPlanterLoot","TextBox1","TextBuffer","PlanterBuffer","PlanterBufferUpDown","PlanterBufferHelp","AdaptivePlanterGatherInterrupt"
+	,"TextAllowedPlanters","TextAllowedFields","TimersButton","SimulatePlantersButton","ConvertFullBagHarvest","GatherPlanterLoot","PlanterOfflineVoucher","TextBox1","TextBuffer","PlanterBuffer","PlanterBufferUpDown","PlanterBufferHelp","AdaptivePlanterGatherInterrupt"
 		,"NPLeft","NPRight","NP1Left","NP1Right","NP2Left","NP2Right","NP3Left","NP3Right","NP4Left","NP4Right","NP5Left","NP5Right"]
 	, ManualPlantersControls := ["MHeader1Text","MHeader2Text","MHeader3Text"
 		,"MSlot1PlanterText","MSlot1FieldText","MSlot1SettingsText","MSlot1SeparatorLine"
@@ -6721,6 +6726,7 @@ ba_saveConfig_(*){ ;//todo: needs replacing!
 	AdaptivePlanterGatherInterrupt := MainGui["AdaptivePlanterGatherInterrupt"].Value
 	ConvertFullBagHarvest := MainGui["ConvertFullBagHarvest"].Value
 	GatherPlanterLoot := MainGui["GatherPlanterLoot"].Value
+	PlanterOfflineVoucher := MainGui["PlanterOfflineVoucher"].Value
 	PlasticPlanterCheck := MainGui["PlasticPlanterCheck"].Value
 	CandyPlanterCheck := MainGui["CandyPlanterCheck"].Value
 	BlueClayPlanterCheck := MainGui["BlueClayPlanterCheck"].Value
@@ -6803,6 +6809,7 @@ ba_saveConfig_(*){ ;//todo: needs replacing!
 	IniWrite AdaptivePlanterGatherInterrupt, "settings\nm_config.ini", "Planters", "AdaptivePlanterGatherInterrupt"
 	IniWrite ConvertFullBagHarvest, "settings\nm_config.ini", "Planters", "ConvertFullBagHarvest"
 	IniWrite GatherPlanterLoot, "settings\nm_config.ini", "Planters", "GatherPlanterLoot"
+	IniWrite PlanterOfflineVoucher, "settings\nm_config.ini", "Planters", "PlanterOfflineVoucher"
 }
 
 ; STATUS TAB
@@ -21095,6 +21102,7 @@ ba_harvestPlanter(planterNum){
 			IniWrite 0, "settings\nm_config.ini", "Planters", "PlanterEstPercent" planterNum
 			IniWrite PlanterGlitter%planterNum%, "settings\nm_config.ini", "Planters", "PlanterGlitter" planterNum
 			IniWrite PlanterGlitterC%planterNum%, "settings\nm_config.ini", "Planters", "PlanterGlitterC" planterNum
+			PG_FieldCleared(fieldName, nowUnix())
 			return 1
 		}
 		else
@@ -21155,6 +21163,7 @@ ba_harvestPlanter(planterNum){
 		PlanterHarvestNow%planterNum% := 0
 		IniWrite 0, "settings\nm_config.ini", "Planters", "PlanterHarvestNow" planterNum
 		ba_PlanterAccepted(planterNum)
+		PG_FieldHarvested(fieldName, nowUnix())
 		;reset values
 		PlanterName%planterNum% := "None"
 		PlanterField%planterNum% := "None"
@@ -21266,6 +21275,7 @@ ba_SavePlacedPlanter(fieldName, planter, planterNum, nectar, buildToFull := fals
     Last%nectar%Field := fieldName
     PG_Save(planterNum, planter[1], fieldName, now)
     PG_SaveModel(planterNum, planter, fieldName)
+    PG_FieldPlanted(fieldName, now)
     PG_Intent(planterNum, planter[1], fieldName, phase = "" ? (buildToFull ? "Build" : "Maintain") : phase,
         interval >= Round(planter[4]*3600))
     IniWrite planter[1] "|" fieldName "|" now "|0", "settings\nm_config.ini", "Planters", "PlanterObservation" planterNum
@@ -21603,6 +21613,7 @@ mp_PlantPlanter(PlanterIndex) {
 	}
 
 	PG_Save(PlanterIndex, PlanterName%PlanterIndex%, PlanterField%PlanterIndex%, nowUnix())
+	PG_FieldPlanted(PlanterField%PlanterIndex%, nowUnix())
 	PlanterEstPercent%PlanterIndex% := Round(PG_Yield(ba_GetPlanterStats(PlanterName%PlanterIndex%, PlanterField%PlanterIndex%), nowUnix(), PlanterHarvestTime%PlanterIndex%), 1)
 	IniWrite PlanterEstPercent%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterEstPercent" PlanterIndex
 	IniWrite PlanterName%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterName" PlanterIndex
@@ -21749,6 +21760,7 @@ mp_HarvestPlanter(PlanterIndex) {
 				mp_UpdateCycles()
 			}
 
+			PG_FieldCleared(MFieldName, nowUnix())
 			PlanterName%PlanterIndex% := "None"
 			PlanterField%PlanterIndex% := "None"
 			PlanterNectar%PlanterIndex% := "None"
@@ -21854,6 +21866,7 @@ mp_HarvestPlanter(PlanterIndex) {
 			mp_UpdateCycles()
 		}
 
+		PG_FieldHarvested(MFieldName, nowUnix())
 		PlanterName%PlanterIndex% := "None"
 		PlanterField%PlanterIndex% := "None"
 		PlanterNectar%PlanterIndex% := "None"
