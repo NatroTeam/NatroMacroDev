@@ -16854,7 +16854,7 @@ nm_GoGather(){
 
 			Send "{ " RotDown " 10}{ " RotUp " 7}{" ZoomIn " 10}"
 
-			if !nm_HiveCameraDirection()
+			if !nm_HiveCameraDirection(true) ; fromWhirligig flag
 				nm_setStatus("Warning", "Unable to confirm hive!")
 			
 			LastWhirligig:=nowUnix()
