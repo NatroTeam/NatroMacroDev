@@ -11135,7 +11135,7 @@ nm_Reset(checkAll := 1, wait := 2000, convert := 1, force := 0)
 		; 		break
 		; }
 		
-		if nm_ConfirmAtHive() || nm_SetHiveCameraDirection() > 0
+		if nm_ConfirmAtHive() || nm_HiveCameraDirection() > 0
 		{
 			HiveConfirmed := 1
 			break
@@ -11162,21 +11162,17 @@ nm_Reset(checkAll := 1, wait := 2000, convert := 1, force := 0)
 	if convert = 1 
 		nm_convert()
 
-	if ((nowUnix() - resetTime) < wait)
+	if (nowUnix() - resetTime) < wait
 	{
-		remaining := Floor((wait-(nowUnix()-resetTime))/1000) ;seconds
-		if remaining>5
-		{
-			Sleep 1000
-			nm_setStatus("Waiting", remaining . " Seconds")
-			Sleep((remaining-1)*1000)
-		}
-		else
-			Sleep(remaining*1000)
+		remaining := Floor((wait - (nowUnix() - resetTime)) / 1000)
+
+		if remaining > 5
+			nm_setStatus("Waiting", remaining " Seconds")
+
+		Sleep remaining * 1000
 	}
 
-
-	return hiveconfirmed
+	return HiveConfirmed
 }
 
 ClearResidualPrompts()
@@ -11337,25 +11333,29 @@ nm_spawnMoveTo(moves) {
     }
     return script
 }
-nm_SetHiveCameraDirection() {
+nm_HiveCameraDirection(fromWhirligig := false) {
     global HiveConfirmed, RotRight, ZoomOut
 
-    ; Check current direction, expected direction, then 16 rotations.
-    loop 18
-	{
-        if A_Index = 2
-		{
+    ; current direction, expected direction, then 16 rotations
+	; if whirligig, skip straight to thw 16.
+
+    loop fromWhirligig ? 16 : 18
+    {
+        n := A_Index + (fromWhirligig ? 2 : 0) 
+
+        if n = 2
+        {
             Send "{" RotRight " 4}"
             Sleep 150
         }
-		else if A_Index > 2
-		{
+        else if n > 2
+        {
             Send "{" RotRight "}"
             Sleep 125
         }
-c
+
         if CheckHoneycomb() > 0
-		{
+        {
             HiveConfirmed := 1
             break
         }
@@ -16854,7 +16854,7 @@ nm_GoGather(){
 
 			Send "{ " RotDown " 10}{ " RotUp " 7}{" ZoomIn " 10}"
 
-			if !nm_SetHiveCameraDirection()
+			if !nm_HiveCameraDirection()
 				nm_setStatus("Warning", "Unable to confirm hive!")
 			
 			LastWhirligig:=nowUnix()
