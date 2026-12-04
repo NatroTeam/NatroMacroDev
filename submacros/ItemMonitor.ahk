@@ -339,55 +339,26 @@ SendItemReport(reportHourKey)
 
 DetectItems()
 {
-    global CollectedItems, item_map, LastDetectionTime, LastDetectedValue, QueryTotal, ItemTimeline, StartTime
+    global CollectedItems, item_map, Enumeration, LastDetectionTime, LastDetectedValue, QueryTotal, ItemTimeline, StartTime
     static QuickDetectionWindow := 6000
 
-    pBMFullHaystack := CreateHaystack()
-    pBMHaystack := IsolateHaystack(pBMFullHaystack)
-    if (pBMHaystack != pBMFullHaystack)
-        Gdip_DisposeImage(pBMFullHaystack)
-    QueryTotal++
+    pBMHaystack := IsolateHaystack(CreateHaystack()), QueryTotal++, x := ""
 
-    matchedItem := ""
     for itemName, itemData in item_map
     {
-        itemBitmap := itemData.pBMHaystack
-        if (itemBitmap && Gdip_ImageSearch(pBMHaystack, itemBitmap))
+        if (itemData.pBMHaystack && Gdip_ImageSearch(pBMHaystack, itemData.pBMHaystack))
         {
-            matchedItem := itemName
+            x := itemName
             break
         }
     }
-
-    if !matchedItem
-    {
-        Gdip_DisposeImage(pBMHaystack)
-        return
-    }
-
-    pBMDigits := IsolateDigits(pBMHaystack, itemBitmap)
-    Gdip_DisposeImage(pBMHaystack)
-    if !pBMDigits
-        return
-
-    detectedValue := DetectDigits(pBMDigits)
-    Gdip_DisposeImage(pBMDigits)
-
-    currentTime := A_TickCount
-    if (LastDetectionTime.Has(matchedItem) && currentTime - LastDetectionTime[matchedItem] < QuickDetectionWindow)
-        amount := Max(0, detectedValue - LastDetectedValue[matchedItem])
-    else
-        amount := detectedValue
-
+    if (!x || !(pBMDigits := IsolateDigits(pBMHaystack, item_map[x].pBMHaystack)))
+        return Gdip_DisposeImage(pBMHaystack)
+    n := DetectDigits(pBMDigits), Gdip_DisposeImage(pBMDigits), Gdip_DisposeImage(pBMHaystack), currentTime := A_TickCount
+    amount := (LastDetectionTime.Has(x) && (currentTime - LastDetectionTime[x] < QuickDetectionWindow)) ? Max(0, n - LastDetectedValue[x]) : n
     if (amount > 0)
-    {
-        CollectedItems[matchedItem] := (CollectedItems.Has(matchedItem) ? CollectedItems[matchedItem] : 0) + amount
-        minuteSlot := DateDiff(A_Now, StartTime, "Seconds") // 60
-        ItemTimeline[minuteSlot] := (ItemTimeline.Has(minuteSlot) ? ItemTimeline[minuteSlot] : 0) + amount
-    }
-
-    LastDetectionTime[matchedItem] := currentTime
-    LastDetectedValue[matchedItem] := detectedValue
+        CollectedItems[x] := (CollectedItems.Has(x) ? CollectedItems[x] : 0) + amount, minuteSlot := DateDiff(A_Now, StartTime, "Seconds") // 60, ItemTimeline[minuteSlot] := (ItemTimeline.Has(minuteSlot) ? ItemTimeline[minuteSlot] : 0) + amount
+    LastDetectionTime[x] := currentTime, LastDetectedValue[x] := n
 }
 
 CreateHaystack()
