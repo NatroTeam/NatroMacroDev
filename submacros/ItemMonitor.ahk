@@ -86,7 +86,7 @@ GetPreferredDisplayLanguage()
     return StrGet(languages) ; first preferred installed display language
 }
 
-SendItemReport(reportHourKey)
+SendItemReport(ReportHourNow)
 {
     global pBM, G, versionID, const_regions, graph_regions, Graphing, NatroVersionID, CollectedItems, QueryTotal, StartTime, SessionStartTime, os_version, displayLanguage, w, h, ItemTimeline, item_map
     pBMReport := Gdip_CloneBitmap(pBM), GReport := Gdip_GraphicsFromImage(pBMReport), Gdip_SetSmoothingMode(GReport, 4), Gdip_SetInterpolationMode(GReport, 7)
@@ -164,7 +164,7 @@ SendItemReport(reportHourKey)
     }
 
     region := const_regions["ItemMonitor"], pBrush := Gdip_BrushCreateSolid(0xff201e20), Gdip_FillRoundedRectangle(GReport, pBrush, region.x + 5, region.y + 60, region.w - 10, region.h - 65, 15), Gdip_DeleteBrush(pBrush)
-    lineHeight := 50, startY := region.y + 70, reportBoundary := reportHourKey "0000"
+    lineHeight := 50, startY := region.y + 70, reportBoundary := ReportHourNow "0000"
     hourSeconds := DateDiff(reportBoundary, StartTime, "Seconds")
     sessionSeconds := DateDiff(reportBoundary, SessionStartTime, "Seconds")
     eggData := (Random(1, 100) = 1) ? EasterEgg() : ""
@@ -280,7 +280,7 @@ SendItemReport(reportHourKey)
 
         {
             "embeds": [{
-                "title": "**[' SubStr(reportHourKey, 9, 2) ':00:00] Item Report**",
+                "title": "**[' SubStr(ReportHourNow, 9, 2) ':00:00] Item Report**",
                 "color": "14052794",
                 "image": {"url": "attachment://file.png"}
             }]
@@ -590,7 +590,6 @@ DecodeEasterEgg(encoded)
 ; ▰▰▰▰▰
 ; startup finished, set start time
 SessionStartTime := StartTime := A_Now
-
 lastReportHour := SubStr(A_Now, 1, 10)
 
 ; indefinite loop of detection and reporting
@@ -608,4 +607,3 @@ loop
 	}
 	DetectItems()
 }
-
