@@ -46,11 +46,17 @@ GetRobloxHWND()
  * @note kinda embarassed to put my namestake on this but yea.
  * @description looser y offset function that uses the existence of a 
  * rounded rect containing black text to find y offset 
- * @note im better than you sp
  */
 GetYOffset(hwnd?, &fail?)
 {
     static hR := 0, off := 0
+
+    ; this is for tuning later down the line if ever needed.
+    whiteMinBrightness := 192, whiteMinChannelPercent := 80, blackMaxBrightness := 128
+    whiteBandMinWidth := 20, whiteBandMinFillPercent := 60, blackTextMinPixels := 3
+    roundedMinHeight := 10, roundedMinWidthToHeight := 2
+    roundedMinCornerInset := -150, roundedMaxSideDrift := 2, roundedSideSampleDivisor := 8
+    roundedMinHeight := Max(3, roundedMinHeight), roundedSideSampleDivisor := Max(1, roundedSideSampleDivisor)
     hwnd := IsSet(hwnd) ? hwnd : GetRobloxHWND(), fail := 1
 
     if (!hwnd || !WinExist("ahk_id " hwnd) || !GetRobloxClientPos(hwnd))
@@ -59,22 +65,20 @@ GetYOffset(hwnd?, &fail?)
     if hwnd = hR
         return (fail := 0, off)
 
-    pBM := Gdip_BitmapFromScreen(windowX + windowWidth // 2 "|" windowY "|295|100")
+    captureX := windowX + (windowWidth - 295) // 2
+    pBM := Gdip_BitmapFromScreen(captureX "|" windowY "|295|100")
 
     if pBM <= 0
         return 0
     
-    ; not sure if this is faster but ill do some testing on pc after i commit.
-    ; w := Gdip_GetImageWidth(pBM), h := Gdip_GetImageHeight(pBM)
-    Gdip_GetimageDimensions(&w, &h)
+    w := Gdip_GetImageWidth(pBM), h := Gdip_GetImageHeight(pBM)
 
      ; unexpectedly lock bits returns 0k (int 0) on success so if we can't lock bits we skip 
      ; https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nf-gdiplusheaders-bitmap-lockbits
 
-    if (w < 40 || h < 10 || Gdip_LockBits(pBM, 0, 0, w, h, &st, &sc, &bd, 1))
+    if (w < whiteBandMinWidth || h < roundedMinHeight || Gdip_LockBits(pBM, 0, 0, w, h, &st, &sc, &bd, 1))
         return (Gdip_DisposeImage(pBM), 0)
 
-    ; i know its messy but its extremely optimised.
     leftEdges := [], rightEdges := [], top := 0, yOff := 0
     loop h + 1
     {
@@ -85,24 +89,29 @@ GetYOffset(hwnd?, &fail?)
                 c := NumGet(sc + y*st + (A_Index-1)*4, "UInt")
                 hi := Max((c>>16)&255, (c>>8)&255, c&255)
                 lo := Min((c>>16)&255, (c>>8)&255, c&255)
-                if (hi >= 192 && lo*5 >= hi*4)
+                if (hi >= whiteMinBrightness && lo*100 >= hi*whiteMinChannelPercent)
                     l := l < 0 ? A_Index-1 : l, r := A_Index-1, n++
             }
         leftEdges.Push(l), rightEdges.Push(r)
 
-        if (r-l+1 >= 40 && n*5 >= (r-l+1)*3)
+        if (r-l+1 >= whiteBandMinWidth && n*100 >= (r-l+1)*whiteBandMinFillPercent)
         {
             top := top ? top : A_Index
             continue
         }
-        if (top >= 2 && A_Index-1 < h && (rh := A_Index-top) >= 10)
+        if (top >= 1 && A_Index-1 < h && (rh := A_Index-top) >= roundedMinHeight)
         {
             m := (top + A_Index - 1) // 2, lm := leftEdges[m], rm := rightEdges[m]
-            if (rm-lm+1 >= rh*2
-                && leftEdges[top+1]-lm >= 2 && rm-rightEdges[top+1] >= 2
-                && leftEdges[A_Index-2]-lm >= 2 && rm-rightEdges[A_Index-2] >= 2
-                && Abs(leftEdges[m-rh//8]-lm) <= 2 && Abs(rightEdges[m-rh//8]-rm) <= 2
-                && Abs(leftEdges[m+rh//8]-lm) <= 2 && Abs(rightEdges[m+rh//8]-rm) <= 2)
+            shapeWidth := rm-lm+1
+            cornerInset := Min(leftEdges[top+1]-lm, rm-rightEdges[top+1])
+            cornerInset := Min(cornerInset, leftEdges[A_Index-2]-lm, rm-rightEdges[A_Index-2])
+            sampleOffset := Min(rh//2-1, Max(1, rh//roundedSideSampleDivisor))
+            sideDrift := Max(Abs(leftEdges[m-sampleOffset]-lm), Abs(rightEdges[m-sampleOffset]-rm))
+            sideDrift := Max(sideDrift, Abs(leftEdges[m+sampleOffset]-lm), Abs(rightEdges[m+sampleOffset]-rm))
+            if (shapeWidth >= rh*roundedMinWidthToHeight
+                && cornerInset >= roundedMinCornerInset
+                && sideDrift <= roundedMaxSideDrift)
+            {
                 loop rh - 2
                 {
                     ry := top + A_Index
@@ -111,15 +120,16 @@ GetYOffset(hwnd?, &fail?)
                     loop Max(0, xr - xl + 1)
                     {
                         c := NumGet(sc + (ry-1)*st + (xl+A_Index-1)*4, "UInt")
-                        if Max((c>>16)&255, (c>>8)&255, c&255) <= 128
+                        if Max((c>>16)&255, (c>>8)&255, c&255) <= blackMaxBrightness
                             dc++
                     }
-                    if dc >= 3
+                    if dc >= blackTextMinPixels
                     {
                         yOff := ry - 15, off := yOff, hR := hwnd, fail := 0
                         break 2
                     }
                 }
+            }
         }
         top := 0
     }
