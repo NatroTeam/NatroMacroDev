@@ -66,8 +66,7 @@ GetYOffset(hwnd?, &fail?)
     if (hwnd = hR && (!copyDetectedTextBitmap || copiedDebugBitmap))
         return (fail := 0, off)
 
-    captureX := windowX + (windowWidth - 295) // 2
-    pBM := Gdip_BitmapFromScreen(captureX "|" windowY "|295|100")
+    pBM := Gdip_BitmapFromScreen(windowX+windowWidth//2 "|" windowY "|295|100")
 
     if pBM <= 0
         return 0
