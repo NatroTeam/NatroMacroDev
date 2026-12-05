@@ -49,7 +49,8 @@ GetRobloxHWND()
  */
 GetYOffset(hwnd?, &fail?)
 {
-    static hR := 0, off := 0
+    static hR := 0, off := 0, copiedDebugBitmap := false
+    copyDetectedTextBitmap := true ; temporary: copy one annotated capture to the clipboard
 
     ; this is for tuning later down the line if ever needed.
     whiteMinBrightness := 192, whiteMinChannelPercent := 80, blackMaxBrightness := 128
@@ -62,7 +63,7 @@ GetYOffset(hwnd?, &fail?)
     if (!hwnd || !WinExist("ahk_id " hwnd) || !GetRobloxClientPos(hwnd))
         return 0
 
-    if hwnd = hR
+    if (hwnd = hR && (!copyDetectedTextBitmap || copiedDebugBitmap))
         return (fail := 0, off)
 
     captureX := windowX + (windowWidth - 295) // 2
@@ -126,6 +127,26 @@ GetYOffset(hwnd?, &fail?)
                     if dc >= blackTextMinPixels
                     {
                         yOff := ry - 15, off := yOff, hR := hwnd, fail := 0
+                        if (copyDetectedTextBitmap && !copiedDebugBitmap)
+                        {
+                            textLeft := w, textTop := h, textRight := -1, textBottom := -1
+                            loop rh - 2
+                            {
+                                textRow := top + A_Index
+                                textRowLeft := Max(lm+2, leftEdges[textRow]+2)
+                                textRowRight := Min(rm-2, rightEdges[textRow]-2)
+                                loop Max(0, textRowRight-textRowLeft+1)
+                                {
+                                    textX := textRowLeft + A_Index-1
+                                    c := NumGet(sc + (textRow-1)*st + textX*4, "UInt")
+                                    if Max((c>>16)&255, (c>>8)&255, c&255) <= blackMaxBrightness
+                                    {
+                                        textLeft := Min(textLeft, textX), textRight := Max(textRight, textX)
+                                        textTop := Min(textTop, textRow-1), textBottom := Max(textBottom, textRow-1)
+                                    }
+                                }
+                            }
+                        }
                         break 2
                     }
                 }
@@ -134,7 +155,21 @@ GetYOffset(hwnd?, &fail?)
         top := 0
     }
 
-    Gdip_UnlockBits(pBM, &bd), Gdip_DisposeImage(pBM)
+    Gdip_UnlockBits(pBM, &bd)
+
+    if (!fail && copyDetectedTextBitmap && !copiedDebugBitmap && textRight >= textLeft)
+    {
+        outlineX := Max(0, textLeft-2), outlineY := Max(0, textTop-2)
+        outlineW := Min(w-1, textRight+2)-outlineX
+        outlineH := Min(h-1, textBottom+2)-outlineY
+        pGraphics := Gdip_GraphicsFromImage(pBM)
+        pPen := Gdip_CreatePen(0xffff00ff, 2)
+        Gdip_DrawRectangle(pGraphics, pPen, outlineX, outlineY, outlineW, outlineH)
+        Gdip_DeletePen(pPen), Gdip_DeleteGraphics(pGraphics)
+        Gdip_SetBitmapToClipboard(pBM)
+        copiedDebugBitmap := true
+    }
+    Gdip_DisposeImage(pBM)
 
     return yOff
 }
