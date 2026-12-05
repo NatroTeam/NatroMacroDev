@@ -98,14 +98,10 @@ Partition(arr, prop, low, high)
  * with help from CoconutMK for pondering some ideas. 
  * It's smarter than you think...
  */
-Class Sort 
+QuickSort(arr, prop := "", low := 1, high := 0)
 {
-	static QuickSort(arr, prop := "", low := 1, high := 0)
-	{
-		high := high ? high : arr.Length
-		if (low < high)
-			p := Partition(arr, prop, low, high), (p > low) ? QuickSort(arr, prop, low, p - 1) : 0, (p < high) ? QuickSort(arr, prop, p + 1, high) : 0
-		return arr
-	}
-
+	high := high ? high : arr.Length
+	if (low < high)
+		p := Partition(arr, prop, low, high), (p > low) ? QuickSort(arr, prop, low, p - 1) : 0, (p < high) ? QuickSort(arr, prop, p + 1, high) : 0
+	return arr
 }

@@ -28,14 +28,14 @@ LastDetectionTime := Map()
 LastDetectedValue := Map()
 ItemTimeline := Map()
 
-if !A_Args.Length > 0
-{
-    Msgbox "This script is meant to be run by Natro Macro!"
-    ExitApp()
-}
-else
-    NatroVersionID := A_Args[1]
-
+; if !A_Args.Length > 0
+; {
+;     Msgbox "This script is meant to be run by Natro Macro!"
+;     ExitApp()
+; }
+; else
+;     NatroVersionID := A_Args[1]
+NatroVersionID := "1.2.0"
 ; obtain os
 os_version := "cant detect os"
 for objItem in ComObjGet("winmgmts:").ExecQuery("SELECT * FROM Win32_OperatingSystem")
@@ -188,7 +188,7 @@ SendItemReport(ReportHourNow)
     formatStr := Buffer(512, 0), DllCall("GetLocaleInfoEx", localeType, localeName, "UInt", 0x20, "Ptr", formatStr.Ptr, "Int", 256)
     dateStr := Buffer(1024, 0), DllCall("GetDateFormatEx", localeType, localeName, "UInt", 0, "Ptr", 0, "Str", StrReplace(StrReplace(StrReplace(StrReplace(StrGet(formatStr), ", dddd"), "dddd, "), " dddd"), "dddd "), "Ptr", dateStr.Ptr, "Int", 512, "Ptr", 0)
     dateSpan := FormatTime(DateAdd(reportBoundary, -1, "Hours"), "HH:mm") " - " FormatTime(reportBoundary, "HH:mm") " • " StrGet(dateStr)
-    lines := [dateSpan, "Queries Per Sec: " (hourSeconds > 0 ? Format("{:.2f}", QueryTotal / hourSeconds) : "0"), "Session Time: " DurationFromSeconds(sessionSeconds), os_version, eggData ? eggData.text : "Language Detected: " (displayLanguage != "" ? displayLanguage : "N/A")]
+    lines := [dateSpan, "Queries Per Sec: " (hourSeconds > 0 ? Format("{:.2f}", QueryTotal / hourSeconds) : "0"), "Session Time: " DurationFromSeconds(sessionSeconds), os_version, eggData ? eggData.text : "" (displayLanguage != "" ? displayLanguage : "N/A")]
     for i, t in lines
     {
         if (i = 5 && eggData)
@@ -333,6 +333,9 @@ SendItemReport(ReportHourNow)
         wr.SetTimeouts(0, 60000, 120000, 30000)
         wr.Send(retData)
     }
+
+    ;;debug
+    Gdip_SetBitmapToClipboard(pBMReport)
 
     Gdip_DeleteGraphics(GReport), Gdip_DisposeImage(pBMReport)
 }
@@ -607,3 +610,6 @@ loop
 	}
 	DetectItems()
 }
+
+F7::SendItemReport(2026120513)
+F9::RELOAD
