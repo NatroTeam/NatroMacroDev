@@ -49,34 +49,25 @@ GetRobloxHWND()
  */
 GetYOffset(hwnd?, &fail?)
 {
-    static hR := 0, off := 0, copiedDebugBitmap := false
-    copyDetectedTextBitmap := true ; temporary: copy one annotated capture to the clipboard
-
-    ; this is for tuning later down the line if ever needed.
-    whiteMinBrightness := 192, whiteMinChannelPercent := 80, blackMaxBrightness := 128
-    whiteBandMinWidth := 20, whiteBandMinFillPercent := 60, blackTextMinPixels := 3
-    roundedMinHeight := 10, roundedMinWidthToHeight := 2
-    roundedMinCornerInset := -150, roundedMaxSideDrift := 2, roundedSideSampleDivisor := 8
-    roundedMinHeight := Max(3, roundedMinHeight), roundedSideSampleDivisor := Max(1, roundedSideSampleDivisor)
+    static hR := 0, off := 0
     hwnd := IsSet(hwnd) ? hwnd : GetRobloxHWND(), fail := 1
 
     if (!hwnd || !WinExist("ahk_id " hwnd) || !GetRobloxClientPos(hwnd))
         return 0
 
-    if (hwnd = hR && (!copyDetectedTextBitmap || copiedDebugBitmap))
+    if hwnd = hR
         return (fail := 0, off)
 
     pBM := Gdip_BitmapFromScreen(windowX+windowWidth//2 "|" windowY "|295|100")
-
     if pBM <= 0
         return 0
-    
+
     w := Gdip_GetImageWidth(pBM), h := Gdip_GetImageHeight(pBM)
 
-     ; unexpectedly lock bits returns 0k (int 0) on success so if we can't lock bits we skip 
+     ; unexpectedly lock bits returns 0k (int 0) on success so if we can't lock bits we skip
      ; https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nf-gdiplusheaders-bitmap-lockbits
 
-    if (w < whiteBandMinWidth || h < roundedMinHeight || Gdip_LockBits(pBM, 0, 0, w, h, &st, &sc, &bd, 1))
+    if (w < 20 || h < 2 || Gdip_LockBits(pBM, 0, 0, w, h, &st, &sc, &bd, 1))
         return (Gdip_DisposeImage(pBM), 0)
 
     leftEdges := [], rightEdges := [], top := 0, yOff := 0
@@ -89,87 +80,70 @@ GetYOffset(hwnd?, &fail?)
                 c := NumGet(sc + y*st + (A_Index-1)*4, "UInt")
                 hi := Max((c>>16)&255, (c>>8)&255, c&255)
                 lo := Min((c>>16)&255, (c>>8)&255, c&255)
-                if (hi >= whiteMinBrightness && lo*100 >= hi*whiteMinChannelPercent)
+                if (hi >= 192 && lo*100 >= hi*80)
                     l := l < 0 ? A_Index-1 : l, r := A_Index-1, n++
             }
         leftEdges.Push(l), rightEdges.Push(r)
 
-        if (r-l+1 >= whiteBandMinWidth && n*100 >= (r-l+1)*whiteBandMinFillPercent)
+        if (r-l+1 >= 20 && n*100 >= (r-l+1)*60)
         {
             top := top ? top : A_Index
             continue
         }
-        if (top >= 1 && A_Index-1 < h && (rh := A_Index-top) >= roundedMinHeight)
+        if (top >= 1 && A_Index-1 < h && (rh := A_Index-top) >= 2 && rh <= 10)
         {
             m := (top + A_Index - 1) // 2, lm := leftEdges[m], rm := rightEdges[m]
             shapeWidth := rm-lm+1
             cornerInset := Min(leftEdges[top+1]-lm, rm-rightEdges[top+1])
             cornerInset := Min(cornerInset, leftEdges[A_Index-2]-lm, rm-rightEdges[A_Index-2])
-            sampleOffset := Min(rh//2-1, Max(1, rh//roundedSideSampleDivisor))
+            sampleOffset := Min(Max(0, rh//2-2), Max(1, rh//8))
             sideDrift := Max(Abs(leftEdges[m-sampleOffset]-lm), Abs(rightEdges[m-sampleOffset]-rm))
             sideDrift := Max(sideDrift, Abs(leftEdges[m+sampleOffset]-lm), Abs(rightEdges[m+sampleOffset]-rm))
-            if (shapeWidth >= rh*roundedMinWidthToHeight
-                && cornerInset >= roundedMinCornerInset
-                && sideDrift <= roundedMaxSideDrift)
+            if (shapeWidth >= rh*2 && cornerInset >= -150 && sideDrift <= 2)
             {
-                loop rh - 2
+                xl := Max(lm+2, 3), xr := Min(rm-2, w-4)
+                scanWidth := Max(0, xr-xl+1)
+                loop Min(100, h-top)
                 {
                     ry := top + A_Index
-                    xl := Max(lm+2, leftEdges[ry]+2), xr := Min(rm-2, rightEdges[ry]-2)
-                    dc := 0
-                    loop Max(0, xr - xl + 1)
+                    dc := 0, whiteCount := 0
+                    loop scanWidth
                     {
-                        c := NumGet(sc + (ry-1)*st + (xl+A_Index-1)*4, "UInt")
-                        if Max((c>>16)&255, (c>>8)&255, c&255) <= blackMaxBrightness
+                        textX := xl + A_Index-1
+                        c := NumGet(sc + (ry-1)*st + textX*4, "UInt")
+                        hi := Max((c>>16)&255, (c>>8)&255, c&255)
+                        lo := Min((c>>16)&255, (c>>8)&255, c&255)
+                        if (hi >= 192 && lo*100 >= hi*80)
+                            whiteCount++
+                        if hi > 128
+                            continue
+                        leftColor := NumGet(sc + (ry-1)*st + (textX-3)*4, "UInt")
+                        leftHi := Max((leftColor>>16)&255, (leftColor>>8)&255, leftColor&255)
+                        leftLo := Min((leftColor>>16)&255, (leftColor>>8)&255, leftColor&255)
+                        if (leftHi < 192 || leftLo*100 < leftHi*80)
+                            continue
+                        rightColor := NumGet(sc + (ry-1)*st + (textX+3)*4, "UInt")
+                        rightHi := Max((rightColor>>16)&255, (rightColor>>8)&255, rightColor&255)
+                        rightLo := Min((rightColor>>16)&255, (rightColor>>8)&255, rightColor&255)
+                        if (rightHi >= 192 && rightLo*100 >= rightHi*80)
                             dc++
                     }
-                    if dc >= blackTextMinPixels
+                    if (ry > top+rh+4 && whiteCount*100 >= scanWidth*90)
+                        break ; bottom white border
+                    if dc >= 3
                     {
                         yOff := ry - 15, off := yOff, hR := hwnd, fail := 0
-                        if (copyDetectedTextBitmap && !copiedDebugBitmap)
-                        {
-                            textLeft := w, textTop := h, textRight := -1, textBottom := -1
-                            loop rh - 2
-                            {
-                                textRow := top + A_Index
-                                textRowLeft := Max(lm+2, leftEdges[textRow]+2)
-                                textRowRight := Min(rm-2, rightEdges[textRow]-2)
-                                loop Max(0, textRowRight-textRowLeft+1)
-                                {
-                                    textX := textRowLeft + A_Index-1
-                                    c := NumGet(sc + (textRow-1)*st + textX*4, "UInt")
-                                    if Max((c>>16)&255, (c>>8)&255, c&255) <= blackMaxBrightness
-                                    {
-                                        textLeft := Min(textLeft, textX), textRight := Max(textRight, textX)
-                                        textTop := Min(textTop, textRow-1), textBottom := Max(textBottom, textRow-1)
-                                    }
-                                }
-                            }
-                        }
-                        break 2
+                        break
                     }
                 }
+                if !fail
+                    break
             }
         }
         top := 0
     }
 
-    Gdip_UnlockBits(pBM, &bd)
-
-    if (!fail && copyDetectedTextBitmap && !copiedDebugBitmap && textRight >= textLeft)
-    {
-        outlineX := Max(0, textLeft-2), outlineY := Max(0, textTop-2)
-        outlineW := Min(w-1, textRight+2)-outlineX
-        outlineH := Min(h-1, textBottom+2)-outlineY
-        pGraphics := Gdip_GraphicsFromImage(pBM)
-        pPen := Gdip_CreatePen(0xffff00ff, 2)
-        Gdip_DrawRectangle(pGraphics, pPen, outlineX, outlineY, outlineW, outlineH)
-        Gdip_DeletePen(pPen), Gdip_DeleteGraphics(pGraphics)
-        Gdip_SetBitmapToClipboard(pBM)
-        copiedDebugBitmap := true
-    }
-    Gdip_DisposeImage(pBM)
-
+    Gdip_UnlockBits(pBM, &bd), Gdip_DisposeImage(pBM)
     return yOff
 }
 
