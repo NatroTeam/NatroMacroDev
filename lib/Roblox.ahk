@@ -37,102 +37,103 @@ GetRobloxHWND()
 		return 0
 }
 
-; Finds the y-offset of GUI elements in the current Roblox window
-; Image is specific to BSS but can be altered for use in other games
-; Optionally takes a known window handle to skip GetRobloxHWND call
-; Returns: offset (integer), defaults to 0 on fail (ByRef param fail is then set to 1, else 0)
+
 /**
  * @author prodbyichigo
  * @note kinda embarassed to put my namestake on this but yea.
  * @description looser y offset function that uses the existence of a 
  * rounded rect containing black text to find y offset 
+ * Finds the y-offset of GUI elements in the current Roblox window
+ * Image is specific to BSS but can be altered for use in other games
+ * Optionally takes a known window handle to skip GetRobloxHWND call
+ * Returns: offset (integer), defaults to 0 on fail (ByRef param fail is then set to 1, else 0)
  */
 GetYOffset(hwnd?, &fail?)
 {
-    static hR := 0, off := 0
+    static hR := 0, cached_offset := 0
     hwnd := IsSet(hwnd) ? hwnd : GetRobloxHWND(), fail := 1
 
     if (!hwnd || !WinExist("ahk_id " hwnd) || !GetRobloxClientPos(hwnd))
         return 0
 
     if hwnd = hR
-        return (fail := 0, off)
+        return (fail := 0, cached_offset)
 
     pBM := Gdip_BitmapFromScreen(windowX+windowWidth//2 "|" windowY "|295|100")
     if pBM <= 0
         return 0
 
-    w := Gdip_GetImageWidth(pBM), h := Gdip_GetImageHeight(pBM)
+    image_width := Gdip_GetImageWidth(pBM), image_height := Gdip_GetImageHeight(pBM)
 
      ; unexpectedly lock bits returns 0k (int 0) on success so if we can't lock bits we skip
      ; https://learn.microsoft.com/en-us/windows/win32/api/gdiplusheaders/nf-gdiplusheaders-bitmap-lockbits
 
-    if (w < 20 || h < 2 || Gdip_LockBits(pBM, 0, 0, w, h, &st, &sc, &bd, 1))
+    if (image_width < 20 || image_height < 2 || Gdip_LockBits(pBM, 0, 0, image_width, image_height, &stride, &scan_ptr, &bitmap_data, 1))
         return (Gdip_DisposeImage(pBM), 0)
 
-    leftEdges := [], rightEdges := [], top := 0, yOff := 0
-    loop h + 1
+    left_edges := [], right_edges := [], top := y_off := 0
+    loop image_height + 1
     {
-        y := A_Index - 1, l := -1, r := -1, n := 0
-        if y < h
-            loop w
+        row_y := A_Index - 1, left_edge := -1, right_edge := -1, matching_pixels := 0
+        if row_y < image_height
+            loop image_width
             {
-                c := NumGet(sc + y*st + (A_Index-1)*4, "UInt")
-                hi := Max((c>>16)&255, (c>>8)&255, c&255)
-                lo := Min((c>>16)&255, (c>>8)&255, c&255)
-                if (hi >= 192 && lo*100 >= hi*80)
-                    l := l < 0 ? A_Index-1 : l, r := A_Index-1, n++
+                color := NumGet(scan_ptr + row_y*stride + (A_Index-1)*4, "UInt")
+                max_channel := Max((color>>16)&255, (color>>8)&255, color&255)
+                min_channel := Min((color>>16)&255, (color>>8)&255, color&255)
+                if (max_channel >= 192 && min_channel*100 >= max_channel*80)
+                    left_edge := left_edge < 0 ? A_Index-1 : left_edge, right_edge := A_Index-1, matching_pixels++
             }
-        leftEdges.Push(l), rightEdges.Push(r)
+        left_edges.Push(left_edge), right_edges.Push(right_edge)
 
-        if (r-l+1 >= 20 && n*100 >= (r-l+1)*60)
+        if (right_edge-left_edge+1 >= 20 && matching_pixels*100 >= (right_edge-left_edge+1)*60)
         {
             top := top ? top : A_Index
             continue
         }
-        if (top >= 1 && A_Index-1 < h && (rh := A_Index-top) >= 2 && rh <= 10)
+        if (top >= 1 && A_Index-1 < image_height && (shape_height := A_Index-top) >= 2 && shape_height <= 10)
         {
-            m := (top + A_Index - 1) // 2, lm := leftEdges[m], rm := rightEdges[m]
-            shapeWidth := rm-lm+1
-            cornerInset := Min(leftEdges[top+1]-lm, rm-rightEdges[top+1])
-            cornerInset := Min(cornerInset, leftEdges[A_Index-2]-lm, rm-rightEdges[A_Index-2])
-            sampleOffset := Min(Max(0, rh//2-2), Max(1, rh//8))
-            sideDrift := Max(Abs(leftEdges[m-sampleOffset]-lm), Abs(rightEdges[m-sampleOffset]-rm))
-            sideDrift := Max(sideDrift, Abs(leftEdges[m+sampleOffset]-lm), Abs(rightEdges[m+sampleOffset]-rm))
-            if (shapeWidth >= rh*2 && cornerInset >= -150 && sideDrift <= 2)
+            middle_row := (top + A_Index - 1) // 2, middle_left := left_edges[middle_row], middle_right := right_edges[middle_row]
+            shape_width := middle_right-middle_left+1
+            corner_inset := Min(left_edges[top+1]-middle_left, middle_right-right_edges[top+1])
+            corner_inset := Min(corner_inset, left_edges[A_Index-2]-middle_left, middle_right-right_edges[A_Index-2])
+            sample_offset := Min(Max(0, shape_height//2-2), Max(1, shape_height//8))
+            side_drift := Max(Abs(left_edges[middle_row-sample_offset]-middle_left), Abs(right_edges[middle_row-sample_offset]-middle_right))
+            side_drift := Max(side_drift, Abs(left_edges[middle_row+sample_offset]-middle_left), Abs(right_edges[middle_row+sample_offset]-middle_right))
+            if (shape_width >= shape_height*2 && corner_inset >= -150 && side_drift <= 2)
             {
-                xl := Max(lm+2, 3), xr := Min(rm-2, w-4)
-                scanWidth := Max(0, xr-xl+1)
-                loop Min(100, h-top)
+                scan_left := Max(middle_left+2, 3), scan_right := Min(middle_right-2, image_width-4)
+                scan_width := Max(0, scan_right-scan_left+1)
+                loop Min(100, image_height-top)
                 {
-                    ry := top + A_Index
-                    dc := 0, whiteCount := 0
-                    loop scanWidth
+                    text_row := top + A_Index
+                    dark_count := 0, white_count := 0
+                    loop scan_width
                     {
-                        textX := xl + A_Index-1
-                        c := NumGet(sc + (ry-1)*st + textX*4, "UInt")
-                        hi := Max((c>>16)&255, (c>>8)&255, c&255)
-                        lo := Min((c>>16)&255, (c>>8)&255, c&255)
-                        if (hi >= 192 && lo*100 >= hi*80)
-                            whiteCount++
-                        if hi > 128
+                        text_x := scan_left + A_Index-1
+                        color := NumGet(scan_ptr + (text_row-1)*stride + text_x*4, "UInt")
+                        max_channel := Max((color>>16)&255, (color>>8)&255, color&255)
+                        min_channel := Min((color>>16)&255, (color>>8)&255, color&255)
+                        if (max_channel >= 192 && min_channel*100 >= max_channel*80)
+                            white_count++
+                        if max_channel > 128
                             continue
-                        leftColor := NumGet(sc + (ry-1)*st + (textX-3)*4, "UInt")
-                        leftHi := Max((leftColor>>16)&255, (leftColor>>8)&255, leftColor&255)
-                        leftLo := Min((leftColor>>16)&255, (leftColor>>8)&255, leftColor&255)
-                        if (leftHi < 192 || leftLo*100 < leftHi*80)
+                        left_color := NumGet(scan_ptr + (text_row-1)*stride + (text_x-3)*4, "UInt")
+                        left_max_channel := Max((left_color>>16)&255, (left_color>>8)&255, left_color&255)
+                        left_min_channel := Min((left_color>>16)&255, (left_color>>8)&255, left_color&255)
+                        if (left_max_channel < 192 || left_min_channel*100 < left_max_channel*80)
                             continue
-                        rightColor := NumGet(sc + (ry-1)*st + (textX+3)*4, "UInt")
-                        rightHi := Max((rightColor>>16)&255, (rightColor>>8)&255, rightColor&255)
-                        rightLo := Min((rightColor>>16)&255, (rightColor>>8)&255, rightColor&255)
-                        if (rightHi >= 192 && rightLo*100 >= rightHi*80)
-                            dc++
+                        right_color := NumGet(scan_ptr + (text_row-1)*stride + (text_x+3)*4, "UInt")
+                        right_max_channel := Max((right_color>>16)&255, (right_color>>8)&255, right_color&255)
+                        right_min_channel := Min((right_color>>16)&255, (right_color>>8)&255, right_color&255)
+                        if (right_max_channel >= 192 && right_min_channel*100 >= right_max_channel*80)
+                            dark_count++
                     }
-                    if (ry > top+rh+4 && whiteCount*100 >= scanWidth*90)
+                    if (text_row > top+shape_height+4 && white_count*100 >= scan_width*90)
                         break ; bottom white border
-                    if dc >= 3
+                    if dark_count >= 3
                     {
-                        yOff := ry - 15, off := yOff, hR := hwnd, fail := 0
+                        y_off := text_row - 15, cached_offset := y_off, hR := hwnd, fail := 0
                         break
                     }
                 }
@@ -143,8 +144,8 @@ GetYOffset(hwnd?, &fail?)
         top := 0
     }
 
-    Gdip_UnlockBits(pBM, &bd), Gdip_DisposeImage(pBM)
-    return yOff
+    Gdip_UnlockBits(pBM, &bitmap_data), Gdip_DisposeImage(pBM)
+    return y_off
 }
 
 
