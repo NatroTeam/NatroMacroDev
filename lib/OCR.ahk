@@ -217,7 +217,7 @@ class OCR {
     class SoftwareBitmap {
         __New(pBitmap) {
             static CreateCopyWithAlphaFromBuffer := 10, BitmapPixelFormatBgra8 := 87, BitmapAlphaModeStraight := 1
-            static ImageLockModeRead := 1, PixelFormat32bppARGB := 0x26200A
+            static ImageLockModeRead := 1, PixelFormat32bppARGB := 0x26200A, Ok := 0
 
             DllCall("GdiPlus\GdipGetImageWidth", "ptr", pBitmap, "uint*", &width := 0, "int")
             DllCall("GdiPlus\GdipGetImageHeight", "ptr", pBitmap, "uint*", &height := 0, "int")
@@ -225,7 +225,7 @@ class OCR {
             rect := Buffer(16)
             NumPut("int", 0, "int", 0, "int", width, "int", height, rect.Ptr)
             BitmapData := Buffer(16 + (2 * A_PtrSize))
-            DllCall("Gdiplus\GdipBitmapLockBits",
+            status := DllCall("Gdiplus\GdipBitmapLockBits",
                 "ptr", pBitmap,
                 "ptr", rect.Ptr,
                 "int", ImageLockModeRead,
@@ -233,55 +233,54 @@ class OCR {
                 "ptr", BitmapData.Ptr,
                 "int"
             )
+            if status != Ok
+                throw Error("Gdiplus status error: " status, -1)
+
             try {
+                rowSize := 4 * width
+                bitmapSize := width * 4 * height
+                IBuffer := OCR.IBuffer(bitmapSize)
+                destination := IBuffer.GetBufferPtr()
+                stride := NumGet(BitmapData, 8, "int")
+                scan0 := NumGet(BitmapData, 16, "ptr")
+                ptr := scan0
 
-            } catch as e {
-                throw e
-            } finally {
-
-            }
-
-            rowSize := 4 * width
-            bitmapSize := width * 4 * height
-            IBuffer := OCR.IBuffer(bitmapSize)
-            destination := IBuffer.GetBufferPtr()
-            stride := NumGet(BitmapData, 8, "int")
-            scan0 := NumGet(BitmapData, 16, "ptr")
-            ptr := scan0
-
-            if rowSize = stride {
-                DllCall("ntdll\RtlMoveMemory",
-                    "ptr", destination,
-                    "ptr", ptr,
-                    "ptr", bitmapSize
-                )
-            } else {
-                loop height {
+                if rowSize = stride {
                     DllCall("ntdll\RtlMoveMemory",
                         "ptr", destination,
                         "ptr", ptr,
-                        "ptr", rowSize
+                        "ptr", bitmapSize
                     )
-                    ptr += stride
-                    destination += rowSize
+                } else {
+                    loop height {
+                        DllCall("ntdll\RtlMoveMemory",
+                            "ptr", destination,
+                            "ptr", ptr,
+                            "ptr", rowSize
+                        )
+                        ptr += stride
+                        destination += rowSize
+                    }
                 }
+                IBuffer.PutLength(bitmapSize)
+                ComCall(CreateCopyWithAlphaFromBuffer, OCR.SoftwareBitmap.Factory.Ptr, 
+                    "ptr", IBuffer.Ptr,
+                    "int", BitmapPixelFormatBgra8,
+                    "int", width,
+                    "int", height,
+                    "int", BitmapAlphaModeStraight,
+                    "ptr*", &bitmap := 0
+                )
+                this.Ptr := bitmap
+            } catch as e {
+                throw e
+            } finally {
+                DllCall("GdiPlus\GdipBitmapUnlockBits",
+                    "ptr", pBitmap,
+                    "ptr", BitmapData.Ptr,
+                    "int"
+                )
             }
-            IBuffer.PutLength(bitmapSize)
-            DllCall("GdiPlus\GdipBitmapUnlockBits",
-                "ptr", pBitmap,
-                "ptr", BitmapData.Ptr,
-                "int"
-            )
-
-            ComCall(CreateCopyWithAlphaFromBuffer, OCR.SoftwareBitmap.Factory.Ptr, 
-                "ptr", IBuffer.Ptr,
-                "int", BitmapPixelFormatBgra8,
-                "int", width,
-                "int", height,
-                "int", BitmapAlphaModeStraight,
-                "ptr*", &bitmap := 0
-            )
-            this.Ptr := bitmap
         }
         __Delete() => ObjRelease(this.Ptr)
     }
