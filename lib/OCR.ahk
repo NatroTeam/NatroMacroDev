@@ -1,4 +1,10 @@
-﻿class OCR {
+﻿/************************************************************************
+ * @description UWP OCR class.
+ * @author Myurius
+ * @date 2026/12/06
+ **********************************************************************
+ */
+class OCR {
     static VTable => {
         QueryInterface: 0,
         AddRef: 1,
