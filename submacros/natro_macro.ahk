@@ -8495,14 +8495,6 @@ nm_BasicEggHatcher(*)
 		} finally {
 			Gdip_DisposeImage(pBMScreen)
 		}
-
-		if (Gdip_ImageSearch(pBMScreen, bitmaps["yes"], &pos, , , , , 2, , 2) = 1)
-		{
-			Gdip_DisposeImage(pBMScreen)
-			SendEvent "{Click " windowX+windowWidth//2-250+SubStr(pos, 1, InStr(pos, ",")-1) " " windowY+windowHeight//2-52+SubStr(pos, InStr(pos, ",")+1) "}"
-			return 1
-		}
-		Gdip_DisposeImage(pBMScreen)
 		return 0
 	}
 	ExitApp
@@ -14571,10 +14563,11 @@ nm_StickerStack(){
 				sleep 500 ;//todo: wait for GUI with timeout instead of fixed time
 
 				; detect stack boost time
-				bitmapX := windowX + (windowWidth // 2)
+				bitmapX := windowX + (windowWidth // 2) - bitmapWidth
 				bitmapY := windowY + ((4 * windowHeight) // 10)
-				pBMScreen := Gdip_BitmapFromScreen(bitmapX "|" bitmapY "|" bitmapWidth "|" bitmapHeight)
-				pBMNew := Gdip_ResizeBitmap(pBMScreen, bitmapWidth * 10, bitmapHeight * 10, HighQuality)
+				pBMScreen := Gdip_BitmapFromScreen(bitmapX "|" bitmapY "|" (bitmapWidth * 2) "|220")
+				pBMTimer := Gdip_CloneBitmapArea(pBMScreen, bitmapWidth, 0, bitmapWidth, bitmapHeight)
+				pBMNew := Gdip_ResizeBitmap(pBMTimer, bitmapWidth * 10, bitmapHeight * 10, HighQuality)
 				try result := OCREngine.ReadFromGpBitmap(pBMNew)
 				catch {
 					nm_setStatus("Error", "Unable to detect Stack Boost time!")
@@ -14591,7 +14584,7 @@ nm_StickerStack(){
 						nm_setStatus("Error", "Unable to detect Stack Boost time!")
 					}
 				} finally {
-					Gdip_DisposeImage(pBMScreen)
+					Gdip_DisposeImage(pBMTimer)
 					Gdip_DisposeImage(pBMNew)
 				}
 
@@ -14609,6 +14602,7 @@ nm_StickerStack(){
 					nm_setStatus("Stacking", stack := "Tickets")
 					MouseMove windowX+windowWidth//2+105, windowY+4*windowHeight//10-78 ; select tickets
 				} else { ; StickerStackItem = "Sticker", and nosticker was found or error
+					Gdip_DisposeImage(pBMScreen)
 					nm_setStatus("Error", "No Stickers left to stack!`nSticker Stack has been disabled.")
 					StickerStackCheck := 0
 					Sleep 500
@@ -21419,6 +21413,10 @@ nm_Feed(food){
 	nm_setStatus("Feeding", food)
 	;feed
 	pos := nm_InventorySearch(food)
+	if (pos = 0) {
+		nm_setStatus("Missing", food)
+		return 0
+	}
 	hwnd := GetRobloxHWND()
 	offsetY := GetYOffset(hwnd)
 	Loop 10
@@ -21458,7 +21456,7 @@ nm_Feed(food){
 		}
 		Gdip_DisposeImage(pBMScreen)
 
-		MouseClickDrag "Left", windowX+30, windowY+SubStr(pos, InStr(pos, ",")+1)+190, windowX+windowWidth//2, windowY+41*windowHeight//100-10*(A_Index-1), 5
+		MouseClickDrag "Left", windowX+pos[1], windowY+pos[2], windowX+windowWidth//2, windowY+41*windowHeight//100-10*(A_Index-1), 5
 		Sleep 500
 	}
 	Loop 20 {
