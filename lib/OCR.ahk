@@ -92,7 +92,7 @@ class OCR {
             switch status {
                 case OCR.IAsyncOperation.AsyncStatus.Completed:
                     result := IAsyncOperation.GetResult()
-                    ComCall(10, IAsyncInfo)  ; IAsyncInfo::Close
+                    ComCall(10, IAsyncInfo) ; IAsyncInfo::Close
                     return result
                 case OCR.IAsyncOperation.AsyncStatus.Canceled:
                     throw Error("OCR operation was canceled")
