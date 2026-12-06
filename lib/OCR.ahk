@@ -91,7 +91,9 @@ class OCR {
         
             switch status {
                 case OCR.IAsyncOperation.AsyncStatus.Completed:
-                    return IAsyncOperation.GetResult()
+                    result := IAsyncOperation.GetResult()
+                    ComCall(10, IAsyncInfo)  ; IAsyncInfo::Close
+                    return result
                 case OCR.IAsyncOperation.AsyncStatus.Canceled:
                     throw Error("OCR operation was canceled")
                 case OCR.IAsyncOperation.AsyncStatus.Error:
@@ -323,9 +325,7 @@ class OCR {
             GetTrustLevel: 5,
             put_Completed: 6,
             get_Completed: 7,
-            GetResults: 8,
-            Cancel: 9,
-            Close: 10
+            GetResults: 8
         }
         static AsyncStatus => {
             Started: 0,
@@ -335,10 +335,7 @@ class OCR {
         }
 
         __New(ptr) => this.Ptr := ptr
-        __Delete()  {
-            ComCall(OCR.IAsyncOperation.VTable.Close, this.Ptr)
-            ObjRelease(this.Ptr)
-        }
+        __Delete() => ObjRelease(this.Ptr)
         GetResult() {
             ComCall(OCR.IAsyncOperation.VTable.GetResults, this.Ptr, "ptr*", &IOcrResult := 0)
             return OCR.OcrResult(IOcrResult)
