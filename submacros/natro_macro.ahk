@@ -20004,9 +20004,9 @@ nm_hotbar(boost:=0){
 nm_imgSearch_questSearch(questGiver) {
 	GetRobloxClientPos()
 	height := Max(560, windowHeight - 100)
-	pBM := Gdip_BitmapFromScreen("0|150|310|" height)
+	pBM := Gdip_BitmapFromScreen(windowX "|" windowY "|310|" height)
 	try result := OCREngine.ReadFromGpBitmap(pBM)
-	catch as e {
+	catch {
 		return [3, 0, 0]
 	} else {
 		for line in result.Lines {
