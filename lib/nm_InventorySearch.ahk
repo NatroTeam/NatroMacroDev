@@ -72,11 +72,22 @@
 			}
 		}
 
-		if (Gdip_ImageSearch(pBMScreen, bitmaps[item], &pos, , , , , 10, , 5) = 1) {
+		try {
+			result := OCREngine.ReadFromGpBitmap(pBMScreen)
+		} catch {
+			return 0
+		} else {
+			for line in result.Lines {
+				for query in InventoryQueries[item] {
+					if InStr(line.Text, query) > 0 {
+						pos := [30, line.Y + 200]
+						break 3
+					}
+				}
+			}
+		} finally {
 			Gdip_DisposeImage(pBMScreen)
-			break ; item found
 		}
-		Gdip_DisposeImage(pBMScreen)
 
 		switch A_Index
 		{
@@ -97,5 +108,5 @@
 		}
 		Sleep 500 ; wait for scroll to finish
 	}
-	return (pos ? [30, SubStr(pos, InStr(pos, ",")+1)+190] : 0) ; return list of coordinates for dragging
+	return (pos ?? 0) ; return list of coordinates for dragging
 }
