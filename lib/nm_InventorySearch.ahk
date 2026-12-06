@@ -49,7 +49,7 @@
 	{
 		ActivateRoblox()
 		GetRobloxClientPos(hwnd)
-		pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+150 "|306|")
+		pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+150 "|306|" l)
 
 		; wait for red vignette effect to disappear
 		Loop 40
@@ -67,7 +67,7 @@
 				{
 					Sleep 50
 					Gdip_DisposeImage(pBMScreen)
-					pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+150 "|306|")
+					pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+150 "|306|" l)
 				}
 			}
 		}

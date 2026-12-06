@@ -21452,7 +21452,7 @@ nm_Feed(food){
 		}
 
 		; removed (Gdip_ImageSearch(pBMScreen, bitmaps[food], &pos, , , 306, , 10, , 5) != 1), should not be needed to work
-		if nm_textPrompt(pBMScreen, "Feed") {
+		if nm_textPrompt(pBMScreen, "Feed", &posX, &posY) {
 			Gdip_DisposeImage(pBMScreen)
 			break
 		}
@@ -22687,110 +22687,19 @@ ba_placePlanter(fieldName, planter, planterNum, atField:=0){
 		ba_saveConfig_()
 		return 0
 	}
-	else
-	{
-		GetRobloxClientPos()
-		MouseMove windowX+planterPos[1], windowY+planterPos[2]
-	}
 
 	KeyWait "F14", "T120 L" ; wait for gotoPlanter finish
 	nm_endWalk()
 
 	nm_setStatus("Placing", planterName)
-	hwnd := GetRobloxHWND()
-	offsetY := GetYOffset(hwnd)
-	Loop 10
-	{
-		GetRobloxClientPos(hwnd)
-		pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+150 "|" windowWidth//2 "|" Max(480, windowHeight-offsetY-150))
-
-		if (A_Index = 1)
-		{
-			; wait for red vignette effect to disappear
-			Loop 40
-			{
-				if (Gdip_ImageSearch(pBMScreen, bitmaps["item"], , , , 6, , 2) = 1)
-					break
-				else
-				{
-					if (A_Index = 40)
-					{
-						Gdip_DisposeImage(pBMScreen)
-						nm_setStatus("Missing", planterName)
-						LostPlanters.=planterName
-						ba_saveConfig_()
-						return 0
-					}
-					else
-					{
-						Sleep 50
-						Gdip_DisposeImage(pBMScreen)
-						pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+150 "|" windowWidth//2 "|" Max(480, windowHeight-offsetY-150))
-					}
-				}
-			}
-		}
-
-		; removed (Gdip_ImageSearch(pBMScreen, bitmaps[planterName], &planterPos, , , 306, , 10, , 5) != 1), should not be needed to work
-		if nm_textPrompt(pBMScreen, "Yes") {
-			Gdip_DisposeImage(pBMScreen)
-			break
-		}
-		Gdip_DisposeImage(pBMScreen)
-
-		MouseClickDrag "Left", windowX+30, windowY+SubStr(planterPos, InStr(planterPos, ",")+1)+190, windowX+windowWidth//2, windowY+windowHeight//2, 5
-		Sleep 200
-	}
-	Loop 50
-	{
-		GetRobloxClientPos(hwnd)
-		loop 3 {
-			pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-250 "|" windowY+windowHeight//2-52 "|500|150")
-			if nm_textPrompt(pBMScreen, "Yes", &outX, &outY) {
-				MouseMove windowX+windowWidth//2-250+outX, windowY+windowHeight//2-52+outY
-				Sleep 150
-				Click
-				sleep 100
-				Gdip_DisposeImage(pBMScreen)
-				MouseMove windowX+350, windowY+offsetY+100
-				break 2
-			}
-			Gdip_DisposeImage(pBMScreen)
-			Sleep 50 ; delay in case of lag
-		}
-
-		if (A_Index = 50) {
-			nm_setStatus("Missing", planterName)
-			LostPlanters.=planterName
-			ba_saveConfig_()
-			return 0
-		}
-
-		Sleep 100
+	result := nm_plantPlanter(planterPos)
+	if result = 0 {
+		nm_setStatus("Missing", planterName)
+		LostPlanters.=planterName
+		ba_saveConfig_()
 	}
 
-	Loop 10
-	{
-		Sleep 100
-		imgPos := nm_imgSearch("3Planters.png",30,"lowright")
-		If (imgPos[1] = 0){
-			MaxAllowedPlanters:=max(0, MaxAllowedPlanters-1)
-			MainGui["MaxAllowedPlanters"].Value := MaxAllowedPlanters
-			nm_setStatus("Error", "3 Planters already placed!`nMaxAllowedPlanters has been reduced.")
-			ba_saveConfig_()
-			Sleep 500
-			return 3
-		}
-		imgPos := nm_imgSearch("planteralready.png",30,"lowright")
-		If (imgPos[1] = 0){
-			return 2
-		}
-		imgPos := nm_imgSearch("standing.png",30,"lowright")
-		If (imgPos[1] = 0){
-			return 4
-		}
-	}
-	return 1
+	return result
 }
 ba_harvestPlanter(planterNum){
 	global PlanterName1, PlanterName2, PlanterName3, PlanterField1, PlanterField2, PlanterField3, PlanterHarvestTime1, PlanterHarvestTime2, PlanterHarvestTime3, PlanterNectar1, PlanterNectar2, PlanterNectar3, PlanterEstPercent1, PlanterEstPercent2, PlanterEstPercent3, PlanterGlitterC1, PlanterGlitterC2, PlanterGlitterC3, PlanterGlitter1, PlanterGlitter2, PlanterGlitter3, BackKey, RightKey, objective, TotalPlantersCollected, SessionPlantersCollected, HarvestFullGrown, ConvertFullBagHarvest, GatherPlanterLoot, BackpackPercent, bitmaps, SC_E, HiveBees, PlanterHarvestNow1, PlanterHarvestNow2, PlanterHarvestNow3
@@ -23137,9 +23046,53 @@ nm_planterSS(){
 	}
 }
 
+nm_plantPlanter(pos) {
+	GetRobloxClientPos()
+
+	MouseMove(windowX + pos[1], windowY + pos[2])
+	Click()
+
+	pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY "|" windowWidth "|" windowHeight)
+	loop 3 {
+		if foundPrompt := nm_textPrompt(pBMScreen, "Yes", &posX, &posY)
+			break
+	}
+	Gdip_DisposeImage(pBMScreen)
+	if foundPrompt {
+		MouseMove(windowX + posX, windowY + posY)
+		Click()
+	} else {
+		return 0
+	}
+
+	bmpX := windowX + windowWidth//2, bmpY := windowY + windowHeight//2
+	bmpWidth := windowWidth - windowWidth//2, bmpHeight := windowHeight - windowHeight//2 
+	loop 10 {
+		pBMScreen := Gdip_BitmapFromScreen(bmpX "|" bmpY "|" bmpWidth "|" bmpHeight)
+		try result := OCREngine.ReadFromGpBitmap(pBMScreen)
+		catch {
+			continue
+		} else {
+			if InStr(result.Text, "3 Planters") {
+				nm_setStatus("Error", "3 Planters already placed!")
+				return 3
+			}
+			if InStr(result.Text, "already in")
+				return 2
+			if InStr(result.Text, "already have")
+				return 4
+		} finally {
+			Gdip_DisposeImage(pBMScreen)
+		}
+		Sleep(100)
+	}
+
+	return 1
+}
+
 mp_PlantPlanter(PlanterIndex) {
 	Global
-	Local CycleIndex, MFieldName, MPlanterName, planterPos, pBMScreen, imgPos, field, k, v, hwnd
+	Local CycleIndex, MFieldName, MPlanterName, planterPos, pBMScreen, imgPos, field, k, v, hwnd, posX, result
 	Static MHarvestIntervalValue := Map("30 mins", 0.5
 		, "1 hour", 1
 		, "2 hours", 2
@@ -23191,104 +23144,18 @@ mp_PlantPlanter(PlanterIndex) {
 	GetRobloxClientPos()
 
 	planterPos := nm_InventorySearch(MPlanterName, "up", 4) ;~ new function
-
-	if (planterPos = 0) ; planter not in inventory
-	{
+	if planterPos = 0 { ; planter not in inventory
 		nm_setStatus("Missing", MPlanterName)
 		return 0
 	}
-	else
-		MouseMove windowX+planterPos[1], windowY+planterPos[2]
 
 	KeyWait "F14", "T120 L" ; wait for gotoPlanter finish
 	nm_endWalk()
 
 	nm_setStatus("Placing", MPlanterName)
-	hwnd := GetRobloxHWND()
-	offsetY := GetYOffset(hwnd)
-	Loop 10
-	{
-		GetRobloxClientPos(hwnd)
-		pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+150 "|" windowWidth//2 "|" Max(480, windowHeight-offsetY-150))
-
-		if (A_Index = 1)
-		{
-			; wait for red vignette effect to disappear
-			Loop 40
-			{
-				if (Gdip_ImageSearch(pBMScreen, bitmaps["item"], , , , 6, , 2) = 1)
-					break
-				else
-				{
-					if (A_Index = 40)
-					{
-						Gdip_DisposeImage(pBMScreen)
-						nm_setStatus("Missing", MPlanterName)
-						return 0
-					}
-					else
-					{
-						Sleep 50
-						Gdip_DisposeImage(pBMScreen)
-						pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+150 "|" windowWidth//2 "|" Max(480, windowHeight-offsetY-150))
-					}
-				}
-			}
-		}
-
-		; removed (Gdip_ImageSearch(pBMScreen, bitmaps[MPlanterName], &planterPos, , , 306, , 10, , 5) != 1), should not be needed to work
-		if (nm_textPrompt(pBMScreen, "Yes")) {
-			Gdip_DisposeImage(pBMScreen)
-			break
-		}
-		Gdip_DisposeImage(pBMScreen)
-
-		MouseClickDrag "Left", windowX+30, windowY+SubStr(planterPos, InStr(planterPos, ",")+1)+190, windowX+windowWidth//2, windowY+windowHeight//2, 5
-		Sleep 200
-	}
-	Loop 50
-	{
-		GetRobloxClientPos(hwnd)
-		loop 3 {
-			pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-250 "|" windowY+windowHeight//2-52 "|500|150")
-			if nm_textPrompt(pBMScreen, "Yes", &outX, &outY) {
-				MouseMove windowX+windowWidth//2-250+outX, windowY+windowHeight//2-52+outY
-				Sleep 150
-				Click
-				sleep 100
-				Gdip_DisposeImage(pBMScreen)
-				MouseMove windowX+350, windowY+offsetY+100
-				break 2
-			}
-			Gdip_DisposeImage(pBMScreen)
-			Sleep 50 ; delay in case of lag
-		}
-
-		if (A_Index = 50) {
-			nm_setStatus("Missing", MPlanterName)
-			return 0
-		}
-
-		Sleep 100
-	}
-
-	Loop 10
-	{
-		Sleep 100
-		imgPos := nm_imgSearch("3Planters.png",30,"lowright")
-		If (imgPos[1] = 0){
-			nm_setStatus("Error", "3 Planters already placed!")
-			Sleep 500
-			return 3
-		}
-		imgPos := nm_imgSearch("planteralready.png",30,"lowright")
-		If (imgPos[1] = 0){
-			return 2
-		}
-		imgPos := nm_imgSearch("standing.png",30,"lowright")
-		If (imgPos[1] = 0){
-			return 4
-		}
+	if result := nm_plantPlanter(planterPos) != 1 {
+		(result = 0 && nm_setStatus("Missing", MPlanterName))
+		return result
 	}
 
 	PlanterName%PlanterIndex% := MPlanterName
