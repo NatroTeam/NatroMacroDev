@@ -54,7 +54,7 @@ OCRInit(&windowsVersion?, &languageTag?) {
 
     nonLatin := ["ar-SA", "bg-BG", "el-GR", "ja-JP", "ko-KR", "ru-RU", "sr-Cyrl-RS", "zh-CN", "zh-HK", "zh-TW"]
     for tag in nonLatin {
-        if languageTag != tag {
+        if languageTag = tag {
             MsgBox(
                 (
                 "

@@ -233,6 +233,13 @@ class OCR {
                 "ptr", BitmapData.Ptr,
                 "int"
             )
+            try {
+
+            } catch as e {
+                throw e
+            } finally {
+
+            }
 
             rowSize := 4 * width
             bitmapSize := width * 4 * height
@@ -317,7 +324,9 @@ class OCR {
             GetTrustLevel: 5,
             put_Completed: 6,
             get_Completed: 7,
-            GetResults: 8
+            GetResults: 8,
+            Cancel: 9,
+            Close: 10
         }
         static AsyncStatus => {
             Started: 0,
@@ -327,7 +336,10 @@ class OCR {
         }
 
         __New(ptr) => this.Ptr := ptr
-        __Delete() => ObjRelease(this.Ptr)
+        __Delete()  {
+            ComCall(OCR.IAsyncOperation.VTable.Close, this.Ptr)
+            ObjRelease(this.Ptr)
+        }
         GetResult() {
             ComCall(OCR.IAsyncOperation.VTable.GetResults, this.Ptr, "ptr*", &IOcrResult := 0)
             return OCR.OcrResult(IOcrResult)
