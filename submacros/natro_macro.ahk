@@ -23604,40 +23604,6 @@ mp_HarvestPlanter(PlanterIndex) {
 	}
 }
 
-;TODO: fix inventory search
-#HotIf WinActive("ahk_exe RobloxPlayerBeta.exe")
-~g:: {
-	global StickerStackMode, StickerStackTimer
-	GetRobloxClientPos()
-
-	bitmapWidth := 275, bitmapHeight := 35
-	bitmapX := windowX + (windowWidth // 2)
-	bitmapY := windowY + ((4 * windowHeight) // 10)
-	pBMScreen := Gdip_BitmapFromScreen(bitmapX "|" bitmapY "|" bitmapWidth "|" bitmapHeight)
-	pBMNew := Gdip_ResizeBitmap(pBMScreen, bitmapWidth * 10, bitmapHeight * 10, 2)
-	try result := OCREngine.ReadFromGpBitmap(pBMNew)
-	catch {
-		nm_setStatus("Error", "Unable to detect Stack Boost time!")
-	} else {
-		if RegExMatch(result.Text, "\((\d+:){0,2}\d+\)", &match) {
-			hms := StrSplit(StrReplace(StrReplace(SubStr(result.Text, match.Pos, match.Len), "("), ")"), ":")
-			time := 0
-			for numbers in hms
-				time += numbers * (60 ** (hms.Length - A_Index))
-			nm_setStatus("Detected", "Stack Boost Time: " hmsFromSeconds(time))
-			if StickerStackMode = 0
-				StickerStackTimer := time
-		} else {
-			nm_setStatus("Error", "Unable to detect Stack Boost time!")
-		}
-	} finally {
-		Gdip_DisposeImage(pBMScreen)
-		Gdip_DisposeImage(pBMNew)
-	}
-
-	MsgBox StickerStackTimer
-}
-
 nm_textPrompt(pBitmap, searchText, &x?, &y?) {
 	pBitmapGray := Gdip_BitmapConvertGray(pBitmap, 0, -10, 1, -0.025)
 	try result := OCREngine.ReadFromGpBitmap(pBitmapGray)
