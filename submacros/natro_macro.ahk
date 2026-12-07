@@ -12579,7 +12579,6 @@ CheckHoneycomb()
 {
 	pBM := Gdip_BitmapFromScreen((windowX) "|" (windowY + windowHeight - 30) "|" (windowWidth) "|30")
 	Avg := AverageColorFromImage(pBM)
-	Gdip_SetBitmapToClipboard(pBM)
 	Gdip_DisposeImage(pBM)
 	HSV := ARGBToHSV(Avg)
 	return isHoneycomb(HSV.h, HSV.s, HSV.v)
