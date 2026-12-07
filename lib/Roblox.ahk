@@ -81,7 +81,7 @@ GetYOffset(hwnd?, &fail?)
                 color := NumGet(scan_ptr + row_y*stride + (A_Index-1)*4, "UInt")
                 max_channel := Max((color>>16)&255, (color>>8)&255, color&255)
                 min_channel := Min((color>>16)&255, (color>>8)&255, color&255)
-                if (max_channel >= 192 && min_channel*100 >= max_channel*80)
+                if (max_channel >= 165 && min_channel*100 >= max_channel*65)
                     left_edge := left_edge < 0 ? A_Index-1 : left_edge, right_edge := A_Index-1, matching_pixels++
             }
         left_edges.Push(left_edge), right_edges.Push(right_edge)
@@ -114,19 +114,19 @@ GetYOffset(hwnd?, &fail?)
                         color := NumGet(scan_ptr + (text_row-1)*stride + text_x*4, "UInt")
                         max_channel := Max((color>>16)&255, (color>>8)&255, color&255)
                         min_channel := Min((color>>16)&255, (color>>8)&255, color&255)
-                        if (max_channel >= 192 && min_channel*100 >= max_channel*80)
+                        if (max_channel >= 165 && min_channel*100 >= max_channel*65)
                             white_count++
                         if max_channel > 128
                             continue
                         left_color := NumGet(scan_ptr + (text_row-1)*stride + (text_x-3)*4, "UInt")
                         left_max_channel := Max((left_color>>16)&255, (left_color>>8)&255, left_color&255)
                         left_min_channel := Min((left_color>>16)&255, (left_color>>8)&255, left_color&255)
-                        if (left_max_channel < 192 || left_min_channel*100 < left_max_channel*80)
+                        if (left_max_channel < 165 || left_min_channel*100 < left_max_channel*65)
                             continue
                         right_color := NumGet(scan_ptr + (text_row-1)*stride + (text_x+3)*4, "UInt")
                         right_max_channel := Max((right_color>>16)&255, (right_color>>8)&255, right_color&255)
                         right_min_channel := Min((right_color>>16)&255, (right_color>>8)&255, right_color&255)
-                        if (right_max_channel >= 192 && right_min_channel*100 >= right_max_channel*80)
+                        if (right_max_channel >= 165 && right_min_channel*100 >= right_max_channel*65)
                             dark_count++
                     }
                     if (text_row > top+shape_height+4 && white_count*100 >= scan_width*90)
