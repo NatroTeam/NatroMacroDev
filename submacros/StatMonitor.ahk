@@ -704,7 +704,7 @@ DetectHoney() {
 			currentHoney := key
 	}
 	; update honey values array and write values to ini
-	index := A_Min == "00" ? 60 : A_Min 
+	index := A_Min == "00" ? 60 : Integer(A_Min)
 	if currentHoney > 0 {
 		honey_values[index] := currentHoney
 		if FileExist("settings\nm_config.ini") != "" && IsSet(start_time) {
