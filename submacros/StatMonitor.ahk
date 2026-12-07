@@ -638,20 +638,25 @@ DetectBuffs(buff_values)
 ReadBuffDigits(pBitmap, x1, y1, x2, y2, maxDigits:=1)
 {
 	global buff_characters
-	static scale := 3, templates := Map()
+	static scale := 3, templates := []
 
 	Gdip_GetImageDimensions(pBitmap, &width, &height)
 	x1 := Max(0, x1), x2 := Min(width, x2), y2 := Min(height, y2)
 	if (x2 <= x1 || y2 <= y1)
 		return 1
 
-	if !templates.Count
+	if !templates.Length
 	{
+		order := "", scaled := Map()
 		for digit, bitmap in buff_characters
 		{
 			Gdip_GetImageDimensions(bitmap, &w, &h)
-			templates[digit] := [ScaleBuffDigitBitmap(bitmap, 0, 0, w, h, scale), w*scale]
+			area := (digit = 1 || digit = 7) ? 0 : w*h
+			order .= (area*10 + digit) " "
+			scaled[digit] := {digit: digit, bitmap: ScaleBuffDigitBitmap(bitmap, 0, 0, w, h, scale), width: w*scale, area: area}
 		}
+		Loop Parse Sort(RTrim(order), "N R D "), " "
+			templates.Push(scaled[Mod(Integer(A_LoopField), 10)])
 	}
 
 	pBMScaled := ScaleBuffDigitBitmap(pBitmap, x1, y1, x2-x1, y2-y1, scale)
@@ -678,13 +683,15 @@ ReadBuffDigits(pBitmap, x1, y1, x2, y2, maxDigits:=1)
 
 FindBuffDigit(pBitmap, templates, x1, x2, singleDigit, &digitX, &digitWidth, &bestScore)
 {
-	digit := -1, digitX := 0, digitWidth := 0, bestScore := 0
-	for candidate, template in templates
+	digit := -1, digitX := 0, digitWidth := 0, bestScore := 0, bestArea := -1
+	for template in templates
 	{
-		if (!template[1] || (singleDigit && candidate = 0) || template[2] > x2-x1)
+		if (template.area < bestArea)
+			break
+		if (!template.bitmap || (singleDigit && template.digit = 0) || template.width > x2-x1)
 			continue
-		if (Gdip_FuzzyImageSearch(pBitmap, template[1], &x, &y, 0.65, x1, 0, x2, 0, &score) = 1 && score > bestScore)
-			digit := candidate, digitX := x, digitWidth := template[2], bestScore := score
+		if (Gdip_FuzzyImageSearch(pBitmap, template.bitmap, &x, &y, 0.65, x1, 0, x2, 0, &score) = 1 && score > bestScore)
+			digit := template.digit, digitX := x, digitWidth := template.width, bestScore := score, bestArea := template.area
 	}
 	return digit
 }
