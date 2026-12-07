@@ -17,6 +17,7 @@ You should have received a copy of the license along with Natro Macro. If not, p
 #Include "%A_ScriptDir%\..\lib"
 #Include "Gdip_All.ahk"
 #Include "Gdip_ImageSearch.ahk"
+#Include "Gdip_FuzzyImageSearch.ahk"
 #Include "Roblox.ahk"
 #Include "DurationFromSeconds.ahk"
 #Include "nowUnix.ahk"
@@ -416,7 +417,7 @@ Loop
 ********************************************************************************************/
 DetectBuffs()
 {
-	global buff_values, buff_characters, buff_bitmaps
+	global buff_values, buff_bitmaps
 
 	; set time value
 	time_value := (60*A_Min+A_Sec)//6
@@ -464,16 +465,7 @@ DetectBuffs()
 
 		x := SubStr(list, 1, InStr(list, ",")-1)
 
-		Loop 9
-		{
-			if (Gdip_ImageSearch(pBMArea, buff_characters[10-A_Index], , x-20, 15, x, 50) = 1)
-			{
-				buff_values[v][i] := (A_Index = 9) ? 10 : 10 - A_Index
-				break
-			}
-			if (A_Index = 9)
-				buff_values[v][i] := 1
-		}
+		buff_values[v][i] := ReadBuffDigits(pBMArea, x-20, 15, x, 50)
 	}
 
 	; mondo
@@ -487,16 +479,7 @@ DetectBuffs()
 
 		x := SubStr(list, 1, InStr(list, ",")-1)
 
-		Loop 9
-		{
-			if (Gdip_ImageSearch(pBMArea, buff_characters[10-A_Index], , x+16, 20, x+36, 46) = 1)
-			{
-				buff_values[v][i] := (A_Index = 9) ? 10 : 10 - A_Index
-				break
-			}
-			if (A_Index = 9)
-				buff_values[v][i] := 1
-		}
+		buff_values[v][i] := ReadBuffDigits(pBMArea, x+16, 20, x+36, 46)
 	}
 
 	; melody / haste
@@ -512,16 +495,7 @@ DetectBuffs()
 		{
 			if !buff_values["haste"].Has(i)
 			{
-				Loop 9
-				{
-					if (Gdip_ImageSearch(pBMArea, buff_characters[10-A_Index], , x+6, 15, x+44, 50) = 1)
-					{
-						buff_values["haste"][i] := (A_Index = 9) ? 10 : 10 - A_Index
-						break
-					}
-					if (A_Index = 9)
-						buff_values["haste"][i] := 1
-				}
+				buff_values["haste"][i] := ReadBuffDigits(pBMArea, x+6, 15, x+44, 50)
 			}
 		}
 		else if (s = 1)
@@ -554,16 +528,7 @@ DetectBuffs()
 		Gdip_DisposeImage(pBMPxRed), Gdip_DisposeImage(pBMPxBlue)
 
 		; find stack number
-		Loop 9
-		{
-			if Gdip_ImageSearch(pBMArea, buff_characters[10-A_Index], , x-20, 15, x, 50)
-			{
-				buff_values[v][i] := (A_Index = 9) ? 10 : 10 - A_Index
-				break
-			}
-			if (A_Index = 9)
-				buff_values[v][i] := 1
-		}
+		buff_values[v][i] := ReadBuffDigits(pBMArea, x-20, 15, x, 50)
 
 		x -= 2*y-53 ; take away width of buff square to prevent duplication
 	}
@@ -574,7 +539,7 @@ DetectBuffs()
 	; 2 digit
 	for v in ["blessing","inspire"]
 	{
-		if (v = "blessing") && (Gdip_ImageSearch(pBMArea, buff_bitmaps["pBMBlessingx100"], , , 20, , , 21, , 6)=1)
+		if (v = "blessing") && (Gdip_FuzzyImageSearch(pBMArea, buff_bitmaps["pBMBlessingx100"], &matchX, &matchY, 0.80, 0, 20) = 1)
 		{
 			buff_values["blessing"][i] := "100"
 			continue
@@ -587,38 +552,8 @@ DetectBuffs()
 
 		x := SubStr(list, 1, InStr(list, ",")-1)
 
-		(digits := Map()).Default := ""
-
-		Loop 10
-		{
-			n := 10-A_Index
-			if ((n = 1) || (n = 3))
-				continue
-			Gdip_ImageSearch(pBMArea, buff_characters[n], &list:="", ((v = "blessing") ? x+8 : x-20), 15, ((v = "blessing") ? x+36 : x), 50, 1, , 5, 5, , "`n")
-			Loop Parse list, "`n"
-				if (A_Index & 1)
-					digits[Integer(A_LoopField)] := n
-		}
-
-		for m,n in [1,3]
-		{
-			Gdip_ImageSearch(pBMArea, buff_characters[n], &list:="", ((v = "blessing") ? x+8 : x-20), 15, ((v = "blessing") ? x+36 : x), 50, 1, , 5, 5, , "`n")
-			Loop Parse list, "`n"
-			{
-				if (A_Index & 1)
-				{
-					if (((n = 1) && (digits[A_LoopField - 5] = 4)) || ((n = 3) && (digits[A_LoopField - 1] = 8)))
-						continue
-					digits[Integer(A_LoopField)] := n
-				}
-			}
-		}
-
-		num := ""
-		for x,y in digits
-			num .= y
-
-		buff_values[v][i] := num ? Min(num, (v = "inspire" ? 50 : 100)) : 1
+		num := ReadBuffDigits(pBMArea, (v = "blessing") ? x+8 : x-20, 15, (v = "blessing") ? x+36 : x, 50, 2)
+		buff_values[v][i] := Min(num, (v = "inspire") ? 50 : 100)
 	}
 
 	; scaled
@@ -670,6 +605,79 @@ DetectBuffs()
 	; clean up and return
 	Gdip_DisposeImage(pBMArea)
 	return str
+}
+;;; temp not my officials
+ReadBuffDigits(pBitmap, x1, y1, x2, y2, maxDigits:=1)
+{
+	global buff_characters
+	static scale := 3, templates := Map()
+
+	Gdip_GetImageDimensions(pBitmap, &width, &height)
+	x1 := Max(0, x1), x2 := Min(width, x2), y2 := Min(height, y2)
+	if (x2 <= x1 || y2 <= y1)
+		return 1
+
+	if !templates.Count
+	{
+		for digit, bitmap in buff_characters
+		{
+			Gdip_GetImageDimensions(bitmap, &w, &h)
+			templates[digit] := [ScaleBuffDigitBitmap(bitmap, 0, 0, w, h, scale), w*scale]
+		}
+	}
+
+	pBMScaled := ScaleBuffDigitBitmap(pBitmap, x1, y1, x2-x1, y2-y1, scale)
+	if !pBMScaled
+		return 1
+
+	try ; idk 
+	{
+		width := (x2-x1)*scale
+		digit := FindBuffDigit(pBMScaled, templates, 0, width, maxDigits = 1, &digitX, &digitWidth, &score)
+		if (digit < 0)
+			return 1
+		if (maxDigits = 1)
+			return (digit = 1) ? 10 : digit
+
+		left := FindBuffDigit(pBMScaled, templates, 0, digitX, false, &matchX, &matchWidth, &leftScore)
+		right := FindBuffDigit(pBMScaled, templates, digitX+digitWidth, width, false, &matchX, &matchWidth, &rightScore)
+		if (left >= 0 && leftScore >= rightScore)
+			return left*10 + digit
+		return (right >= 0) ? digit*10 + right : (digit = 0 ? 1 : digit)
+	}
+	finally Gdip_DisposeImage(pBMScaled)
+}
+
+FindBuffDigit(pBitmap, templates, x1, x2, singleDigit, &digitX, &digitWidth, &bestScore)
+{
+	digit := -1, digitX := 0, digitWidth := 0, bestScore := 0
+	for candidate, template in templates
+	{
+		if (!template[1] || (singleDigit && candidate = 0) || template[2] > x2-x1)
+			continue
+		if (Gdip_FuzzyImageSearch(pBitmap, template[1], &x, &y, 0.65, x1, 0, x2, 0, &score) = 1 && score > bestScore)
+			digit := candidate, digitX := x, digitWidth := template[2], bestScore := score
+	}
+	return digit
+}
+
+ScaleBuffDigitBitmap(pBitmap, x, y, width, height, scale)
+{
+	pBMScaled := Gdip_CreateBitmap(width*scale, height*scale)
+	if !pBMScaled
+		return 0
+	graphics := Gdip_GraphicsFromImage(pBMScaled)
+	if graphics
+	{
+		Gdip_SetInterpolationMode(graphics, 5)
+		Gdip_SetPixelOffsetMode(graphics, 4)
+		status := Gdip_DrawImage(graphics, pBitmap, 0, 0, width*scale, height*scale, x, y, width, height)
+		Gdip_DeleteGraphics(graphics)
+		if !status
+			return pBMScaled
+	}
+	Gdip_DisposeImage(pBMScaled)
+	return 0
 }
 
 /********************************************************************
