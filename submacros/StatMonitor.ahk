@@ -38,10 +38,6 @@ w := 6000, h := 5800
 
 ; prepare graphics and template bitmap
 pToken := Gdip_Startup()
-pBM := Gdip_CreateBitmap(w, h)
-G := Gdip_GraphicsFromImage(pBM)
-Gdip_SetSmoothingMode(G, 4)
-Gdip_SetInterpolationMode(G, 7)
 
 ; IMAGE ASSETS
 ; store buff icons for drawing
@@ -51,6 +47,27 @@ buff_characters := Map()
 
 #Include "%A_ScriptDir%\..\nm_image_assets\offset\bitmaps.ahk"
 #Include "%A_ScriptDir%\..\nm_image_assets\statmonitor\bitmaps.ahk"
+
+; BUFF MONITORING
+; buff_values format: buff:{time_coefficient:value}
+(buff_values := Map()).CaseSense := 0
+for v in ["haste","melody","redboost","blueboost","whiteboost","focus","bombcombo","balloonaura","clock","jbshare","babylove","inspire","bear","pollenmark","honeymark","festivemark","popstar","comforting","motivating","satisfying","refreshing","invigorating","blessing","bloat","guiding","mondo","reindeerfetch","tideblessing"]
+	buff_values[v] := Map()
+
+if (A_Args.Has(1) && A_Args[1] = "--buff-test")
+{
+	HotIf (*) => WinActive("Roblox ahk_exe RobloxPlayerBeta.exe") || WinActive("Roblox ahk_exe ApplicationFrameHost.exe")
+	Hotkey "F9", ShowBuffTooltip
+	DetectHiddenWindows true
+	WinSetTitle "Natro Buff Test " A_ScriptDir, "ahk_id " A_ScriptHwnd
+	DetectHiddenWindows false
+	return
+}
+
+pBM := Gdip_CreateBitmap(w, h)
+G := Gdip_GraphicsFromImage(pBM)
+Gdip_SetSmoothingMode(G, 4)
+Gdip_SetInterpolationMode(G, 7)
 
 ; ▰▰▰▰▰▰▰▰▰▰▰▰
 ; INITIALISE VARIABLES
@@ -102,13 +119,6 @@ start_honey := ocr_enabled ? DetectHoney() : 0
 ; honey_12h format: (minutes DIV 4):value
 honey_12h := Map()
 honey_12h[180] := start_honey
-
-
-; BUFF MONITORING
-; buff_values format: buff:{time_coefficient:value}
-(buff_values := Map()).CaseSense := 0
-for v in ["haste","melody","redboost","blueboost","whiteboost","focus","bombcombo","balloonaura","clock","jbshare","babylove","inspire","bear","pollenmark","honeymark","festivemark","popstar","comforting","motivating","satisfying","refreshing","invigorating","blessing","bloat","guiding","mondo","reindeerfetch","tideblessing"]
-	buff_values[v] := Map()
 
 ; INFO FROM MAIN SCRIPT
 ; status_changes format: (A_Min*60+A_Sec+1):status_number (0 = other, 1 = gathering, 2 = converting)
@@ -376,7 +386,8 @@ status_changes[A_Min*60+A_Sec] := 0
 ; set emergency switches in case of time error
 last_honey := last_report := time := 0
 
-Hotkey "F9", ShowBuffTooltip
+if (!A_Args.Has(2) || A_Args[2] != "--report-only")
+	Hotkey "F9", ShowBuffTooltip
 
 ; indefinite loop of detection and reporting
 Loop

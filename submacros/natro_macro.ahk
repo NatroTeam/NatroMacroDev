@@ -83,16 +83,21 @@ exe_path32 := A_AhkPath
 exe_path64 := (A_Is64bitOS && FileExist("submacros\AutoHotkey64.exe")) ? (A_WorkingDir "\submacros\AutoHotkey64.exe") : A_AhkPath
 
 ; close any remnant running natro scripts and start heartbeat
-CloseScripts(hb:=0) {
+buffTestWindow := "Natro Buff Test " A_ScriptDir " ahk_class AutoHotkey ahk_exe " exe_path64
+CloseScripts(hb:=0, keepBuffTest:=false) {
+	global buffTestWindow
+	buffTestHwnd := keepBuffTest ? WinExist(buffTestWindow) : 0
 	list := WinGetList("ahk_class AutoHotkey ahk_exe " exe_path32)
 	if (exe_path32 != exe_path64)
 		list.Push(WinGetList("ahk_class AutoHotkey ahk_exe " exe_path64)*)
 	for hwnd in list
-		if !((hwnd = A_ScriptHwnd) || ((hb = 1) && A_Args.Has(2) && (hwnd = A_Args[2])))
+		if !((hwnd = A_ScriptHwnd) || (hwnd = buffTestHwnd) || ((hb = 1) && A_Args.Has(2) && (hwnd = A_Args[2])))
 			try WinClose "ahk_id " hwnd
 }
 DetectHiddenWindows 1
-CloseScripts(1)
+CloseScripts(1, true)
+if !WinExist(buffTestWindow)
+	Run '"' exe_path64 '" /force /script "' A_ScriptDir '\StatMonitor.ahk" --buff-test'
 if !WinExist("Heartbeat.ahk ahk_class AutoHotkey")
 	run '"' exe_path32 '" /script "' A_WorkingDir '\submacros\Heartbeat.ahk"'
 DetectHiddenWindows 0
@@ -23580,13 +23585,13 @@ mp_HarvestPlanter(PlanterIndex) {
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; TIMER FUNCTIONS
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-getout(*){
+getout(exitReason, *){
 	global
 	nm_saveGUIPos()
 	nm_endWalk()
 	DetectHiddenWindows 1
 	try IniWrite !!WinExist("PlanterTimers.ahk ahk_class AutoHotkey"), "settings\nm_config.ini", "Planters", "TimersOpen"
-	CloseScripts()
+	CloseScripts(0, exitReason = "Reload")
 	try Gdip_Shutdown(pToken)
 	DllCall(A_WorkingDir "\nm_image_assets\Styles\USkin.dll\USkinExit")
 }
@@ -23899,7 +23904,7 @@ start(*){
 	global SessionTotalHoney, HoneyAverage
 	if (discordCheck && (((discordMode = 0) && RegExMatch(webhook, "i)^https:\/\/(canary\.|ptb\.)?(discord|discordapp)\.com\/api\/webhooks\/([\d]+)\/([a-z0-9_-]+)$"))
 		|| ((discordMode = 1) && (ReportChannelCheck = 1) && (ReportChannelID || MainChannelID))))
-		run '"' exe_path64 '" /script "' A_WorkingDir '\submacros\StatMonitor.ahk" "' VersionID '"'
+		run '"' exe_path64 '" /script "' A_WorkingDir '\submacros\StatMonitor.ahk" "' VersionID '" --report-only'
 	;start main loop
 	nm_setStatus("Begin", "Main Loop")
 	nm_Start()
