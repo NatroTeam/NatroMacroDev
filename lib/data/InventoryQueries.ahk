@@ -81,6 +81,7 @@ InventoryQueries["HeatTreatedPlanter"] := ["Heat", "Treated", "Heat-Treated", "H
 InventoryQueries["HydroponicPlanter"] := ["Hydroponic", "Hydr0ponic"]
 InventoryQueries["PetalPlanter"] := ["Petal", "Peta|"]
 InventoryQueries["ThePlanterOfPlenty"] := ["The Planter Of Plenty", "The P|anter Of Plenty", "The Planter 0f Plenty", "The Planter Of P|enty"]
+InventoryQueries["PlanterOfPlenty"] := InventoryQueries["ThePlanterOfPlenty"]
 InventoryQueries["BasicEgg"] := ["Basic", "Bas1c"]
 InventoryQueries["SilverEgg"] := ["Silver", "S1lver"]
 InventoryQueries["GoldEgg"] := ["Gold", "G0ld"]
