@@ -72,8 +72,9 @@ class OCR {
          * @returns {OCR.OcrResult} 
          */
         ReadFromGpBitmap(pBitmap, pollInterval := 10) {
-            static IIDIAsyncInfo := "{00000036-0000-0000-C000-000000000046}", get_Status := 7, get_ErrorCode := 8
-            
+            static IIDIAsyncInfo := "{00000036-0000-0000-C000-000000000046}"
+            static Close := 10, get_Status := 7, get_ErrorCode := 8
+
             SoftwareBitmap := OCR.SoftwareBitmap(pBitmap)
             ComCall(OCR.Engine.VTable.RecognizeAsync, this.Ptr,
                 "ptr", SoftwareBitmap.Ptr,
@@ -92,7 +93,7 @@ class OCR {
             switch status {
                 case OCR.IAsyncOperation.AsyncStatus.Completed:
                     result := IAsyncOperation.GetResult()
-                    ComCall(10, IAsyncInfo) ; IAsyncInfo::Close
+                    ComCall(Close, IAsyncInfo)
                     return result
                 case OCR.IAsyncOperation.AsyncStatus.Canceled:
                     throw Error("OCR operation was canceled")

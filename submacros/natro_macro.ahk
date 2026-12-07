@@ -23052,14 +23052,15 @@ nm_plantPlanter(pos) {
 
 	MouseMove(windowX + pos[1], windowY + pos[2])
 	Click()
-
-	loop 6 {
-		Sleep(150 << (A_Index - 1))
+	
+	start := A_TickCount
+	while A_TickCount - start < 10000 {
 		pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY "|" windowWidth "|" windowHeight)
-		try foundPrompt := nm_textPrompt(pBMScreen, "Yes", &posX, &posY)
-		finally Gdip_DisposeImage(pBMScreen)
+		foundPrompt := nm_textPrompt(pBMScreen, "Yes", &posX, &posY)
+		Gdip_DisposeImage(pBMScreen)
 		if foundPrompt
 			break
+		Sleep(100)
 	}
 	if foundPrompt {
 		MouseMove(windowX + posX, windowY + posY)
