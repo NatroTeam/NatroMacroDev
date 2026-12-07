@@ -50,7 +50,7 @@ DetectMovespeed(&s, &f, hasteCap:=0)
 	static chdc := CreateCompatibleDC(), last_width := 0, _deinit := {}.DefineProp("__Delete", {Call: deinit}), hbm := 0, obm := 0
 	DllCall("QueryPerformanceCounter", "Int64*", &s := 0)
 	
-	global hasty_guard, gifted_hasty, base_movespeed, buff_characters, bitmaps, offsetY
+	global hasty_guard, gifted_hasty, base_movespeed, bitmaps, offsetY
 	
 	; check roblox window exists
 	GetRobloxClientPos()
@@ -93,19 +93,8 @@ DetectMovespeed(&s, &f, hasteCap:=0)
 	; analyse haste stacks (haste: 0=none, 1=haste, 2=haste+coconut)
 	coconut_haste := (haste = 2) ? 1 : 0
 	if haste
-	{
-		Loop 9 ; look for each digit
-		{
-			if (Gdip_ImageSearch(pBMArea, buff_characters[10-A_Index], , x1+2*y1-44, Max(0, y1-18), x1+2*y1-14, y1-1) = 1)
-			{
-				haste := (A_Index = 9) ? 10 : 10 - A_Index ; haste now becomes stack number
-				break
-			}
-			if (A_Index = 9)
-				haste := 1 ; no multiplier, therefore 1x
-		}
-	}
-	
+		haste := ReadHasteStacks(pBMArea, x1, y1)
+
 	; find other movespeed affecting buffs (haste+, bear, oil, super smoothie)
 	haste_plus := (Gdip_ImageSearch(pBMArea, bitmaps["pBMHastePlus"], , , 25, , 27, , , 2) = 1) ; SearchDirection 2 is faster for on/off
 	oil := (Gdip_ImageSearch(pBMArea, bitmaps["pBMOil"], , , 25, , 27, 4, , 2) = 1)
@@ -135,4 +124,66 @@ DetectMovespeed(&s, &f, hasteCap:=0)
 		if (chdc)
 			DeleteDC(chdc)
 	}
+}
+
+ReadHasteStacks(pBitmap, iconX, iconY)
+{
+	global buff_characters
+	Loop 9 {
+		digit := 10 - A_Index
+		if (Gdip_ImageSearch(pBitmap, buff_characters[digit], , iconX+2*iconY-44, Max(0, iconY-18), iconX+2*iconY-14, iconY-1) = 1)
+			return digit = 1 ? 10 : digit
+	}
+
+	; The current HUD antialiases some white strokes. Keep the search on the
+	; digit to the right of the x, and require solid strokes near #F3F3F3.
+	; This keeps the icon's nearly white background from matching a digit.
+	static glyphs := Map()
+	if !glyphs.Count {
+		for digit, bitmap in buff_characters {
+			if (digit < 2)
+				continue
+			width := Gdip_GetImageWidth(bitmap), height := Gdip_GetImageHeight(bitmap), pixels := []
+			Loop height {
+				row := A_Index - 1
+				Loop width {
+					column := A_Index - 1
+					if (Gdip_GetPixel(bitmap, column, row) >> 24)
+						pixels.Push([column, row])
+				}
+			}
+			glyphs[digit] := [width, height, pixels]
+		}
+	}
+
+	left := Max(0, iconX + 2*iconY - 30), top := Max(0, iconY - 16)
+	width := Min(Gdip_GetImageWidth(pBitmap), iconX + 2*iconY - 11) - left
+	height := Min(Gdip_GetImageHeight(pBitmap), iconY + 1) - top
+	if (width < 1 || height < 1 || Gdip_LockBits(pBitmap, left, top, width, height, &stride := 0, &scan := 0, &data := 0, 1))
+		return 1
+
+	bestDigit := 1, bestError := 25
+	try {
+		for digit, glyph in glyphs {
+			pixels := glyph[3]
+			Loop Min(6, height - glyph[2] + 1) {
+				row := A_Index - 1
+				Loop width - glyph[1] + 1 {
+					column := A_Index - 1, error := 0, solid := 0, matches := 0
+					for pixel in pixels {
+						color := NumGet(scan, (row + pixel[2])*stride + (column + pixel[1])*4, "UInt")
+						deviation := Max(Abs(((color >> 16) & 255) - 243), Abs(((color >> 8) & 255) - 243), Abs((color & 255) - 243))
+						if (deviation > 24)
+							break
+						error += deviation, matches++
+						if (deviation <= 1)
+							solid++
+					}
+					if (matches = pixels.Length && solid*2 >= matches && error/matches < bestError)
+						bestDigit := digit, bestError := error/matches
+				}
+			}
+		}
+	} finally Gdip_UnlockBits(pBitmap, &data)
+	return bestDigit
 }
