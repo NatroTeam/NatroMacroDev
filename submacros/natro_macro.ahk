@@ -12335,7 +12335,7 @@ nm_Reset(checkAll := 1, wait := 2000, convert := 1, force := 0)
 		SetKeyDelay(PrevKeyDelay+200)
 		send "{" SC_Esc "}{" SC_R "}{" SC_Enter "}"
 		SetKeyDelay(KeyDelay)
-		Sleep 3500 * (a_index) ; Any reset spamming caused by a break in nm_healthdetection will eventually fix itself
+		Sleep 3800 * (a_index) ; Any reset spamming caused by a break in nm_healthdetection will eventually fix itself
 
 		; Temporarily removed
 		; n := 0
@@ -12598,14 +12598,16 @@ nm_HiveCameraDirection(fromWhirligig := false) {
     }
 
     SendInput "{" RotRight " 4}"
-    SendInput "{" ZoomOut " 5}"
+    loop 8
+		SendInput("{" ZoomOut "}"), Sleep(50)
 
     return HiveConfirmed
 }
 CheckHoneycomb()
 {
-	pBM := Gdip_BitmapFromScreen((windowX + (windowWidth - windowHeight//4)//2) "|" (windowY + windowHeight*5//8) "|" (windowHeight//4) "|" (windowHeight//4))
+	pBM := Gdip_BitmapFromScreen((windowX) "|" (windowY + windowHeight - 30) "|" (windowWidth) "|30")
 	Avg := AverageColorFromImage(pBM)
+	Gdip_SetBitmapToClipboard(pBM)
 	Gdip_DisposeImage(pBM)
 	HSV := ARGBToHSV(Avg)
 	return isHoneycomb(HSV.h, HSV.s, HSV.v)
