@@ -376,6 +376,8 @@ status_changes[A_Min*60+A_Sec] := 0
 ; set emergency switches in case of time error
 last_honey := last_report := time := 0
 
+Hotkey "F9", ShowBuffTooltip
+
 ; indefinite loop of detection and reporting
 Loop
 {
@@ -385,7 +387,7 @@ Loop
 	time_value := (60*A_Min+A_Sec)//6
 
 	; detect buffs every 6 seconds
-	DetectBuffs()
+	DetectBuffs(buff_values)
 
 	; detect honey every minute if ocr is enabled
 	if ((ocr_enabled = 1) && ((Mod(time_value, 10) = 0) || (last_honey && time > last_honey + 580000000)))
@@ -410,14 +412,28 @@ Loop
 ; FUNCTIONS
 ; ▰▰▰▰▰
 
+ShowBuffTooltip(*)
+{
+	global buff_values
+	static hideTooltip := (*) => ToolTip()
+
+	preview := Map()
+	for buff in buff_values
+		preview[buff] := Map()
+
+	ToolTip()
+	ToolTip(RTrim(DetectBuffs(preview), "`n"))
+	SetTimer hideTooltip, -5000
+}
+
 /********************************************************************************************
 * @description: detects buffs in BSS and updates the relevant arrays with current buff values
 * @returns: (string) list of buffs and their values (buff:value) delimited by new lines
 * @author SP
 ********************************************************************************************/
-DetectBuffs()
+DetectBuffs(buff_values)
 {
-	global buff_values, buff_bitmaps
+	global buff_bitmaps
 
 	; set time value
 	time_value := (60*A_Min+A_Sec)//6
@@ -428,6 +444,7 @@ DetectBuffs()
 	GetRobloxClientPos(hwnd), offsetY := GetYOffset(hwnd)
 	if !(windowHeight >= 500)
 	{
+		str := ""
 		for k,v in buff_values
 		{
 			v[i] := 0
