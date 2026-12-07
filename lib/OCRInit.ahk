@@ -1,4 +1,4 @@
-﻿#Include "%A_ScriptDir%\..\lib\OCR.ahk"
+﻿#Include "OCR.ahk"
 
 OCRInit(&windowsVersion?, &languageTag?) {
     windowsVersion := "Cannot detect Windows version"

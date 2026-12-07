@@ -8372,11 +8372,13 @@ nm_BasicEggHatcher(*)
 	#Include "nm_OpenMenu.ahk"
 	#Include "nm_InventorySearch.ahk"
 	#Include "OCRInit.ahk"
+	#Include "data\InventoryQueries.ahk"
 
 	CoordMode "Mouse", "Screen"
 	OnExit(ExitFunc)
 	pToken := Gdip_Startup()
-	OCREngine := OCRInit()
+	if !(OCREngine := OCRInit())
+		ExitApp
 
 	bitmaps := Map()
 	bitmaps["itemmenu"] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAACcAAAAuAQAAAACD1z1QAAAAAnRSTlMAAHaTzTgAAAB4SURBVHjanc2hDcJQGAbAex9NQCCQyA6CqGMswiaM0lGACSoQDWn6I5A4zNnDiY32aCPbuoujA1rNUIsggqZRrgmGdJAd+qwN2YdDdEiPXUCgy3lGQJ6I8VK1ZoT4cQBjVa2tUAH/uTHwvZbcMWfClBduVK2i9/YB0wgl4MlLHxIAAAAASUVORK5CYII=")
@@ -8386,6 +8388,7 @@ nm_BasicEggHatcher(*)
 	#Include "%A_ScriptDir%\nm_image_assets\offset\bitmaps.ahk"
 	common := Gdip_CreateBitmap(1,4), G := Gdip_GraphicsFromImage(common), Gdip_GraphicsClear(G,0xffae792f), Gdip_DeleteGraphics(G)
 	mythic := Gdip_CreateBitmap(2,2), G := Gdip_GraphicsFromImage(mythic), Gdip_GraphicsClear(G,0xffbda4ff), Gdip_DeleteGraphics(G)
+	bitmaps["giftedstar"] := Gdip_CreateBitmap(8,8), G := Gdip_GraphicsFromImage(bitmaps["giftedstar"]), Gdip_GraphicsClear(G,0xffffac33), Gdip_DeleteGraphics(G)
 	if (MsgBox("WELCOME TO THE BASIC BEE REPLACEMENT PROGRAM!!!!!``nMade by anniespony#8135``n``nMake sure BEE SLOT TO CHANGE is always visible``nDO NOT MOVE THE SCREEN OR RESIZE WINDOW FROM NOW ON.``nMAKE SURE AUTO-JELLY IS DISABLED!!", "Basic Bee Replacement Program", 0x40001) = "Cancel")
 		ExitApp
 
@@ -8501,7 +8504,7 @@ nm_BasicEggHatcher(*)
 
 	ExitFunc(*)
 	{
-		try Gdip_DisposeImage(common), Gdip_DisposeImage(mythic)
+		try Gdip_DisposeImage(common), Gdip_DisposeImage(mythic), Gdip_DisposeImage(bitmaps["giftedstar"])
 		try StatusBar.Destroy()
 		try Gdip_Shutdown(pToken)
 		ExitApp
