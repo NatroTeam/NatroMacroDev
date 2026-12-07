@@ -1,6 +1,6 @@
 ﻿nm_InventorySearch(item, direction:="down", prescroll:=0, prescrolldir:="", scrolltoend:=1, max:=70){ ;~ item: string of item; direction: down or up; prescroll: number of scrolls before direction switch; prescrolldir: direction to prescroll, set blank for same as direction; scrolltoend: set 0 to omit scrolling to top/bottom after prescrolls; max: number of scrolls in total
 	global bitmaps
-	static hRoblox:=0, l:=0, itemClickOffset:=15
+	static hRoblox:=0, l:=0, itemClickOffset:=35
 
 	nm_OpenMenu("itemmenu")
 

@@ -21465,15 +21465,15 @@ nm_Feed(food){
 	Loop 20 {
 		Sleep 100
 		pBMScreen := Gdip_BitmapFromScreen(windowX+(54*windowWidth)//100-300 "|" windowY+offsetY+(46*windowHeight)//100-59 "|250|100")
-		if (Gdip_ImageSearch(pBMScreen, bitmaps["feed"], &pos, , , , , 2, , 2) = 1) {
+		if (nm_textPrompt(pBMScreen, "Feed", &posX, &posY)) {
 			Gdip_DisposeImage(pBMScreen)
-			MouseMove windowX+(54*windowWidth)//100-300+SubStr(pos, 1, InStr(pos, ",")-1)+140, windowY+offsetY+(46*windowHeight)//100-59+SubStr(pos, InStr(pos, ",")+1)+5 ; Number
+			MouseMove windowX+(54*windowWidth)//100-300+posX+140, windowY+offsetY+(46*windowHeight)//100-59+posY+5 ; Number
 			Sleep 100
 			Click
 			Sleep 100
 			Send "{Text}100"
 			Sleep 1000
-			MouseMove windowX+(54*windowWidth)//100-300+SubStr(pos, 1, InStr(pos, ",")-1), windowY+offsetY+(46*windowHeight)//100-59+SubStr(pos, InStr(pos, ",")+1) ; Feed
+			MouseMove windowX+(54*windowWidth)//100-300+posX, windowY+offsetY+(46*windowHeight)//100-59+posY ; Feed
 			Sleep 100
 			Click
 			nm_setStatus("Completed", "Feed " food)
@@ -21481,7 +21481,7 @@ nm_Feed(food){
 		} else {
 			Gdip_DisposeImage(pBMScreen)
 			if (A_Index = 20) {
-				MouseMove windowX+(54*windowWidth)//100-300+SubStr(pos, 1, InStr(pos, ",")-1), windowY+offsetY+(46*windowHeight)//100-59+SubStr(pos, InStr(pos, ",")+1)+64 ; Cancel
+				MouseMove windowX+(54*windowWidth)//100-300+posX, windowY+offsetY+(46*windowHeight)//100-59+posY+64 ; Cancel
 				Sleep 100
 				Click
 				nm_setStatus("Failed", "Feed " food)
