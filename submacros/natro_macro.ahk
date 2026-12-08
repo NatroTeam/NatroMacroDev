@@ -113,7 +113,7 @@ OnMessage(0x5560, nm_copyDebugLog)
 OnMessage(0x0020, nm_WM_SETCURSOR)
 
 ; set version identifier
-VersionID := "1.1.2"
+VersionID := "1.2.0-T"
 
 ;initial load warnings
 if (A_ScreenDPI != 96)
