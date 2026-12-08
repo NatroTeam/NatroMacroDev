@@ -71,7 +71,7 @@ class OCR {
          * @param {Integer} pollInterval The sleep duration between each status poll.
          * @returns {OCR.OcrResult} 
          */
-        ReadFromGpBitmap(pBitmap, pollInterval := 10) {
+        ReadFromGpBitmap(pBitmap, pollInterval := 10, returnText := false) {
             static IIDIAsyncInfo := "{00000036-0000-0000-C000-000000000046}"
             static Close := 10, get_Status := 7, get_ErrorCode := 8
 
@@ -92,7 +92,7 @@ class OCR {
         
             switch status {
                 case OCR.IAsyncOperation.AsyncStatus.Completed:
-                    result := IAsyncOperation.GetResult()
+                    result := IAsyncOperation.GetResult(returnText)
                     ComCall(Close, IAsyncInfo)
                     return result
                 case OCR.IAsyncOperation.AsyncStatus.Canceled:
@@ -337,9 +337,15 @@ class OCR {
 
         __New(ptr) => this.Ptr := ptr
         __Delete() => ObjRelease(this.Ptr)
-        GetResult() {
+        GetResult(returnText := false) {
             ComCall(OCR.IAsyncOperation.VTable.GetResults, this.Ptr, "ptr*", &IOcrResult := 0)
-            return OCR.OcrResult(IOcrResult)
+            if returnText {
+                ComCall(OCR.OcrResult.VTable.get_Text, IOcrResult, "ptr*", &ptr := 0)
+                ObjRelease(IOcrResult)
+                return OCR.HSTRING.FromPtr(ptr).ToString()
+            } else {
+                return OCR.OcrResult(IOcrResult)
+            }
         }
     }
 
