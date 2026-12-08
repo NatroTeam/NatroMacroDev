@@ -23484,7 +23484,8 @@ nm_textPrompt(pBitmap, searchText, &x?, &y?) {
 	} else {
 		for word in result.Words {
 			if word.Text = searchText {
-				x := word.X, y := word.Y
+				x := Integer(word.X) + Integer(word.Width) // 2
+				y := Integer(word.Y) + Integer(word.Height) // 2
 				return true
 			}
 		}
