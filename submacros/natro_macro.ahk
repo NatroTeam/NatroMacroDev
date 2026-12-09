@@ -12410,6 +12410,7 @@ ClearResidualPrompts()
 
 
 	pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY "|" windowWidth "|" windowHeight)
+	
 	for k in UIElementBitmaps
 	{
 		if !Gdip_ImageSearch(pBMScreen, k.checkBitmap)
@@ -12449,6 +12450,7 @@ ClearResidualPrompts()
 			}
 		}
 	}
+
 	Gdip_DisposeImage(pBMScreen)
 }
 
@@ -22795,7 +22797,7 @@ ba_harvestPlanter(planterNum){
 			}
 		}
 		else {
-			loop 3 {
+			loop 6 {
 				pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-250 "|" windowY+windowHeight//2-52 "|500|150")
 				if nm_textPrompt(pBMScreen, "Yes", &outX, &outY) {
 					MouseMove windowX+windowWidth//2-250+outX, windowY+windowHeight//2-52+outY
@@ -23067,7 +23069,31 @@ nm_plantPlanter(pos) {
 		MouseMove(windowX + posX, windowY + posY)
 		Click()
 	} else {
-		return 0
+		nm_setStatus("Error", "Timed out waiting for planter Yes prompt")
+		stop()
+		ExitApp()
+	}
+
+	promptX := windowX+windowWidth//2-250
+	promptY := windowY+windowHeight//2-75
+	start := A_TickCount, clearFrames := 0
+
+	while A_TickCount - start < 15000 {
+		pBMScreen := Gdip_BitmapFromScreen(promptX "|" promptY "|500|200")
+		promptClear := (!nm_textPrompt(pBMScreen, "Yes", , , &OCRok) && OCRok
+			&& !nm_textPrompt(pBMScreen, "No", , , &OCRok) && OCRok)
+		Gdip_DisposeImage(pBMScreen)
+
+		clearFrames := promptClear ? clearFrames + 1 : 0
+		if clearFrames = 2
+			break
+		Sleep(100)
+	}
+
+	if (clearFrames < 2 || A_TickCount - start >= 15000) {
+		nm_setStatus("Error", "Planter prompt did not clear after clicking Yes")
+		stop()
+		ExitApp()
 	}
 
 	bmpX := windowX + windowWidth//2, bmpY := windowY + windowHeight//2
@@ -23476,12 +23502,19 @@ mp_HarvestPlanter(PlanterIndex) {
 	}
 }
 
-nm_textPrompt(pBitmap, searchText, &x?, &y?) {
-	pBitmapGray := Gdip_BitmapConvertGray(pBitmap, 0, -10, 1, -0.025)
-	try result := OCREngine.ReadFromGpBitmap(pBitmapGray)
-	catch {
+nm_textPrompt(pBitmap, searchText, &x?, &y?, &OCRok?) {
+	OCRok := false
+	pBitmapGray := 0
+	try {
+		pBitmapGray := Gdip_BitmapConvertGray(pBitmap, 0, -10, 1, -0.025)
+		result := OCREngine.ReadFromGpBitmap(pBitmapGray)
+	} catch {
+		if pBitmapGray
+			Gdip_DisposeImage(pBitmapGray)
 		return false
 	} else {
+		Gdip_DisposeImage(pBitmapGray)
+		OCRok := true
 		for word in result.Words {
 			if word.Text = searchText {
 				x := Integer(word.X) + Integer(word.Width) // 2
@@ -23490,8 +23523,6 @@ nm_textPrompt(pBitmap, searchText, &x?, &y?) {
 			}
 		}
 		return false
-	} finally {
-		Gdip_DisposeImage(pBitmapGray)
 	}
 }
 
