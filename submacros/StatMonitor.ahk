@@ -375,7 +375,12 @@ Loop
 
 
 
-F9::ToolTip(DetectBuffsOCR())
+F9::
+{
+	try ToolTip(DetectBuffsOCR())
+	catch as err
+		ToolTip("Buff OCR failed: " err.Message)
+}
 
 ; ▰▰▰▰▰
 ; FUNCTIONS
@@ -386,15 +391,19 @@ F9::ToolTip(DetectBuffsOCR())
  */
 DetectBuffsOCR()
 {
-	global buff_values, buff_characters, buff_bitmaps
+	global buff_values, buff_characters, buff_bitmaps, OCREngine, ocr_enabled
 
 	; set time value
 	time_value := (60*A_Min+A_Sec)//6
 	i := (time_value = 0) ? 600 : time_value
 	str := ""
+	if !ocr_enabled
+		return "Buff OCR: engine unavailable"
 
 	; check roblox window exists
 	hwnd := GetRobloxHWND()
+	if !hwnd
+		return "Buff OCR: Roblox window not found"
 	GetRobloxClientPos(hwnd), offsetY := GetYOffset(hwnd)
 	if !(windowHeight >= 500)
 	{
@@ -403,16 +412,19 @@ DetectBuffsOCR()
 			buff_values[v][i] := 0
 			str .= v ":" 0 "`n"
 		}
-		return str
+		return "Buff OCR: Roblox window height below 500"
 	}
 
 	; create bitmap for buffs
 	pBMArea := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+30 "|" windowWidth "|50")
+	if !pBMArea
+		return "Buff OCR: screen capture failed"
+	pBMHaste := 0, pBMBlueBoost := 0
+	haste_status := "not found", blueboost_status := "not found"
 
-	; haste / melody / coconut haste: leftmost nonemelody is reg haste
+	; haste / melody / coconut haste: leftmost nonemelody is normal haste
 	x := 0
-	
-	loop 3
+	Loop 3
 	{
 		if (Gdip_ImageSearch(pBMArea, buff_bitmaps["pBMHaste"], &list, x, 30, , , , , 6) != 1)
 			break
@@ -421,8 +433,9 @@ DetectBuffsOCR()
 
 		if (Gdip_ImageSearch(pBMArea, buff_bitmaps["pBMMelody"], , x+2, 15, x+34, 40, 12) != 1)
 		{
+			haste_status := "crop failed or outside capture"
 			; match is on the left edge . icon starts at row 6 of pBMArea
-			if x+38 <= windowWidth
+			if (x+38 <= windowWidth)
 				pBMHaste := Gdip_CloneBitmapArea(pBMArea, x, 6, 38, 38)
 			break
 		}
@@ -430,21 +443,24 @@ DetectBuffsOCR()
 		x += 44
 	}
 
+	; colour boosts: search from the right, keeping only blue boost
 	pBMPxBlue := Gdip_CreateBitmap(1,2)
 	pGBlue := Gdip_GraphicsFromImage(pBMPxBlue)
 	Gdip_GraphicsClear(pGBlue, 0xff56a4e4)
 	Gdip_DeleteGraphics(pGBlue)
 
 	x := windowWidth
-	loop 3
+	Loop 3
 	{
 		if (Gdip_ImageSearch(pBMArea, buff_bitmaps["pBMBoost"], &list, , 30, x, , , , 7) != 1)
 			break
 
-		x := SubStr(list, 1, InStr(list, ",")-1), y := SubStr(list, InStr(list, ",")+1)
+		x := SubStr(list, 1, InStr(list, ",")-1)
+		y := SubStr(list, InStr(list, ",")+1)
 
 		if (Gdip_ImageSearch(pBMArea, pBMPxBlue, , x-30, 15, x-4, 34, 20, , , 2) = 2)
 		{
+			blueboost_status := "crop failed or outside capture"
 			; rightmost 5 pixel strip starts 33 pixels from the icon's left edge
 			if (x >= 33) && (x+5 <= windowWidth)
 				pBMBlueBoost := Gdip_CloneBitmapArea(pBMArea, x-33, 6, 38, 38)
@@ -453,15 +469,30 @@ DetectBuffsOCR()
 
 		x -= 2*y-53 ; take away width of buff square to prevent duplication
 	}
-
 	Gdip_DisposeImage(pBMPxBlue)
 
+	; read the raw crops and report OCR results
+	for v,pBM in Map("haste",pBMHaste, "blueboost",pBMBlueBoost)
+	{
+		status := (v = "haste") ? haste_status : blueboost_status
+		if pBM
+		{
+			try
+			{
+				text := Trim(OCREngine.ReadFromGpBitmap(pBM).Text, " `t`r`n")
+				status := (text = "") ? "OCR empty" : "OCR: " text
+			}
+			catch as err
+				status := "OCR failed: " err.Message
+		}
+		str .= v ": " status "`n"
+	}
 
+	; clean up and return
 	if pBMHaste
 		Gdip_DisposeImage(pBMHaste)
 	if pBMBlueBoost
 		Gdip_DisposeImage(pBMBlueBoost)
-
 	Gdip_DisposeImage(pBMArea)
 	return str
 }
