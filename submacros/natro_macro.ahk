@@ -8366,13 +8366,13 @@ nm_BasicEggHatcher(*)
 	#SingleInstance Force
 
 	#Include "%A_ScriptDir%\lib"
+	#Include "data\InventoryQueries.ahk"
 	#Include "Gdip_All.ahk"
 	#Include "Gdip_ImageSearch.ahk"
 	#Include "Roblox.ahk"
 	#Include "nm_OpenMenu.ahk"
-	#Include "nm_InventorySearch.ahk"
 	#Include "OCRInit.ahk"
-	#Include "data\InventoryQueries.ahk"
+	#Include "nm_InventorySearch.ahk"
 
 	CoordMode "Mouse", "Screen"
 	OnExit(ExitFunc)
