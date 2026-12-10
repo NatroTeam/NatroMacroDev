@@ -375,9 +375,96 @@ Loop
 
 
 
+F9::ToolTip(DetectBuffsOCR())
+
 ; ▰▰▰▰▰
 ; FUNCTIONS
 ; ▰▰▰▰▰
+/**
+ * @author prodbyichigo
+ * @returns string for parity, map when im done
+ */
+DetectBuffsOCR()
+{
+	global buff_values, buff_characters, buff_bitmaps
+
+	; set time value
+	time_value := (60*A_Min+A_Sec)//6
+	i := (time_value = 0) ? 600 : time_value
+	str := ""
+
+	; check roblox window exists
+	hwnd := GetRobloxHWND()
+	GetRobloxClientPos(hwnd), offsetY := GetYOffset(hwnd)
+	if !(windowHeight >= 500)
+	{
+		for v in ["haste","blueboost"]
+		{
+			buff_values[v][i] := 0
+			str .= v ":" 0 "`n"
+		}
+		return str
+	}
+
+	; create bitmap for buffs
+	pBMArea := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+30 "|" windowWidth "|50")
+
+	; haste / melody / coconut haste: leftmost nonemelody is reg haste
+	x := 0
+	
+	loop 3
+	{
+		if (Gdip_ImageSearch(pBMArea, buff_bitmaps["pBMHaste"], &list, x, 30, , , , , 6) != 1)
+			break
+
+		x := SubStr(list, 1, InStr(list, ",")-1)
+
+		if (Gdip_ImageSearch(pBMArea, buff_bitmaps["pBMMelody"], , x+2, 15, x+34, 40, 12) != 1)
+		{
+			; match is on the left edge . icon starts at row 6 of pBMArea
+			if x+38 <= windowWidth
+				pBMHaste := Gdip_CloneBitmapArea(pBMArea, x, 6, 38, 38)
+			break
+		}
+
+		x += 44
+	}
+
+	pBMPxBlue := Gdip_CreateBitmap(1,2)
+	pGBlue := Gdip_GraphicsFromImage(pBMPxBlue)
+	Gdip_GraphicsClear(pGBlue, 0xff56a4e4)
+	Gdip_DeleteGraphics(pGBlue)
+
+	x := windowWidth
+	loop 3
+	{
+		if (Gdip_ImageSearch(pBMArea, buff_bitmaps["pBMBoost"], &list, , 30, x, , , , 7) != 1)
+			break
+
+		x := SubStr(list, 1, InStr(list, ",")-1), y := SubStr(list, InStr(list, ",")+1)
+
+		if (Gdip_ImageSearch(pBMArea, pBMPxBlue, , x-30, 15, x-4, 34, 20, , , 2) = 2)
+		{
+			; rightmost 5 pixel strip starts 33 pixels from the icon's left edge
+			if (x >= 33) && (x+5 <= windowWidth)
+				pBMBlueBoost := Gdip_CloneBitmapArea(pBMArea, x-33, 6, 38, 38)
+			break
+		}
+
+		x -= 2*y-53 ; take away width of buff square to prevent duplication
+	}
+
+	Gdip_DisposeImage(pBMPxBlue)
+
+
+	if pBMHaste
+		Gdip_DisposeImage(pBMHaste)
+	if pBMBlueBoost
+		Gdip_DisposeImage(pBMBlueBoost)
+
+	Gdip_DisposeImage(pBMArea)
+	return str
+}
 
 /********************************************************************************************
 * @description: detects buffs in BSS and updates the relevant arrays with current buff values
