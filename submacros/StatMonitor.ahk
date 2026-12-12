@@ -674,13 +674,13 @@ DetectHoney() {
 			Gdip_BitmapApplyEffect(pBMNew, pEffect)
 			; Gdip_SaveBitmapToFile(pBMNew, i A_Index ".png")
 			
-			try result := OCREngine.ReadFromGpBitmap(pBMNew)
+			try result := OCREngine.ReadFromGpBitmap(pBMNew,, true)
 			catch {
 				CleanUp(pBM, pEffect)
 				return 0
 			} else {
 				filtered := RegExReplace(
-					StrReplace(StrReplace(StrReplace(StrReplace(result.Text, 
+					StrReplace(StrReplace(StrReplace(StrReplace(result, 
 					"o", "0"), "i", "1"), "l", "1"), "a", "4"), "\D"
 				)
 				if StrLen(filtered) = 0
@@ -733,6 +733,7 @@ SendHourlyReport()
 {
 	global pBM, regions, stat_regions, honey_values, honey_12h, backpack_values, buff_values, buff_colors, status_changes, start_time, start_honey, stats, latest_boost, latest_winds, graph_regions, version, natro_version, os_version, bitmaps, ocr_enabled, ocr_language
 	static honey_average := 0, honey_earned := 0, convert_time := 0, gather_time := 0, other_time := 0, stats_old := [["Total Boss Kills",0],["Total Vic Kills",0],["Total Bug Kills",0],["Total Planters",0],["Quests Done",0],["Disconnects",0]]
+	static saveBitmapErrors := Map(-1, "Extension supplied is not a supported image file encoder", -2, "Could not get a list of encoders on system", -3, "Could not find matching encoder for specified file format", -6, "Could not save image to stream")
 
 	if (honey_values.Count > 0)
 	{
@@ -1499,7 +1500,7 @@ SendHourlyReport()
 	{
 		message := "**[" A_Hour ":" A_Min ":" A_Sec "]**`n"
 		. "**Failed to send Hourly Report!**`n"
-		. "Gdip SaveBitmap Error: " result "`n`n"
+		. "Gdip SaveBitmap Error: " saveBitmapErrors.Get(pFileStream, "Unknown (" pFileStream ")") "`n`n"
 		. "Exception Properties:`n"
 		. ">>> What: " e.what "`n"
 		. "File: " e.file "`n"
