@@ -47,7 +47,6 @@ Gdip_SetInterpolationMode(G, 7)
 ; store buff icons for drawing
 (buff_bitmaps := Map()).CaseSense := 0
 (bitmaps := Map()).CaseSense := 0
-buff_characters := Map()
 
 #Include "%A_ScriptDir%\..\nm_image_assets\offset\bitmaps.ahk"
 #Include "%A_ScriptDir%\..\nm_image_assets\statmonitor\bitmaps.ahk"
@@ -94,6 +93,7 @@ OnMessage(0x5554, SetStatus, 255)
 OnMessage(0x5555, IncrementStat, 255)
 OnMessage(0x5556, SetAbility, 255)
 OnMessage(0x5557, SetBackpack, 255)
+OnMessage(0x5552, nm_setGlobalInt, 255)
 
 
 
@@ -386,7 +386,7 @@ Loop
 ********************************************************************************************/
 DetectBuffs()
 {
-	global buff_values, buff_characters, buff_bitmaps
+	global buff_values, buff_characters, buff_character_set, buff_bitmaps
 
 	; set time value
 	time_value := (60*A_Min+A_Sec)//6
@@ -436,7 +436,7 @@ DetectBuffs()
 
 		Loop 9
 		{
-			if (Gdip_ImageSearch(pBMArea, buff_characters[10-A_Index], , x-20, 15, x, 50) = 1)
+			if (Gdip_ImageSearch(pBMArea, buff_characters[buff_character_set][10-A_Index], , x-20, 15, x, 50) = 1)
 			{
 				buff_values[v][i] := (A_Index = 9) ? 10 : 10 - A_Index
 				break
@@ -459,7 +459,7 @@ DetectBuffs()
 
 		Loop 9
 		{
-			if (Gdip_ImageSearch(pBMArea, buff_characters[10-A_Index], , x+16, 20, x+36, 46) = 1)
+			if (Gdip_ImageSearch(pBMArea, buff_characters[buff_character_set][10-A_Index], , x+16, 20, x+36, 46) = 1)
 			{
 				buff_values[v][i] := (A_Index = 9) ? 10 : 10 - A_Index
 				break
@@ -484,7 +484,7 @@ DetectBuffs()
 			{
 				Loop 9
 				{
-					if (Gdip_ImageSearch(pBMArea, buff_characters[10-A_Index], , x+6, 15, x+44, 50) = 1)
+					if (Gdip_ImageSearch(pBMArea, buff_characters[buff_character_set][10-A_Index], , x+6, 15, x+44, 50) = 1)
 					{
 						buff_values["haste"][i] := (A_Index = 9) ? 10 : 10 - A_Index
 						break
@@ -526,7 +526,7 @@ DetectBuffs()
 		; find stack number
 		Loop 9
 		{
-			if Gdip_ImageSearch(pBMArea, buff_characters[10-A_Index], , x-20, 15, x, 50)
+			if Gdip_ImageSearch(pBMArea, buff_characters[buff_character_set][10-A_Index], , x-20, 15, x, 50)
 			{
 				buff_values[v][i] := (A_Index = 9) ? 10 : 10 - A_Index
 				break
@@ -564,7 +564,7 @@ DetectBuffs()
 			n := 10-A_Index
 			if ((n = 1) || (n = 3))
 				continue
-			Gdip_ImageSearch(pBMArea, buff_characters[n], &list:="", ((v = "blessing") ? x+8 : x-20), 15, ((v = "blessing") ? x+36 : x), 50, 1, , 5, 5, , "`n")
+			Gdip_ImageSearch(pBMArea, buff_characters[buff_character_set][n], &list:="", ((v = "blessing") ? x+8 : x-20), 15, ((v = "blessing") ? x+36 : x), 50, 1, , 5, 5, , "`n")
 			Loop Parse list, "`n"
 				if (A_Index & 1)
 					digits[Integer(A_LoopField)] := n
@@ -572,7 +572,7 @@ DetectBuffs()
 
 		for m,n in [1,3]
 		{
-			Gdip_ImageSearch(pBMArea, buff_characters[n], &list:="", ((v = "blessing") ? x+8 : x-20), 15, ((v = "blessing") ? x+36 : x), 50, 1, , 5, 5, , "`n")
+			Gdip_ImageSearch(pBMArea, buff_characters[buff_character_set][n], &list:="", ((v = "blessing") ? x+8 : x-20), 15, ((v = "blessing") ? x+36 : x), 50, 1, , 5, 5, , "`n")
 			Loop Parse list, "`n"
 			{
 				if (A_Index & 1)
@@ -1618,6 +1618,15 @@ SetBackpack(wParam, lParam, *){
 		if (lParam < k)
 			return 0
 	backpack_values[lParam] := wParam
+	return 0
+}
+
+nm_setGlobalInt(wParam, lParam, *)
+{
+	global buff_character_set
+	; buff_character_set is entry 369 in EnumInt.ahk.
+	if (wParam = 369 && (lParam = 1 || lParam = 2))
+		buff_character_set := lParam
 	return 0
 }
 

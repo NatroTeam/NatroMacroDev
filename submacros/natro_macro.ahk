@@ -2162,6 +2162,7 @@ hBitmapsSBT := Map(), hBitmapsSBT.CaseSense := 0
 #Include "boost\bitmaps.ahk"
 #Include "inventory\bitmaps.ahk"
 #Include "reconnect\bitmaps.ahk"
+#Include "buffdigits\bitmaps.ahk"
 #Include "fdc\bitmaps.ahk"
 #Include "offset\bitmaps.ahk"
 #Include "perfstats\bitmaps.ahk"
@@ -18229,7 +18230,17 @@ nm_Walk(tiles, MoveKey1, MoveKey2:=0){ ; string form of the function which holds
 }
 nm_createWalk(movement, name:="", vars:="") ; this function generates the 'walk' code and runs it for a given 'movement' (AHK code string), using movespeed correction if 'NewWalk' is enabled and legacy movement otherwise
 {
-	global NewWalk
+	global NewWalk, buff_character_set
+	static detectedBuffSet := 0
+	if !detectedBuffSet
+	{
+		detectedBuffSet := nm_DetectBuffCharacterSet()
+		if detectedBuffSet
+		{
+			buff_character_set := detectedBuffSet
+			PostSubmacroMessage("StatMonitor", 0x5552, 369, detectedBuffSet)
+		}
+	}
 	; F13 is used by 'natro_macro.ahk' to tell 'walk' to complete a cycle
 	; F14 is held down by 'walk' to indicate that the cycle is in progress, then released when the cycle is finished
 	; F16 can be used by any script to pause / unpause the walk script, when unpaused it will resume from where it left off
@@ -18265,6 +18276,7 @@ nm_createWalk(movement, name:="", vars:="") ; this function generates the 'walk'
 	'
 	#Include "Walk.ahk"
 	
+	buff_character_set := ' buff_character_set '
 	movespeed := ' MoveSpeedNum '
 	both            := (Mod(movespeed*1000, 1265) = 0) || (Mod(Round((movespeed+0.005)*1000), 1265) = 0)
 	hasty_guard     := (both || Mod(movespeed*1000, 1100) < 0.00001)
@@ -18347,6 +18359,58 @@ nm_createWalk(movement, name:="", vars:="") ; this function generates the 'walk'
 		DetectHiddenWindows 0
 		return 0
 	}
+}
+
+nm_DetectBuffCharacterSet()
+{
+	global bitmaps, buff_characters, windowX, windowY, windowWidth, windowHeight
+
+	hwnd := GetRobloxHWND()
+	if (!hwnd || !GetRobloxClientPos(hwnd) || windowHeight < 500)
+	{
+		ToolTip "not detected"
+		return 0
+	}
+
+	offsetY := GetYOffset(hwnd)
+	pBMArea := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+30 "|" windowWidth "|80")
+
+	if !pBMArea
+	{
+		ToolTip "not detected"
+		return 0
+	}
+
+	foundSet := 0
+	if (Gdip_ImageSearch(pBMArea, bitmaps["science"], &pos, 0, 0, windowWidth, 50, 0, , 1) = 1)
+	{
+		coords := StrSplit(pos, ",")
+		x := Number(coords[1]), y := Number(coords[2])
+		if (x + 38 <= windowWidth && y + 38 <= 80)
+		{
+			pBMBuff := Gdip_CloneBitmapArea(pBMArea, x, y, 38, 38)
+			if pBMBuff
+			{
+				for setIndex in [2, 1]
+				{
+					loop 10
+					{
+						digit := A_Index - 1
+						if (Gdip_ImageSearch(pBMBuff, buff_characters[setIndex][digit], , 4, 14, 38, 38, 20) = 1)
+						{
+							foundSet := setIndex
+							break 2
+						}
+					}
+				}
+				Gdip_DisposeImage(pBMBuff)
+			}
+		}
+	}
+	
+	Gdip_DisposeImage(pBMArea)
+	ToolTip "set: " (foundSet ? foundSet : "not detected")
+	return foundSet
 }
 nm_endWalk() ; this function ends the walk script
 {

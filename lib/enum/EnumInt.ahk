@@ -366,4 +366,5 @@
 	, "prioritylistnumeric"
 	, "dayOrNight"
 	, "CheckNight"
+	, "buff_character_set" ; 369
 ]
