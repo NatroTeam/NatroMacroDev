@@ -24125,6 +24125,49 @@ nm_WM_COPYDATA(wParam, lParam, *){
 			}
 		}
 		DetectHiddenWindows 0
+	} else if(wParam = 2){ ;stick Bug Amulet detected
+		nm_setStatus("Detected", "Stick Bug Amulet")
+		DetectHiddenWindows 1
+		if WinExist("ahk_class AutoHotkey ahk_pid " currentWalk.pid)
+			Send "{F16}"
+		else {
+			FwdKeyState := GetKeyState(FwdKey)
+			BackKeyState := GetKeyState(BackKey)
+			LeftKeyState := GetKeyState(LeftKey)
+			RightKeyState := GetKeyState(RightKey)
+			SpaceKeyState := GetKeyState(SC_Space)
+			sendinput "{" FwdKey " up}{" BackKey " up}{" LeftKey " up}{" RightKey " up}{" SC_Space " up}"
+			click "up"
+		}
+
+		hwnd := GetRobloxHWND()
+		if hwnd {
+			GetRobloxClientPos(hwnd)
+			offsetY := GetYOffset(hwnd)
+			CoordMode "Mouse", "Screen"
+			btnX := windowX + Round(windowWidth * 0.475)
+			btnY := windowY + offsetY + Round(windowHeight * 0.575)
+			MouseMove(btnX, btnY, 10)
+			Sleep 50
+			Click()
+		}
+
+		Sleep 100
+		if WinExist("ahk_class AutoHotkey ahk_pid " currentWalk.pid)
+			Send "{F16}"
+		else {
+			if (FwdKeyState)
+				sendinput "{" FwdKey " down}"
+			if (BackKeyState)
+				sendinput "{" BackKey " down}"
+			if (LeftKeyState)
+				sendinput "{" LeftKey " down}"
+			if (RightKeyState)
+				sendinput "{" RightKey " down}"
+			if (SpaceKeyState)
+				sendinput "{" SC_Space " down}"
+		}
+		DetectHiddenWindows 0
 	}
 	else {
 		InStr(StringText, ": ") ? nm_setStatus(SubStr(StringText, 1, InStr(StringText, ": ")-1), SubStr(StringText, InStr(StringText, ": ")+2)) : nm_setStatus(StringText)
