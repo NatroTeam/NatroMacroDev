@@ -23592,6 +23592,8 @@ mp_HarvestPlanter(PlanterIndex) {
 }
 
 nm_textPrompt(pBitmap, searchText, &x?, &y?, &OCRok?) {
+	global bitmaps, OCREngine
+
 	OCRok := false
 	pBitmapGray := 0
 	try {
@@ -23600,7 +23602,6 @@ nm_textPrompt(pBitmap, searchText, &x?, &y?, &OCRok?) {
 	} catch {
 		if pBitmapGray
 			Gdip_DisposeImage(pBitmapGray)
-		return false
 	} else {
 		Gdip_DisposeImage(pBitmapGray)
 		OCRok := true
@@ -23611,8 +23612,20 @@ nm_textPrompt(pBitmap, searchText, &x?, &y?, &OCRok?) {
 				return true
 			}
 		}
-		return false
 	}
+
+	; if we made it here, OCR failed so we can fallback to GDI+
+	if !bitmaps.Has(searchText) || !bitmaps[searchText]
+		return false
+
+	if Gdip_ImageSearch(pBitmap, bitmaps[searchText], &result, , , , , 30) > 0 {
+		pos := StrSplit(result, ",")
+		x := Integer(pos[1]) + 30
+		y := Integer(pos[2]) + 30
+		return true
+	}
+
+	return false
 }
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
