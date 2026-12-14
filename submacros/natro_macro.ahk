@@ -18423,7 +18423,7 @@ nm_DetectBuffCharacterSet()
 				}
 				if !foundSet
 					Loop 10
-						if (Gdip_ImageSearch(pBMBuff, buff_characters[1][A_Index - 1], , 4, 14, 38, 38, 20) = 1)
+						if (Gdip_ImageSearch(pBMBuff, buff_characters[1][A_Index - 1], , 4, 14, 38, 38, 0) = 1)
 						{
 							foundSet := 1
 							break
