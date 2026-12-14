@@ -95,8 +95,6 @@ OnMessage(0x5556, SetAbility, 255)
 OnMessage(0x5557, SetBackpack, 255)
 OnMessage(0x5552, nm_setGlobalInt, 255)
 
-
-
 ; ▰▰▰▰▰▰▰▰
 ; STARTUP REPORT
 ; ▰▰▰▰▰▰▰▰

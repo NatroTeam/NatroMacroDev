@@ -18391,18 +18391,43 @@ nm_DetectBuffCharacterSet()
 			pBMBuff := Gdip_CloneBitmapArea(pBMArea, x, y, 38, 38)
 			if pBMBuff
 			{
-				for setIndex in [2, 1]
+				; Set 2 contains pure white 1-bit pixels. Convert the live crop
+				; the same way before doing an exact match.
+				pBMBinary := Gdip_CloneBitmapArea(pBMBuff, 0, 0, 38, 38)
+				if pBMBinary
 				{
-					loop 10
+					if !Gdip_LockBits(pBMBinary, 0, 0, 38, 38, &stride, &scan, &bitmapData)
 					{
-						digit := A_Index - 1
-						if (Gdip_ImageSearch(pBMBuff, buff_characters[setIndex][digit], , 4, 14, 38, 38, 20) = 1)
+						Loop 38
 						{
-							foundSet := setIndex
-							break 2
+							row := scan + (A_Index - 1) * stride
+							Loop 38
+							{
+								pixelPtr := row + (A_Index - 1) * 4
+								pixel := NumGet(pixelPtr, "UInt")
+								isWhite := (pixel & 0xff) >= 210
+									&& ((pixel >> 8) & 0xff) >= 210
+									&& ((pixel >> 16) & 0xff) >= 210
+								NumPut("UInt", isWhite ? 0xffffffff : 0xff000000, pixelPtr)
+							}
 						}
+						Gdip_UnlockBits(pBMBinary, &bitmapData)
+						Loop 10
+							if (Gdip_ImageSearch(pBMBinary, buff_characters[2][A_Index - 1], , 4, 14, 38, 38, 0) = 1)
+							{
+								foundSet := 2
+								break
+							}
 					}
+					Gdip_DisposeImage(pBMBinary)
 				}
+				if !foundSet
+					Loop 10
+						if (Gdip_ImageSearch(pBMBuff, buff_characters[1][A_Index - 1], , 4, 14, 38, 38, 20) = 1)
+						{
+							foundSet := 1
+							break
+						}
 				Gdip_DisposeImage(pBMBuff)
 			}
 		}
