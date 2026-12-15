@@ -23621,7 +23621,7 @@ nm_textPrompt(pBitmap, searchText, &x?, &y?, &OCRok?) {
 	if !bitmaps.Has(searchText) || !bitmaps[searchText]
 		return false
 
-	if Gdip_ImageSearch(pBitmap, bitmaps[searchText], &result, , , , , 30) > 0 {
+	if Gdip_ImageSearch(pBitmap, bitmaps[searchText], &result, , , , , 10) > 0 {
 		pos := StrSplit(result, ",")
 		x := Integer(pos[1]) + 30
 		y := Integer(pos[2]) + 30
