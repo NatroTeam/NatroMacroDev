@@ -8220,15 +8220,20 @@ nm_BitterberryFeeder(*)
 
 
 	#Include "%A_ScriptDir%\lib"
+	#Include "data\InventoryQueries.ahk"
 	#Include "Gdip_All.ahk"
 	#Include "Gdip_ImageSearch.ahk"
 	#Include "Roblox.ahk"
 	#Include "nm_OpenMenu.ahk"
+	#Include "OCRInit.ahk"
 	#Include "nm_InventorySearch.ahk"
 
 	CoordMode "Mouse", "Screen"
 	OnExit(ExitFunc)
 	pToken := Gdip_Startup()
+	if !(OCREngine := OCRInit())
+		ExitApp
+
 
 	bitmaps := Map()
 	bitmaps["itemmenu"] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAACcAAAAuAQAAAACD1z1QAAAAAnRSTlMAAHaTzTgAAAB4SURBVHjanc2hDcJQGAbAex9NQCCQyA6CqGMswiaM0lGACSoQDWn6I5A4zNnDiY32aCPbuoujA1rNUIsggqZRrgmGdJAd+qwN2YdDdEiPXUCgy3lGQJ6I8VK1ZoT4cQBjVa2tUAH/uTHwvZbcMWfClBduVK2i9/YB0wgl4MlLHxIAAAAASUVORK5CYII=")
@@ -8302,26 +8307,41 @@ nm_BitterberryFeeder(*)
 		Sleep 100
 		Send "{Click Up}"
 		Loop 10
-		{
-			Sleep 100
-			pBMScreen := Gdip_BitmapFromScreen(windowX+(54*windowWidth)//100-300 "|" windowY+offsetY+(46*windowHeight)//100-59 "|250|100")
-			if (Gdip_ImageSearch(pBMScreen, bitmaps["feed"], &pos, , , , , 2, , 2) = 1)
-			{
-				Gdip_DisposeImage(pBMScreen)
-				SendEvent "{Click " windowX+(54*windowWidth)//100-300+SubStr(pos, 1, InStr(pos, ",")-1)+140 " " windowY+offsetY+(46*windowHeight)//100-59+SubStr(pos, InStr(pos, ",")+1)+5 "}" ; Click Number
-				Sleep 100
-				Loop StrLen(bitterberrynos)
-				{
-					SendEvent "{Text}" SubStr(bitterberrynos, A_Index, 1)
-					Sleep 100
-				}
-				SendEvent "{Click " windowX+(54*windowWidth)//100-300+SubStr(pos, 1, InStr(pos, ",")-1) " " windowY+offsetY+(46*windowHeight)//100-59+SubStr(pos, InStr(pos, ",")+1) "}" ; Click Feed
-				break
-			}
-			Gdip_DisposeImage(pBMScreen)
-			if (A_Index = 10)
-				continue 2
-		}
+ 		{
+ 			Sleep 100
+ 			boxX := windowX+(54*windowWidth)//100-300
+ 			boxY := windowY+offsetY+(46*windowHeight)//100-90
+ 			pBMScreen := Gdip_BitmapFromScreen(boxX "|" boxY "|260|170")
+ 			foundFeed := 0
+ 			try {
+ 				res := OCREngine.ReadFromGpBitmap(pBMScreen)
+ 				for line in res.Lines {
+ 					if InStr(line.Text, "Feed", true) {
+ 						feedX := boxX + (HasProp(line, "X") ? line.X + 20 : 165)
+ 						feedY := boxY + line.Y + 12
+ 						foundFeed := 1
+ 						break
+ 					}
+ 				}
+ 		} catch {
+ 		} finally {
+ 			Gdip_DisposeImage(pBMScreen)
+ 		}
+ 		if (foundFeed)
+ 		{
+ 			SendEvent "{Click " (feedX + 160) " " feedY "}" ; Click Number
+ 			Sleep 100
+ 			Loop StrLen(bitterberrynos)
+ 			{
+ 				SendEvent "{Text}" SubStr(bitterberrynos, A_Index, 1)
+ 				Sleep 100
+ 			}
+ 			SendEvent "{Click " feedX " " feedY "}" ; Click Feed
+ 			break
+ 		}
+ 		if (A_Index = 10)
+ 			continue 2
+ 	}
 		Sleep 750
 
 		pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-295 "|" windowY+offsetY+((4*windowHeight)//10 - 15) "|150|50")
