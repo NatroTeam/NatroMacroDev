@@ -1,4 +1,4 @@
-﻿/*
+/*
 Natro Macro (https://github.com/NatroTeam/NatroMacro)
 Copyright © Natro Team (https://github.com/NatroTeam)
 
@@ -8216,6 +8216,8 @@ nm_BitterberryFeeder(*)
 	'
 	#NoTrayIcon
 	#SingleInstance Force
+  #Warn VarUnset, Off
+
 
 	#Include "%A_ScriptDir%\lib"
 	#Include "Gdip_All.ahk"
@@ -8365,6 +8367,7 @@ nm_BasicEggHatcher(*)
 	'
 	#NoTrayIcon
 	#SingleInstance Force
+  #Warn VarUnset, Off
 
 	#Include "%A_ScriptDir%\lib"
 	#Include "data\InventoryQueries.ahk"
