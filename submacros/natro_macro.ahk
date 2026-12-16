@@ -2162,7 +2162,6 @@ hBitmapsSBT := Map(), hBitmapsSBT.CaseSense := 0
 #Include "boost\bitmaps.ahk"
 #Include "inventory\bitmaps.ahk"
 #Include "reconnect\bitmaps.ahk"
-#Include "buffdigits\bitmaps.ahk"
 #Include "fdc\bitmaps.ahk"
 #Include "offset\bitmaps.ahk"
 #Include "perfstats\bitmaps.ahk"
