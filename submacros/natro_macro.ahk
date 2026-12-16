@@ -1,4 +1,4 @@
-/*
+﻿/*
 Natro Macro (https://github.com/NatroTeam/NatroMacro)
 Copyright © Natro Team (https://github.com/NatroTeam)
 
@@ -18233,17 +18233,7 @@ nm_Walk(tiles, MoveKey1, MoveKey2:=0){ ; string form of the function which holds
 }
 nm_createWalk(movement, name:="", vars:="") ; this function generates the 'walk' code and runs it for a given 'movement' (AHK code string), using movespeed correction if 'NewWalk' is enabled and legacy movement otherwise
 {
-	global NewWalk, buff_character_set
-	static detectedBuffSet := 0
-	if !detectedBuffSet
-	{
-		detectedBuffSet := nm_DetectBuffCharacterSet()
-		if detectedBuffSet
-		{
-			buff_character_set := detectedBuffSet
-			PostSubmacroMessage("StatMonitor", 0x5552, 369, detectedBuffSet)
-		}
-	}
+	global NewWalk, buff_characters
 	; F13 is used by 'natro_macro.ahk' to tell 'walk' to complete a cycle
 	; F14 is held down by 'walk' to indicate that the cycle is in progress, then released when the cycle is finished
 	; F16 can be used by any script to pause / unpause the walk script, when unpaused it will resume from where it left off
@@ -18362,83 +18352,6 @@ nm_createWalk(movement, name:="", vars:="") ; this function generates the 'walk'
 		DetectHiddenWindows 0
 		return 0
 	}
-}
-
-nm_DetectBuffCharacterSet()
-{
-	global bitmaps, buff_characters, windowX, windowY, windowWidth, windowHeight
-
-	hwnd := GetRobloxHWND()
-	if (!hwnd || !GetRobloxClientPos(hwnd) || windowHeight < 500)
-	{
-		ToolTip "not detected"
-		return 0
-	}
-
-	offsetY := GetYOffset(hwnd)
-	pBMArea := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+30 "|" windowWidth "|80")
-
-	if !pBMArea
-	{
-		ToolTip "not detected"
-		return 0
-	}
-
-	foundSet := 0
-	if (Gdip_ImageSearch(pBMArea, bitmaps["science"], &pos, 0, 0, windowWidth, 50, 0, , 1) = 1)
-	{
-		coords := StrSplit(pos, ",")
-		x := Number(coords[1]), y := Number(coords[2])
-		if (x + 38 <= windowWidth && y + 38 <= 80)
-		{
-			pBMBuff := Gdip_CloneBitmapArea(pBMArea, x, y, 38, 38)
-			if pBMBuff
-			{
-				; Set 2 contains pure white 1-bit pixels. Convert the live crop
-				; the same way before doing an exact match.
-				pBMBinary := Gdip_CloneBitmapArea(pBMBuff, 0, 0, 38, 38)
-				if pBMBinary
-				{
-					if !Gdip_LockBits(pBMBinary, 0, 0, 38, 38, &stride, &scan, &bitmapData)
-					{
-						Loop 38
-						{
-							row := scan + (A_Index - 1) * stride
-							Loop 38
-							{
-								pixelPtr := row + (A_Index - 1) * 4
-								pixel := NumGet(pixelPtr, "UInt")
-								isWhite := (pixel & 0xff) >= 210
-									&& ((pixel >> 8) & 0xff) >= 210
-									&& ((pixel >> 16) & 0xff) >= 210
-								NumPut("UInt", isWhite ? 0xffffffff : 0xff000000, pixelPtr)
-							}
-						}
-						Gdip_UnlockBits(pBMBinary, &bitmapData)
-						Loop 10
-							if (Gdip_ImageSearch(pBMBinary, buff_characters[2][A_Index - 1], , 4, 14, 38, 38, 0) = 1)
-							{
-								foundSet := 2
-								break
-							}
-					}
-					Gdip_DisposeImage(pBMBinary)
-				}
-				if !foundSet
-					Loop 10
-						if (Gdip_ImageSearch(pBMBuff, buff_characters[1][A_Index - 1], , 4, 14, 38, 38, 0) = 1)
-						{
-							foundSet := 1
-							break
-						}
-				Gdip_DisposeImage(pBMBuff)
-			}
-		}
-	}
-	
-	Gdip_DisposeImage(pBMArea)
-	ToolTip "set: " (foundSet ? foundSet : "not detected")
-	return foundSet
 }
 nm_endWalk() ; this function ends the walk script
 {

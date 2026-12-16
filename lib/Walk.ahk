@@ -1,5 +1,16 @@
 ﻿pToken := Gdip_Startup()
-#Include "..\nm_image_assets\buffdigits\bitmaps.ahk"
+; buff characters for stack detection
+buff_characters := Map()
+buff_characters[0] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAMAQMAAABlUG7eAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAABpJREFUeJxjkGGoY0hmcGQ4CIWODMkMdQwyAEIYBYFjWPc7AAAAAElFTkSuQmCC")
+buff_characters[1] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAAAIAAAAMAQMAAABycv4XAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAAA1JREFUeJxjOMCAFQIAbBgJAS8VuScAAAAASUVORK5CYII=")
+buff_characters[2] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAMAQMAAABlUG7eAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAACBJREFUeJxjkGCoYzjEwMzAxMDGIMFgwJDA4MDwn+E/ACYvBErGsbNmAAAAAElFTkSuQmCC")
+buff_characters[3] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAAAcAAAAMAQMAAACUWzVTAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAABxJREFUeJxjsGCoYXBjYGPgYeBhYALDYww1DBYAG/QCmUWOEIMAAAAASUVORK5CYII=")
+buff_characters[4] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAAAkAAAAMAQMAAACKkgXgAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAACRJREFUeJxjYGZgYGdg4Gdg4GZgEGZgMGZgSAaj/w0MzAwQBAAmDgK5MvN0+QAAAABJRU5ErkJggg==")
+buff_characters[5] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAAAcAAAAMAQMAAACUWzVTAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAAB1JREFUeJxj+Mfwj+EAww2GPwxuDExgyMbwh6EAAF5iBk8VUzfiAAAAAElFTkSuQmCC")
+buff_characters[6] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAAAcAAAALAQMAAACJXgXrAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAAB5JREFUeJxjkGAwYEhgcGD4wfCPoYmhieEQQx2DBQA03AVb9pxxCgAAAABJRU5ErkJggg==")
+buff_characters[7] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAAAcAAAAMAQMAAACUWzVTAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAABxJREFUeJxj+Mfwj4GNgYWBh4GDQYJBgkEADA0AMJICq33shn8AAAAASUVORK5CYII=")
+buff_characters[8] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAAAcAAAAMAQMAAACUWzVTAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAABlJREFUeJxjsGCoYTjGcIyhBkw3MTSB2RYATuAGfRRIvfQAAAAASUVORK5CYII=")
+buff_characters[9] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAAAcAAAALAQMAAACJXgXrAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAAB5JREFUeJxjsGD4x3CIoYmhiaGOwY6BjYGHgYPBAAA66AQD0SojOQAAAABJRU5ErkJggg==")
 
 ; bitmaps for buff identification
 (bitmaps := Map()).CaseSense := 0
@@ -39,7 +50,7 @@ DetectMovespeed(&s, &f, hasteCap:=0)
 	static chdc := CreateCompatibleDC(), last_width := 0, _deinit := {}.DefineProp("__Delete", {Call: deinit}), hbm := 0, obm := 0
 	DllCall("QueryPerformanceCounter", "Int64*", &s := 0)
 	
-	global hasty_guard, gifted_hasty, base_movespeed, buff_characters, buff_character_set, bitmaps, offsetY
+	global hasty_guard, gifted_hasty, base_movespeed, buff_characters, bitmaps, offsetY
 	
 	; check roblox window exists
 	GetRobloxClientPos()
@@ -85,7 +96,7 @@ DetectMovespeed(&s, &f, hasteCap:=0)
 	{
 		Loop 9 ; look for each digit
 		{
-			if (Gdip_ImageSearch(pBMArea, buff_characters[buff_character_set][10-A_Index], , x1+2*y1-44, Max(0, y1-18), x1+2*y1-14, y1-1) = 1)
+			if (Gdip_ImageSearch(pBMArea, buff_characters[10-A_Index], , x1+2*y1-44, Max(0, y1-18), x1+2*y1-14, y1-1) = 1)
 			{
 				haste := (A_Index = 9) ? 10 : 10 - A_Index ; haste now becomes stack number
 				break
