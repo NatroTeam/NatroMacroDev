@@ -12893,7 +12893,6 @@ nm_findHiveSlot(){
 				KeyWait "F14", "T5 L"
 				nm_endWalk()
 			}
-			Gdip_DisposeImage(pBMScreen)
 		}
 	}
 
