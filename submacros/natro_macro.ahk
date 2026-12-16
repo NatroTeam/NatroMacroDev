@@ -18232,7 +18232,7 @@ nm_Walk(tiles, MoveKey1, MoveKey2:=0){ ; string form of the function which holds
 }
 nm_createWalk(movement, name:="", vars:="") ; this function generates the 'walk' code and runs it for a given 'movement' (AHK code string), using movespeed correction if 'NewWalk' is enabled and legacy movement otherwise
 {
-	global NewWalk, buff_characters
+	global NewWalk
 	; F13 is used by 'natro_macro.ahk' to tell 'walk' to complete a cycle
 	; F14 is held down by 'walk' to indicate that the cycle is in progress, then released when the cycle is finished
 	; F16 can be used by any script to pause / unpause the walk script, when unpaused it will resume from where it left off
@@ -18268,7 +18268,6 @@ nm_createWalk(movement, name:="", vars:="") ; this function generates the 'walk'
 	'
 	#Include "Walk.ahk"
 	
-	buff_character_set := ' buff_character_set '
 	movespeed := ' MoveSpeedNum '
 	both            := (Mod(movespeed*1000, 1265) = 0) || (Mod(Round((movespeed+0.005)*1000), 1265) = 0)
 	hasty_guard     := (both || Mod(movespeed*1000, 1100) < 0.00001)
