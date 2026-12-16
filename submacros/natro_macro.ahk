@@ -23073,8 +23073,6 @@ nm_plantPlanter(pos) {
 		Click()
 	} else {
 		nm_setStatus("Error", "Timed out waiting for planter Yes prompt")
-		stop()
-		ExitApp()
 	}
 
 	promptX := windowX+windowWidth//2-250
@@ -23083,8 +23081,7 @@ nm_plantPlanter(pos) {
 
 	while A_TickCount - start < 15000 {
 		pBMScreen := Gdip_BitmapFromScreen(promptX "|" promptY "|500|200")
-		promptClear := (!nm_textPrompt(pBMScreen, "Yes", , , &OCRok) && OCRok
-			&& !nm_textPrompt(pBMScreen, "No", , , &OCRok) && OCRok)
+		promptClear := (!nm_textPrompt(pBMScreen, "Yes") && !nm_textPrompt(pBMScreen, "No"))
 		Gdip_DisposeImage(pBMScreen)
 
 		clearFrames := promptClear ? clearFrames + 1 : 0
@@ -23505,7 +23502,7 @@ mp_HarvestPlanter(PlanterIndex) {
 	}
 }
 
-nm_textPrompt(pBitmap, searchText, &x?, &y?, &OCRok?) {
+nm_textPrompt(pBitmap, searchText, &x?, &y?) {
 	global bitmaps
 
 	if !bitmaps.Has(searchText) || !bitmaps[searchText]
