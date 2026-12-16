@@ -12701,7 +12701,7 @@ nm_AmuletPrompt(decision:=0, type:=0, *){
 			Loop 25
 			{
 				pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-250 "|" windowY "|500|" windowHeight)
-				if nm_textPrompt(pBMScreen, "Yes", &outX, &outY)
+				if nm_textPrompt(pBMScreen, "replace", &outX, &outY)
 				{
 					MouseMove windowX+windowWidth//2-250+outX, windowY+outY, 5
 					Click
@@ -23506,37 +23506,17 @@ mp_HarvestPlanter(PlanterIndex) {
 }
 
 nm_textPrompt(pBitmap, searchText, &x?, &y?, &OCRok?) {
-	global bitmaps, OCREngine
+	global bitmaps
 
-	OCRok := false
-	pBitmapGray := 0
-	try {
-		pBitmapGray := Gdip_BitmapConvertGray(pBitmap, 0, -10, 1, -0.025)
-		result := OCREngine.ReadFromGpBitmap(pBitmapGray)
-	} catch {
-		if pBitmapGray
-			Gdip_DisposeImage(pBitmapGray)
-	} else {
-		Gdip_DisposeImage(pBitmapGray)
-		OCRok := true
-		for word in result.Words {
-			if word.Text = searchText {
-				x := Integer(word.X) + Integer(word.Width) // 2
-				y := Integer(word.Y) + Integer(word.Height) // 2
-				return true
-			}
-		}
-	}
-
-	; if we made it here, OCR failed so we can fallback to GDI+
 	if !bitmaps.Has(searchText) || !bitmaps[searchText]
 		return false
 
-	if Gdip_ImageSearch(pBitmap, bitmaps[searchText], &result, , , , , 10) > 0 {
-		pos := StrSplit(result, ",")
-		x := Integer(pos[1]) + 30
-		y := Integer(pos[2]) + 30
-		return true
+	loop 8 { ; max allowed variation
+		if Gdip_ImageSearch(pBitmap, bitmaps[searchText], &result, , , , , A_Index - 1) > 0 {
+			pos := StrSplit(result, ",")
+			x := Integer(pos[1]) + 30, y := Integer(pos[2]) + 30
+			return true
+		}
 	}
 
 	return false
