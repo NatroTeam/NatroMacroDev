@@ -23092,8 +23092,6 @@ nm_plantPlanter(pos) {
 
 	if (clearFrames < 2 || A_TickCount - start >= 15000) {
 		nm_setStatus("Error", "Planter prompt did not clear after clicking Yes")
-		stop()
-		ExitApp()
 	}
 
 	bmpX := windowX + windowWidth//2, bmpY := windowY + windowHeight//2
