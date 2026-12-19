@@ -274,6 +274,17 @@ nm_QuestObjectives(quest, progress)
     return actions
 }
 
+nm_QuestPetal()
+{
+    global ActiveQuest, QuestGatherFieldSlot
+    if !IsSet(ActiveQuest) || !ActiveQuest || !ActiveQuest.Bars.Has(QuestGatherFieldSlot)
+        return false
+    for row in nm_QuestRows(ActiveQuest)
+        if row[1] = QuestGatherFieldSlot && row.Length >= 4 && row[4] = "Petal"
+            return true
+    return !!RegExMatch(ActiveQuest.Bars[QuestGatherFieldSlot].Text, "i)\b(?:bloom\s+)?petals?\b")
+}
+
 nm_QuestTextField(text)
 {
     global fieldnamelist
@@ -284,6 +295,8 @@ nm_QuestTextField(text)
     }
     if RegExMatch(text, "i)\b(Red|Blue|White) Pollen\b", &color)
         return StrTitle(color[1])
+    if RegExMatch(text, "i)\bbloom\s+petals?\b")
+        return "Any"
     if RegExMatch(text, "i)\b(Pollen|Honey Tokens)\b") && !InStr(text, " from ")
         return "Any"
     return ""

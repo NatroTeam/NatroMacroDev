@@ -1,12 +1,22 @@
-BloomVision(scale, count, corner, keys, dirs) {
+BloomBetweenReps(scale, count, corner) {
+    global LeftKey, RightKey, FwdKey, BackKey, TCLRKey, AFCLRKey, TCFBKey, AFCFBKey, ZoomOut
+    static first_rep := true
+    if first_rep {
+        nm_CameraRotation("Up", 10)
+        first_rep := false
+        return
+    }
+    if !WinActive("Roblox ahk_exe RobloxPlayerBeta.exe") && !WinActive("Roblox ahk_exe ApplicationFrameHost.exe")
+        return
+    SendEvent "{" ZoomOut " 8}"
+    BloomVision(scale, count, corner, [LeftKey, RightKey, FwdKey, BackKey], [TCLRKey, AFCLRKey, TCFBKey, AFCFBKey], 8000, false)
+}
+
+BloomVision(scale, count, corner, keys, dirs, duration := 65000, manage_mouse := true) {
     static dll := A_ScriptDir "\lib\BloomVision\BloomVision" (A_PtrSize*8) ".dll"
-    static module := DllCall("LoadLibrary", "Str", dll, "Ptr"), aligned := false
+    static module := DllCall("LoadLibrary", "Str", dll, "Ptr")
     if !module
         throw Error("Cannot load " dll)
-    if !aligned {
-        nm_CameraRotation("Up", 10)
-        aligned := true
-    }
     state := Buffer(DllCall(dll "\bloom_size", "Cdecl UPtr"), 0)
     step := DllCall("GetProcAddress", "Ptr", module, "AStr", "bloom", "Ptr")
     hwnd := WinActive("Roblox ahk_exe RobloxPlayerBeta.exe")
@@ -32,11 +42,12 @@ BloomVision(scale, count, corner, keys, dirs) {
         legs.Push([1,gap*(2*n+0.5)],[3,short])
         loop n
             legs.Push([2,gap],[4,long],[2,1.5*gap],[3,short])
-        Send "{LButton down}"
+        if manage_mouse
+            Send "{LButton down}"
         for leg in legs {
             remaining := leg[2]
             while remaining > 0 {
-                if !WinActive("ahk_id " hwnd) || A_TickCount-startTime >= 65000
+                if !WinActive("ahk_id " hwnd) || A_TickCount-startTime >= duration
                     return
                 WinGetClientPos &x, &y, &cw, &ch, "ahk_id " hwnd
                 if cw != w || ch != h
@@ -73,7 +84,8 @@ BloomVision(scale, count, corner, keys, dirs) {
         for k,down in held
             if down
                 Send "{" k " up}"
-        Send "{LButton up}"
+        if manage_mouse
+            Send "{LButton up}"
         DllCall("gdi32\SelectObject","Ptr",mem,"Ptr",old)
         DllCall("gdi32\DeleteObject","Ptr",bmp)
         DllCall("gdi32\DeleteDC","Ptr",mem)

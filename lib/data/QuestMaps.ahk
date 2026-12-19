@@ -89,16 +89,15 @@ PolarBear := Map("Aromatic Pie",
 		[[1,"Collect","Sunflower"]
 		,[2,"Collect","Pineapple"]]
 
-	; TODO: PETALDETECT
 	, "Petal Tabbouleh",
-		[[1, "Collect", "Pineapple"]
-		, [2, "Collect", "Strawberry"]
+		[[1, "Collect", "Pineapple", "Petal"]
+		, [2, "Collect", "Strawberry", "Petal"]
 		, [3, "Kill", "RhinoBeetles"]]
 
 	, "Mashed Blooms",
-		[[1, "Collect", "Pumpkin"]
-		,[2, "Collect", "Spider"]
-		,[3, "Collect", "Bamboo"]
+		[[1, "Collect", "Pumpkin", "Petal"]
+		,[2, "Collect", "Spider", "Petal"]
+		,[3, "Collect", "Bamboo", "Petal"]
 		,[4, "Kill", "Spider"]]
 )
 
@@ -243,9 +242,9 @@ BuckoBee := Map("Abilities",
 		,[3,"Collect","Pine Tree"]]
 
 	, "Petals",
-		[[1,"Collect","Pine Tree"]
-		,[2,"Collect","Clover"]
-		,[3,"Collect","Pineapple"]])
+		[[1,"Collect","Pine Tree", "Petal"]
+		,[2,"Collect","Clover", "Petal"]
+		,[3,"Collect","Pineapple", "Petal"]])
 
 
 RileyBee := Map("Abilities",
@@ -318,7 +317,7 @@ RileyBee := Map("Abilities",
 		,[3,"Collect","Rose"]]
 
 	, "Petals",
-		[[1,"Collect","Strawberry"]
-		,[2,"Collect","Clover"]
-		,[3,"Collect","Spider"]]
+		[[1,"Collect","Strawberry", "Petal"]
+		,[2,"Collect","Clover", "Petal"]
+		,[3,"Collect","Spider", "Petal"]]
 )

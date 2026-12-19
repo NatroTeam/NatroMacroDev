@@ -17381,7 +17381,7 @@ nm_GoGather(){
 		if((BlackQuestCheck || BrownQuestCheck || BuckoQuestCheck || RileyQuestCheck || PolarQuestCheck) && (QuestGatherField && QuestGatherField!="None")){
 			fieldOverrideReason:="Quest"
 			thisfield:=QuestGatherField
-			if(QuestGatherField=FieldName1) {
+			if (QuestGatherField = FieldName1 && !nm_QuestPetal()) {
 				FieldName:=QuestGatherField
 				FieldPattern:=FieldPattern1
 				FieldPatternSize:=FieldPatternSize1
@@ -17610,6 +17610,7 @@ nm_GoGather(){
 	} else {
 		nm_setStatus("Gathering", fieldOverrideReason . " - " . FieldName "`nLimit " field_limit " - " FieldPattern " - " FieldPatternSize " - " FieldSprinklerLoc " " FieldSprinklerDist)
 	}
+	petal_quest := fieldOverrideReason = "Quest" && nm_QuestPetal()
 	;set sprinkler
 	nm_setSprinkler(FieldName, FieldSprinklerLoc, FieldSprinklerDist)
 	;rotate
@@ -17658,7 +17659,7 @@ nm_GoGather(){
 			MouseMove windowX+350, windowY+GetYOffset()+100
 		if(!DisableToolUse)
 			Click "Down"
-		nm_gather(FieldPattern, A_Index, FieldPatternSize, FieldPatternReps, FacingFieldCorner)
+		nm_gather(FieldPattern, A_Index, FieldPatternSize, FieldPatternReps, FacingFieldCorner, petal_quest)
 
 		while ((GetKeyState("F14") && (A_Index <= 3600)) || (A_Index = 1)) { ; timeout 3m
 			;use glitter
@@ -17839,7 +17840,7 @@ nm_GoGather(){
 		}
 	}
 }
-nm_gather(pattern, index, patternsize:="M", reps:=1, facingcorner:=0){
+nm_gather(pattern, index, patternsize:="M", reps:=1, facingcorner:=0, petal_quest:=false){
 	if !patterns.Has(pattern) {
 		global FieldPattern
 		nm_setStatus("Error", "Pattern '" pattern "' does not exist!`nChanged back to '" (FieldPattern := pattern := StandardFieldDefault[FieldName]["pattern"]) "'")
@@ -17854,9 +17855,17 @@ nm_gather(pattern, index, patternsize:="M", reps:=1, facingcorner:=0){
 
 	DetectHiddenWindows 1
 	if ((index = 1) || !WinExist("ahk_class AutoHotkey ahk_pid " currentWalk.pid))
-		nm_createWalk(patterns[pattern], "pattern",
+	{
+		movement := patterns[pattern]
+		bloom_include := ""
+		if petal_quest {
+			bloom_include := '#Include "BloomVision.ahk"'
+			movement := "BloomBetweenReps(size, reps, facingcorner)`n" movement
+		}
+		nm_createWalk(movement, "pattern",
 			(
 			'
+			' bloom_include '
 			size:=' size '
 			reps:=' reps '
 			facingcorner:=' facingcorner '
@@ -17889,6 +17898,7 @@ nm_gather(pattern, index, patternsize:="M", reps:=1, facingcorner:=0){
 			'
 			)
 		) ; create / replace cycled walk script for this gather session
+	}
 	else
 		Send "{F13}" ; start new cycle
 	DetectHiddenWindows 0
