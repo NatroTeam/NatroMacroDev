@@ -392,7 +392,7 @@ nm_QuestSearch(QuestGiver)
                 return 0
 
             screen := Gdip_BitmapFromScreen(windowX "|" windowY+origin "|" width "|" height)
-            if screen <= 0
+            if screen <= 1
                 return 0
             try {
                 stripHeight := Min(400, height-30)
@@ -402,7 +402,11 @@ nm_QuestSearch(QuestGiver)
                 atEnd := false
                 if previous {
                     try atEnd := Gdip_ImageSearch(strip, previous, , , , , , 10) = 1
-                    finally Gdip_DisposeImage(previous)
+                    catch as err {
+                        Gdip_DisposeImage(strip)
+                        throw err
+                    }
+                    Gdip_DisposeImage(previous)
                 }
                 previous := strip
 
@@ -418,7 +422,7 @@ nm_QuestSearch(QuestGiver)
                         continue
                     y := Ceil(line.Y+line.Height)
                     quest := {Title: title, X: line.X, Y: origin+y}
-                    if nm_QuestProgress(quest, screen, y, line.Height, atEnd)
+                    if FindQuestBounds(quest, screen, y, line.Height, atEnd)
                         return quest
                 }
                 if atEnd || A_Index = 70
@@ -435,82 +439,80 @@ nm_QuestSearch(QuestGiver)
             Gdip_DisposeImage(previous)
     }
     return 0
-}
 
-nm_QuestProgress(quest, screen := 0, y := 0, titleHeight := 0, atEnd := false)
-{
-    global windowX, windowY, windowWidth, windowHeight
-
-    if !quest
-        return false
-    if !screen {
-        if !GetRobloxClientPos() || quest.Width > windowWidth || quest.Top+quest.Height > windowHeight
+    static FindQuestBounds(quest, screen, y, titleHeight, atEnd)
+    {
+        Gdip_GetImageDimensions(screen, &width, &height)
+        if y < 0 || y >= height || Gdip_LockBits(screen, 0, 0, width, height, &stride, &scan0, &data, 1)
             return false
-        crop := Gdip_BitmapFromScreen(windowX "|" windowY+quest.Top "|" quest.Width "|" quest.Height)
-        if crop <= 0
-            return false
-        try Gdip_SetBitmapToClipboard(crop)
-        finally Gdip_DisposeImage(crop)
-        return true
-    }
-
-    Gdip_GetImageDimensions(screen, &width, &height)
-    if y < 0 || y >= height || Gdip_LockBits(screen, 0, 0, width, height, &stride, &scan0, &data, 1)
-        return false
-    try {
-        top := bottom := -1
-        margin := Max(1, Floor(titleHeight/5))
-        if margin >= width
-            return false
-        Loop height-y {
-            row := y+A_Index-1
-            ptr := scan0+row*stride
-            rgb := NumGet(ptr+margin*4, "UInt")
-            blue := Abs(((rgb>>16)&255)-150)+Abs(((rgb>>8)&255)-195)+Abs((rgb&255)-222) <= 36
-            if top < 0 {
-                if row-y > titleHeight*2
-                    return false
-                if !blue
-                    continue
-                top := row
-                panelWidth := margin
-                while panelWidth < width {
-                    rgb := NumGet(ptr+panelWidth*4, "UInt")
-                    if Abs(((rgb>>16)&255)-150)+Abs(((rgb>>8)&255)-195)+Abs((rgb&255)-222) > 36
-                        break
-                    panelWidth++
-                }
-                if panelWidth <= quest.X || panelWidth = width
-                    return false
-            } else if !blue {
-                bottom := row
-                break
-            }
-        }
-        if bottom-top < titleHeight || bottom < 0
-            return false
-
-        middle := (panelWidth//2)*4
-        rgb := NumGet(scan0+(bottom-1)*stride+middle, "UInt")
-        if Abs(((rgb>>16)&255)-150)+Abs(((rgb>>8)&255)-195)+Abs((rgb&255)-222) > 36
-            return false
-        if !atEnd {
-            heading := false
-            Loop Min(height-bottom, Ceil(titleHeight*2)) {
-                rgb := NumGet(scan0+(bottom+A_Index-1)*stride+margin*4, "UInt")
-                if ((rgb>>16)&255) >= 215 && ((rgb>>8)&255) >= 230 && (rgb&255) >= 235 {
-                    heading := true
+        try {
+            top := bottom := -1
+            margin := Max(1, Floor(titleHeight/5))
+            if margin >= width
+                return false
+            Loop height-y {
+                row := y+A_Index-1
+                ptr := scan0+row*stride
+                rgb := NumGet(ptr+margin*4, "UInt")
+                blue := Abs(((rgb>>16)&255)-150)+Abs(((rgb>>8)&255)-195)+Abs((rgb&255)-222) <= 36
+                if top < 0 {
+                    if row-y > titleHeight*2
+                        return false
+                    if !blue
+                        continue
+                    top := row
+                    panelWidth := margin
+                    while panelWidth < width {
+                        rgb := NumGet(ptr+panelWidth*4, "UInt")
+                        if Abs(((rgb>>16)&255)-150)+Abs(((rgb>>8)&255)-195)+Abs((rgb&255)-222) > 36
+                            break
+                        panelWidth++
+                    }
+                    if panelWidth <= quest.X || panelWidth = width
+                        return false
+                } else if !blue {
+                    bottom := row
                     break
                 }
             }
-            if !heading
+            if bottom-top < titleHeight || bottom < 0
                 return false
+
+            middle := (panelWidth//2)*4
+            rgb := NumGet(scan0+(bottom-1)*stride+middle, "UInt")
+            if Abs(((rgb>>16)&255)-150)+Abs(((rgb>>8)&255)-195)+Abs((rgb&255)-222) > 36
+                return false
+            if !atEnd {
+                heading := false
+                Loop Min(height-bottom, Ceil(titleHeight*2)) {
+                    rgb := NumGet(scan0+(bottom+A_Index-1)*stride+margin*4, "UInt")
+                    if ((rgb>>16)&255) >= 215 && ((rgb>>8)&255) >= 230 && (rgb&255) >= 235 {
+                        heading := true
+                        break
+                    }
+                }
+                if !heading
+                    return false
+            }
+            quest.Top := quest.Y+top-y
+            quest.Width := panelWidth
+            quest.Height := bottom-top
+            return true
+        } finally {
+            Gdip_UnlockBits(screen, &data)
         }
-        quest.Top := quest.Y+top-y
-        quest.Width := panelWidth
-        quest.Height := bottom-top
-        return true
-    } finally {
-        Gdip_UnlockBits(screen, &data)
     }
+}
+
+nm_QuestProgress(quest)
+{
+    global windowX, windowY, windowWidth, windowHeight
+
+    if !IsObject(quest) || !GetRobloxClientPos()
+        return 0
+    if quest.Width > windowWidth || quest.Top+quest.Height > windowHeight
+        return 0
+
+    crop := Gdip_BitmapFromScreen(windowX "|" windowY+quest.Top "|" quest.Width "|" quest.Height)
+    return crop > 1 ? crop : 0
 }

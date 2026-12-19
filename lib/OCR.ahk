@@ -222,6 +222,9 @@ class OCR {
             static CreateCopyWithAlphaFromBuffer := 10, BitmapPixelFormatBgra8 := 87, BitmapAlphaModeStraight := 1
             static ImageLockModeRead := 1, PixelFormat32bppARGB := 0x26200A, Ok := 0
 
+            if !IsInteger(pBitmap) || pBitmap <= 1
+                throw ValueError("OCR requires a GDI+ bitmap pointer", -1)
+
             DllCall("GdiPlus\GdipGetImageWidth", "ptr", pBitmap, "uint*", &width := 0, "int")
             DllCall("GdiPlus\GdipGetImageHeight", "ptr", pBitmap, "uint*", &height := 0, "int")
 

@@ -39,8 +39,17 @@ f9::{
 	result := nm_QuestSearch("Black Bear")
 	if !result
 		MsgBox "Black Bear quest not found"
-	else if !nm_QuestProgress(result)
-		MsgBox "Couldn't copy the quest objectives"
+	else if !(crop := nm_QuestProgress(result))
+		MsgBox "Couldn't capture the quest objectives"
+	else {
+		try {
+			Gdip_SetBitmapToClipboard(crop)
+			objectiveText := OCREngine.ReadFromGpBitmap(crop).Text
+		} finally {
+			Gdip_DisposeImage(crop)
+		}
+		MsgBox objectiveText != "" ? objectiveText : "No objective text detected"
+	}
 }
 
 #Warn VarUnset, Off
