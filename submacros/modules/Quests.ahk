@@ -427,3 +427,52 @@ nm_QuestSearch(QuestGiver)
 
     return 0
 }
+
+nm_QuestProgress(quest)
+{
+    global windowX, windowY, windowHeight
+
+    if !quest || !GetRobloxClientPos()
+        return false
+
+    y := Floor(quest.Y)
+    height := windowHeight-y
+    if y < 0 || height <= 0
+        return false
+
+    screen := Gdip_BitmapFromScreen(windowX "|" windowY+y "|306|" height)
+    if screen <= 0
+        return false
+
+    try {
+        if Gdip_LockBits(screen, 0, 0, 306, height, &stride, &scan0, &data, 1)
+            return false
+        try {
+            top := bottom := -1
+            Loop height {
+                row := A_Index-1
+                if (NumGet(scan0+row*stride, "UInt") & 0xFFFFFF) = 0x96C3DE {
+                    if top < 0
+                        top := row
+                } else if top >= 0 {
+                    bottom := row
+                    break
+                } else if row > 30
+                    return false
+            }
+        } finally {
+            Gdip_UnlockBits(screen, &data)
+        }
+        if bottom <= top
+            return false
+        crop := Gdip_CloneBitmapArea(screen, 0, top, 306, bottom-top)
+    } finally {
+        Gdip_DisposeImage(screen)
+    }
+
+    if !crop
+        return false
+    try Gdip_SetBitmapToClipboard(crop)
+    finally Gdip_DisposeImage(crop)
+    return true
+}

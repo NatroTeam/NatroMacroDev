@@ -33,11 +33,14 @@ You should have received a copy of the license along with Natro Macro. If not, p
 #Include "HashFile.ahk"
 #Include "OCRInit.ahk"
 
-#Include "modules/Quests.ahk"
+#Include "%A_ScriptDir%\modules\Quests.ahk"
 
 f9::{
 	result := nm_QuestSearch("Black Bear")
-	MsgBox IsObject(result) ? result.Title : "Black Bear quest not found"
+	if !result
+		MsgBox "Black Bear quest not found"
+	else if !nm_QuestProgress(result)
+		MsgBox "Couldn't copy the quest objectives"
 }
 
 #Warn VarUnset, Off
@@ -1247,8 +1250,9 @@ slotMove := [
 	[{dir:["Left", "Fwd"], dist:12}, {dir:"Left", dist:13}, {dir:["Left", "Fwd"], dist:10}]
 ]
 
-#Include "data\memorymatch.ahk"
+#Include "data\MemoryMatch.ahk"
 #Include "data\InventoryQueries.ahk"
+#Include "data\QuestMaps.ahk"
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; FIELD DEFAULT OVERRIDES
