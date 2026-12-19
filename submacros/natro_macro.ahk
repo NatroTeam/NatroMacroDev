@@ -35,21 +35,31 @@ You should have received a copy of the license along with Natro Macro. If not, p
 
 #Include "%A_ScriptDir%\modules\Quests.ahk"
 
-f9::{
-	quest := nm_QuestSearch("Black")
-	if !quest
-		return MsgBox("Black Bear quest not found")
-
-	progress := nm_QuestProgress(quest, true)
-	if !progress
-		return MsgBox("Couldn't read the quest objectives")
-	if !(progress is Array)
-		return MsgBox(quest.Title "`nQuest complete")
-
-	indices := ""
-	for index in progress
-		indices .= (indices = "" ? "" : ", ") index
-	MsgBox quest.Title "`nUnfinished objectives: " indices
+F9::{
+	global RotUp, currentWalk
+	hwnd := WinActive("A")
+	target := "ahk_id " hwnd
+	Send "{" RotUp " 10}"
+	Sleep 300
+	while WinActive(target) {
+		loop 3 {
+			if !WinActive(target)
+				return
+			nm_fieldDriftCompensation()
+		}
+		if !WinActive(target) || !nm_createWalk("BloomVision.run(" hwnd ")", "BloomTest", '#Include "BloomVision.ahk"')
+			return
+		try {
+			if !KeyWait("F14", "D T5 L")
+				return
+			while !KeyWait("F14", "T0.1 L")
+				if !WinActive(target) || !ProcessExist(currentWalk.pid)
+					return
+		} finally {
+			nm_endWalk()
+			Click "Up"
+		}
+	}
 }
 
 #Warn VarUnset, Off
