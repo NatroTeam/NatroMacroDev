@@ -70,7 +70,7 @@ BloomVision(scale, count, corner, keys, dirs, duration := 65000, manage_mouse :=
                         continue
                     }
                 }
-                move(mask)
+                move(mask, dirs[leg[1]])
                 if mask < 0 {
                     distance := Min(remaining,0.45)
                     Walk(distance)
@@ -92,9 +92,9 @@ BloomVision(scale, count, corner, keys, dirs, duration := 65000, manage_mouse :=
         DllCall("ReleaseDC","Ptr",0,"Ptr",dc)
     }
 
-    move(direction) {
+    move(direction, idle_key := "") {
         for i,k in keys {
-            down := direction < 0 ? k = dirs[leg[1]] : !!(direction & (1 << (i-1)))
+            down := direction < 0 ? k = idle_key : !!(direction & (1 << (i-1)))
             if down != held.Get(k,false)
                 Send "{" k (down ? " down}" : " up}")
             held[k] := down
