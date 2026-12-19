@@ -36,20 +36,7 @@ You should have received a copy of the license along with Natro Macro. If not, p
 #Include "%A_ScriptDir%\modules\Quests.ahk"
 
 f9::{
-	quest := nm_QuestSearch("Black")
-	if !quest
-		return MsgBox("Black Bear quest not found")
-
-	progress := nm_QuestProgress(quest, true)
-	if !progress
-		return MsgBox("Couldn't read the quest objectives")
-	if !(progress is Array)
-		return MsgBox(quest.Title "`nQuest complete")
-
-	indices := ""
-	for index in progress
-		indices .= (indices = "" ? "" : ", ") index
-	MsgBox quest.Title "`nUnfinished objectives: " indices
+	nm_fieldDriftCompensation()
 }
 
 #Warn VarUnset, Off
