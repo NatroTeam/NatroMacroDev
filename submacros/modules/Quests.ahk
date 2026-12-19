@@ -365,7 +365,7 @@ nm_QuestExecute(task)
     global QuestAnt, QuestGatherField, QuestGatherFieldSlot, RotateQuest, ActiveQuest
     static retry := Map()
     target := task.Target
-    if nm_QuestInterrupted() || nowUnix() < retry.Get(target, 0)
+    if nm_QuestInterrupted()
         return false
 
     switch task.Action {
@@ -381,6 +381,8 @@ nm_QuestExecute(task)
             nm_OpenMenu()
             nm_Bugrun()
         case "Feed":
+            if nowUnix() < retry.Get(target, 0)
+                return false
             nm_OpenMenu()
             nm_updateAction("Quest")
             retry[target] := nowUnix()+300
@@ -417,6 +419,7 @@ nm_Quest(QuestGiver := "")
     RotateQuest := ""
     nm_QuestMobs()
     queue := Map("Feed", [], "Get", [], "Kill", [], "Collect", [], "Any", [])
+    acted := false
     requested := Trim(QuestGiver)
     for giver in givers {
         if (requested ? giver != requested : !%giver%QuestCheck)
@@ -431,9 +434,12 @@ nm_Quest(QuestGiver := "")
         if nm_QuestInterrupted()
             return false
         if !(progress is Array) {
-            if nm_QuestTurnIn(quest)
-                return true
-            continue
+            if !nm_QuestTurnIn(quest, &nextQuest, &nextProgress)
+                continue
+            acted := true
+            quest := nextQuest
+            progress := nextProgress
+            nm_QuestStatus(quest)
         }
 
         for task in nm_QuestObjectives(quest, progress) {
@@ -444,7 +450,6 @@ nm_Quest(QuestGiver := "")
         }
     }
 
-    acted := false
     for priority in ["Feed", "Get", "Kill", "Collect", "Any"] {
         tried := Map()
         for task in queue[priority] {
@@ -489,7 +494,7 @@ nm_QuestGatherCheck(refresh := false)
     return false
 }
 
-nm_QuestTurnIn(quest)
+nm_QuestTurnIn(quest, &nextQuest?, &nextProgress?)
 {
 	global LastBlackQuest, LastBrownQuest, TotalQuestsComplete, SessionQuestsComplete
 
@@ -513,7 +518,7 @@ nm_QuestTurnIn(quest)
 	nm_gotoQuestgiver(giver)
 
 	nextQuest := nm_QuestSearch(giver)
-	if !nextQuest || !(nm_QuestProgress(nextQuest) is Array) ; is arr means we recieved an array of unfinished objectives for the quest.
+	if !nextQuest || !((nextProgress := nm_QuestProgress(nextQuest)) is Array)
 		return false
 
 	nm_setStatus("Starting", nextQuest.Title)
