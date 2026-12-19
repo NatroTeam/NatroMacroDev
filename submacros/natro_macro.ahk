@@ -81,7 +81,7 @@ ElevateScript()
 
 ; declare executable paths
 exe_path32 := A_AhkPath
-exe_path64 := (A_Is64bitOS && FileExist("submacros\AutoHotkey64.exe")) ? (A_WorkingDir "\submacros\AutoHotkey64.exe") : A_AhkPath
+exe_path64 := (A_Is64bitOS && FileExist("submacros\bin\AutoHotkey64.exe")) ? (A_WorkingDir "\submacros\bin\AutoHotkey64.exe") : A_AhkPath
 
 ; close any remnant running natro scripts and start heartbeat
 CloseScripts(hb:=0) {
@@ -11644,7 +11644,7 @@ nm_copyDebugLog(param:="", *) {
 	MacroInfo(){
 		return 
 		(
-			point("AHK Version", A_AhkVersion (A_AhkPath = A_WorkingDir '\submacros\AutoHotkey32.exe' ? ' (built-in)' : ' (installed)'))
+			point("AHK Version", A_AhkVersion (A_AhkPath = A_WorkingDir '\submacros\bin\AutoHotkey32.exe' ? ' (built-in)' : ' (installed)'))
 			point("Natro Version", VersionID ((VerCompare(VersionID, LatestVer) < 0) ? ' (outdated)' : ''))	
 			point("Installation Path", path(StrReplace(A_WorkingDir, EnvGet("USERPROFILE"), '%USERPROFILE%')))
 		)
@@ -11950,7 +11950,7 @@ nm_setStatus(newState:=0, newObjective:=0){
 			status_number := num
 			if WinExist("StatMonitor.ahk ahk_class AutoHotkey")
 				try PostMessage 0x5554, status_number, 60 * A_Min + A_Sec
-			if WinExist("background.ahk ahk_class AutoHotkey")
+			if WinExist("Background.ahk ahk_class AutoHotkey")
 				try PostMessage 0x5555, status_number, nowUnix()
 		}
 	}
@@ -21734,7 +21734,7 @@ nm_PathVars(){
 		Loop 10
 		{
 			DetectHiddenWindows 1
-			if WinExist("background.ahk ahk_class AutoHotkey") {
+			if WinExist("Background.ahk ahk_class AutoHotkey") {
 				PostMessage 0x5554, 1, DateDiff(A_NowUTC, "19700101000000", "Seconds")
 			}
 			DetectHiddenWindows 0
@@ -23735,7 +23735,7 @@ start(*){
 		try PostMessage 0x5552, 23, MacroState
 	if WinExist("Heartbeat.ahk ahk_class AutoHotkey")
 		try PostMessage 0x5552, 23, MacroState
-	if WinExist("background.ahk ahk_class AutoHotkey")
+	if WinExist("Background.ahk ahk_class AutoHotkey")
 		try PostMessage 0x5552, 23, MacroState
 	DetectHiddenWindows 0
 	;set stats
@@ -23832,7 +23832,7 @@ start(*){
 	;start ancillary macros
 	try run
 	(
-	'"' exe_path32 '" /script "' A_WorkingDir '\submacros\background.ahk" "' 0 '" "' 0 '" "' StingerCheck '" "' 0 '" '
+	'"' exe_path32 '" /script "' A_WorkingDir '\submacros\Background.ahk" "' 0 '" "' 0 '" "' StingerCheck '" "' 0 '" '
 	'"' AnnounceGuidingStar '" "' ReconnectInterval '" "' ReconnectHour '" "' ReconnectMin '" "' EmergencyBalloonPingCheck '" "' ConvertBalloon '" "' NightMemoryMatchCheck '" "' 0 '"'
 	)
 	;(re)start stat monitor
@@ -23908,7 +23908,7 @@ nm_Pause(*){
 			try PostMessage 0x5552, 23, MacroState
 		if WinExist("Heartbeat.ahk ahk_class AutoHotkey")
 			try PostMessage 0x5552, 23, MacroState
-		if WinExist("background.ahk ahk_class AutoHotkey")
+		if WinExist("Background.ahk ahk_class AutoHotkey")
 			try PostMessage 0x5552, 23, MacroState
 		youDied:=0
 		;manage runtimes
@@ -23933,7 +23933,7 @@ nm_Pause(*){
 			try PostMessage 0x5552, 23, MacroState
 		if WinExist("Heartbeat.ahk ahk_class AutoHotkey")
 			try PostMessage 0x5552, 23, MacroState
-		if WinExist("background.ahk ahk_class AutoHotkey")
+		if WinExist("Background.ahk ahk_class AutoHotkey")
 			try PostMessage 0x5552, 23, MacroState
 		PauseState:=state
 		PauseObjective:=objective
