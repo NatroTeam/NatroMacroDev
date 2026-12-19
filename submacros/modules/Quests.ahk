@@ -332,9 +332,13 @@ nm_QuestMobs(giver := "", target := "")
     global LastBugrunLadybugs, LastBugrunRhinoBeetles, LastBugrunSpider, LastBugrunMantis, LastBugrunScorpions, LastBugrunWerewolf
     static timers := Map("Ladybugs", [330,0], "RhinoBeetles", [330,0], "Spider", [1830,5]
         , "Mantis", [1230,10], "Scorpions", [1230,15], "Werewolf", [3630,15])
-    if !giver {
-        QuestLadybugs := QuestRhinoBeetles := QuestSpider := QuestMantis := QuestScorpions := QuestWerewolf := 0
-        BuckoRhinoBeetles := BuckoMantis := RileyLadybugs := RileyScorpions := RileyAll := 0
+    if !target {
+        if !giver || giver = "Polar"
+            QuestLadybugs := QuestRhinoBeetles := QuestSpider := QuestMantis := QuestScorpions := QuestWerewolf := 0
+        if !giver || giver = "Bucko"
+            BuckoRhinoBeetles := BuckoMantis := 0
+        if !giver || giver = "Riley"
+            RileyLadybugs := RileyScorpions := RileyAll := 0
         return false
     }
 
@@ -474,9 +478,11 @@ nm_QuestGatherCheck(refresh := false)
     global ActiveQuest, QuestGatherFieldSlot
     if !ActiveQuest
         return false
+    giver := ActiveQuest.Giver
+    nm_QuestMobs(giver)
     if refresh {
         nm_setShiftLock(0)
-        quest := nm_QuestSearch(ActiveQuest.Giver)
+        quest := nm_QuestSearch(giver)
         if !quest || quest.Title != ActiveQuest.Title
             return false
         ActiveQuest := quest
@@ -487,6 +493,11 @@ nm_QuestGatherCheck(refresh := false)
     nm_QuestStatus(ActiveQuest)
     if !(progress is Array)
         return false
+
+    for task in nm_QuestObjectives(ActiveQuest, progress) {
+        if task.Action = "Kill"
+            nm_QuestMobs(giver, task.Target)
+    }
     for slot in progress {
         if slot = QuestGatherFieldSlot
             return true

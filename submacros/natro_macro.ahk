@@ -18462,102 +18462,93 @@ nm_fieldDriftCompensation(){
 		click "up"
 	}
 }
-nm_LocateSprinkler(&X:="", &Y:=""){ ; find client coordinates of approximately closest saturator to player/center
-	global bitmaps, sprinklerImages
-	n := sprinklerImages.Length
+nm_LocateSprinkler(&x := "", &y := "") {
+	global windowX, windowY, windowWidth, windowHeight
+	static cyan := Buffer(16, 0)
 
-	hwnd := GetRobloxHWND()
-	offsetY := GetYOffset(hwnd)
-	GetRobloxClientPos(hwnd)
-	pBMScreen := Gdip_BitmapFromScreen(windowX "|" (windowY + offsetY + 75) "|" (hWidth := windowWidth) "|" (hHeight := windowHeight - offsetY - 75) "|")
-
-	Gdip_LockBits(pBMScreen, 0, 0, hWidth, hHeight, &hStride, &hScan, &hBitmapData, 1)
-	hWidth := NumGet(hBitmapData, 0, "UInt"), hHeight := NumGet(hBitmapData, 4, "UInt")
-
-	local n1width, n1height, n1Stride, n1Scan, n1BitmapData
-		, n1width, n1height, n2Stride, n2Scan, n2BitmapData
-		, n1width, n1height, n3Stride, n3Scan, n3BitmapData
-	for i,k in sprinklerImages
-	{
-		Gdip_GetImageDimensions(bitmaps[k], &n%i%Width, &n%i%Height)
-		Gdip_LockBits(bitmaps[k], 0, 0, n%i%Width, n%i%Height, &n%i%Stride, &n%i%Scan, &n%i%BitmapData)
-		n%i%Width := NumGet(n%i%BitmapData, 0, "UInt"), n%i%Height := NumGet(n%i%BitmapData, 4, "UInt")
-	}
-
-	d := 11 ; divisions (odd positive integer such that w,h > n%i%Width,n%i%Height for all i<=n)
-	m := d//2 ; midpoint of d (along with m + 1), used frequently in calculations
-	v := 50 ; variation
-	w := hWidth//d, h := hHeight//d
-
-	; to search from centre (approximately), we will split the rectangle like a pinwheel configuration and search outwards (notice SearchDirection)
-	Loop m + 1
-	{
-		if (A_Index = 1)
-		{
-			; initial rectangle (center)
-			d1 := m, d2 := m + 1
-			OuterX1 := d1 * w, OuterX2 := d2 * w
-			OuterY1 := d1 * h, OuterY2 := d2 * h
-			Loop n
-				if (Gdip_MultiLockedBitsSearch(hStride, hScan, hWidth, hHeight, n%A_Index%Stride, n%A_Index%Scan, n%A_Index%Width, n%A_Index%Height, &pos, OuterX1, OuterY1, OuterX2-n%A_Index%Width+1, OuterY2-n%A_Index%Height+1, v, 1, 1) > 0)
-					break 2
-		}
-		else
-		{
-			; upper-right
-			dx1 := m + 2 - A_Index, dx2 := m + A_Index
-			OuterX1 := dx1 * w, OuterX2 := dx2 * w
-			dy1 := m + 1 - A_Index, dy2 := m + 2 - A_Index
-			OuterY1 := dy1 * h, OuterY2 := dy2 * h
-			Loop n
-				if (Gdip_MultiLockedBitsSearch(hStride, hScan, hWidth, hHeight, n%A_Index%Stride, n%A_Index%Scan, n%A_Index%Width, n%A_Index%Height, &pos, OuterX1, OuterY1, OuterX2-n%A_Index%Width+1, OuterY2-n%A_Index%Height+1, v, 2, 1) > 0)
-					break 2
-
-			; lower-right
-			dx1 := m - 1 + A_Index, dx2 := m + A_Index
-			OuterX1 := dx1 * w, OuterX2 := dx2 * w
-			dy1 := m + 2 - A_Index, dy2 := m + A_Index
-			OuterY1 := dy1 * h, OuterY2 := dy2 * h
-			Loop n
-				if (Gdip_MultiLockedBitsSearch(hStride, hScan, hWidth, hHeight, n%A_Index%Stride, n%A_Index%Scan, n%A_Index%Width, n%A_Index%Height, &pos, OuterX1, OuterY1, OuterX2-n%A_Index%Width+1, OuterY2-n%A_Index%Height+1, v, 5, 1) > 0)
-					break 2
-
-			; lower-left
-			dx1 := m + 1 - A_Index, dx2 := m - 1 + A_Index
-			OuterX1 := dx1 * w, OuterX2 := dx2 * w
-			dy1 := m - 1 + A_Index, dy2 := m + A_Index
-			OuterY1 := dy1 * h, OuterY2 := dy2 * h
-			Loop n
-				if (Gdip_MultiLockedBitsSearch(hStride, hScan, hWidth, hHeight, n%A_Index%Stride, n%A_Index%Scan, n%A_Index%Width, n%A_Index%Height, &pos, OuterX1, OuterY1, OuterX2-n%A_Index%Width+1, OuterY2-n%A_Index%Height+1, v, 4, 1) > 0)
-					break 2
-
-			; upper-left
-			dx1 := m + 1 - A_Index, dx2 := m + 2 - A_Index
-			OuterX1 := dx1 * w, OuterX2 := dx2 * w
-			dy1 := m + 1 - A_Index, dy2 := m - 1 + A_Index
-			OuterY1 := dy1 * h, OuterY2 := dy2 * h
-			Loop n
-				if (Gdip_MultiLockedBitsSearch(hStride, hScan, hWidth, hHeight, n%A_Index%Stride, n%A_Index%Scan, n%A_Index%Width, n%A_Index%Height, &pos, OuterX1, OuterY1, OuterX2-n%A_Index%Width+1, OuterY2-n%A_Index%Height+1, v, 7, 1) > 0)
-					break 2
-		}
-	}
-
-	Gdip_UnlockBits(pBMScreen,&hBitmapData)
-	for i,k in sprinklerImages
-		Gdip_UnlockBits(bitmaps[k],&n%i%BitmapData)
-	Gdip_DisposeImage(pBMScreen)
-
-	if pos
-	{
-		x := SubStr(pos, 1, InStr(pos, ",") - 1), y := 75 + SubStr(pos, InStr(pos, ",") + 1)
-		return 1
-	}
-	else
-	{
-		x := "", y := ""
+	if !(hwnd := GetRobloxHWND()) || !GetRobloxClientPos(hwnd)
 		return 0
+
+	if !NumGet(cyan, "UInt")
+		loop 4
+			NumPut("UInt", 0xFF12D6F5, cyan, (A_Index-1)*4)
+
+	x := y := 0 ""
+
+	crop_y := GetYOffset(hwnd) + 75
+	width := windowWidth, height := windowHeight - crop_y
+	screen := Gdip_BitmapFromScreen(windowX "|" (windowY+crop_y) "|" width "|" height)
+
+	locked := false
+	try {
+		if Gdip_LockBits(screen, 0, 0, width, height, &stride, &scan, &data, 1)
+			return 0
+		locked := true
+		groups := []
+		loop (height+4)//5 {
+			row := (A_Index-1)*5
+			start := 0
+			while start < width-3 && !Gdip_LockedBitsSearch(stride, scan, width, height,
+				16, cyan.Ptr, 4, 1, &col, &hit_y, start, row, width-3, row+1, 38) {
+				start := col+6
+				group := {left: col, right: col+3, top: row, bottom: row, hits: 1}
+				i := groups.Length+1
+				loop groups.Length {
+					i--
+					other := groups[i]
+					if row-other.bottom > 15
+						break
+					if col > other.right+12 || col+3 < other.left-12
+						continue
+					group.left := Min(group.left, other.left)
+					group.right := Max(group.right, other.right)
+					group.top := Min(group.top, other.top)
+					group.hits += other.hits
+					groups.RemoveAt(i)
+				}
+				groups.Push(group)
+			}
+		}
+
+		best := width*width + windowHeight*windowHeight
+		for body in groups {
+			w := body.right-body.left+1, h := body.bottom-body.top+5
+			if body.hits < 8 || h < 15 || w < 8 || w > 2*h || h > 4*w || body.hits*120 < w*h
+				continue
+			cx := (body.left+body.right)//2, cy := (body.top+body.bottom)//2
+			distance := (cx-width//2)**2 + (cy+crop_y-windowHeight//2)**2
+			if distance >= best || !has_cap(body, cx, w, h)
+				continue
+			best := distance, x := cx, y := cy+crop_y
+		}
+		return x != ""
+	} finally {
+		if locked
+			Gdip_UnlockBits(screen, &data)
+		Gdip_DisposeImage(screen)
+	}
+
+	; top cap of sprinkler actual black magic fuckery.
+	has_cap(body, cx, w, h)
+	{
+		radius := Max(5, w//3)
+		left := Max(0, cx-radius), right := Min(width-1, cx+radius)
+		top := Max(0, body.top-h//2)
+		step := Max(2, h//16)
+		hits := 0
+		loop (body.bottom-top)//step+1 {
+			ptr := scan+(top+(A_Index-1)*step)*stride
+			loop (right-left)//step+1 {
+				rgb := NumGet(ptr+(left+(A_Index-1)*step)*4, "UInt")
+				r := (rgb>>16)&255, g := (rgb>>8)&255, b := rgb&255
+				if r >= 60 && r-g <= 35 && g-r <= 60 && r-b >= 16 && g-b >= 42 && ++hits >= 5
+					return true
+			}
+		}
+		return false
 	}
 }
+
 ;move function //todo: deprecated! replace throughout script with nm_Walk
 nm_Move(MoveTime, MoveKey1, MoveKey2:="None"){
 	PrevKeyDelay:=A_KeyDelay
