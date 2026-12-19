@@ -36,18 +36,21 @@ You should have received a copy of the license along with Natro Macro. If not, p
 #Include "%A_ScriptDir%\modules\Quests.ahk"
 
 F9::{
-	global RotUp, currentWalk
-	hwnd := WinActive("A")
+	global currentWalk, FieldPatternSize1, FieldPatternReps1
+	if !(hwnd := GetRobloxHWND()) || !WinActive("ahk_id " hwnd)
+		return
 	target := "ahk_id " hwnd
-	Send "{" RotUp " 10}"
-	Sleep 300
+	scale := Map("XS", 0.25, "S", 0.5, "M", 1, "L", 1.5, "XL", 2)[FieldPatternSize1]
+	movement := "BloomVision(size, reps, facingcorner, [LeftKey, RightKey, FwdKey, BackKey], [TCLRKey, AFCLRKey, TCFBKey, AFCFBKey])"
+	vars := '#Include "BloomVision.ahk"' "`nsize := " scale ", reps := " FieldPatternReps1 ", facingcorner := 0`n"
+		. 'nm_CameraRotation(dir, count) => Send("{" Rot%dir% " " count "}")'
 	while WinActive(target) {
 		loop 3 {
 			if !WinActive(target)
 				return
 			nm_fieldDriftCompensation()
 		}
-		if !WinActive(target) || !nm_createWalk("BloomVision.run(" hwnd ")", "BloomTest", '#Include "BloomVision.ahk"')
+		if !WinActive(target) || !nm_createWalk(movement, "CornerSnake", vars)
 			return
 		try {
 			if !KeyWait("F14", "D T5 L")
