@@ -363,116 +363,154 @@ RileyBee := Map("Abilities",
 
 nm_QuestSearch(QuestGiver)
 {
-    global OCREngine, windowX, windowY, windowHeight
+    global OCREngine, windowX, windowY, windowWidth, windowHeight
 
     if !OCREngine || !(hwnd := GetRobloxHWND())
         return 0
 
     nm_OpenMenu("questlog")
     ActivateRoblox()
-    offsetY := GetYOffset(hwnd)
-    GetRobloxClientPos(hwnd)
+    origin := GetYOffset(hwnd)+150
+    if !GetRobloxClientPos(hwnd) || windowHeight <= origin+50
+        return 0
 
-    MouseMove windowX+30, windowY+offsetY+200
-
-    loop 50 {
+    MouseMove windowX+30, windowY+origin+50
+    Loop 50 {
         SendInput "{WheelUp}"
         Sleep 25
     }
     Sleep 200
 
-    loop 70 {
-        if !GetRobloxClientPos(hwnd)
-            return 0
+    previous := 0
+    try {
+        Loop 70 {
+            if !GetRobloxClientPos(hwnd)
+                return 0
+            width := Min(windowWidth, 512)
+            height := windowHeight-origin
+            if width < 100 || height <= 50
+                return 0
 
-        height := windowHeight-offsetY-150
+            screen := Gdip_BitmapFromScreen(windowX "|" windowY+origin "|" width "|" height)
+            if screen <= 0
+                return 0
+            try {
+                stripHeight := Min(400, height-30)
+                strip := Gdip_CloneBitmapArea(screen, 30, 30, 60, stripHeight)
+                if !strip
+                    return 0
+                atEnd := false
+                if previous {
+                    try atEnd := Gdip_ImageSearch(strip, previous, , , , , , 10) = 1
+                    finally Gdip_DisposeImage(previous)
+                }
+                previous := strip
 
-        pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+150 "|306|" height)
-        try result := OCREngine.ReadFromGpBitmap(pBMScreen)
-        catch as e {
-            Gdip_DisposeImage(pBMScreen)
-            nm_setStatus("Error", e)
-            return 0
+                try result := OCREngine.ReadFromGpBitmap(screen)
+                catch as e {
+                    nm_setStatus("Error", e.Message)
+                    return 0
+                }
+                for line in result.Lines {
+                    title := Trim(line.Text)
+                    separator := InStr(title, ":")
+                    if !separator || Trim(SubStr(title, 1, separator-1)) != QuestGiver
+                        continue
+                    y := Ceil(line.Y+line.Height)
+                    quest := {Title: title, X: line.X, Y: origin+y}
+                    if nm_QuestProgress(quest, screen, y, line.Height, atEnd)
+                        return quest
+                }
+                if atEnd || A_Index = 70
+                    return 0
+            } finally {
+                Gdip_DisposeImage(screen)
+            }
+            MouseMove windowX+30, windowY+origin+50
+            SendInput "{WheelDown}"
+            Sleep 500
         }
-
-        Gdip_DisposeImage(pBMScreen)
-
-        for line in result.Lines {
-            title := Trim(line.Text)
-            if InStr(title, QuestGiver, false)
-                return {Title: title, X: line.X, Y: offsetY+150+line.Y+line.Height}
-        }
-
-        stripHeight := Min(400, height-30)
-        pBMBefore := Gdip_BitmapFromScreen(windowX+30 "|" windowY+offsetY+180 "|30|" stripHeight)
-
-        MouseMove windowX+30, windowY+offsetY+200
-        SendInput "{WheelDown}"
-        Sleep 500
-
-        if !GetRobloxClientPos(hwnd) {
-            Gdip_DisposeImage(pBMBefore)
-            return 0
-        }
-
-        pBMAfter := Gdip_BitmapFromScreen(windowX+30 "|" windowY+offsetY+180 "|30|" stripHeight)
-        atEnd := Gdip_ImageSearch(pBMAfter, pBMBefore, , , , , , 50) = 1
-
-        Gdip_DisposeImage(pBMBefore)
-        Gdip_DisposeImage(pBMAfter)
-
-        if atEnd
-            break
+    } finally {
+        if previous
+            Gdip_DisposeImage(previous)
     }
-
     return 0
 }
 
-nm_QuestProgress(quest)
+nm_QuestProgress(quest, screen := 0, y := 0, titleHeight := 0, atEnd := false)
 {
-    global windowX, windowY, windowHeight
+    global windowX, windowY, windowWidth, windowHeight
 
-    if !quest || !GetRobloxClientPos()
+    if !quest
         return false
-
-    y := Floor(quest.Y)
-    height := windowHeight-y
-    if y < 0 || height <= 0
-        return false
-
-    screen := Gdip_BitmapFromScreen(windowX "|" windowY+y "|306|" height)
-    if screen <= 0
-        return false
-
-    try {
-        if Gdip_LockBits(screen, 0, 0, 306, height, &stride, &scan0, &data, 1)
+    if !screen {
+        if !GetRobloxClientPos() || quest.Width > windowWidth || quest.Top+quest.Height > windowHeight
             return false
-        try {
-            top := bottom := -1
-            Loop height {
-                row := A_Index-1
-                if (NumGet(scan0+row*stride, "UInt") & 0xFFFFFF) = 0x96C3DE {
-                    if top < 0
-                        top := row
-                } else if top >= 0 {
-                    bottom := row
-                    break
-                } else if row > 30
-                    return false
-            }
-        } finally {
-            Gdip_UnlockBits(screen, &data)
-        }
-        if bottom <= top
+        crop := Gdip_BitmapFromScreen(windowX "|" windowY+quest.Top "|" quest.Width "|" quest.Height)
+        if crop <= 0
             return false
-        crop := Gdip_CloneBitmapArea(screen, 0, top, 306, bottom-top)
-    } finally {
-        Gdip_DisposeImage(screen)
+        try Gdip_SetBitmapToClipboard(crop)
+        finally Gdip_DisposeImage(crop)
+        return true
     }
 
-    if !crop
+    Gdip_GetImageDimensions(screen, &width, &height)
+    if y < 0 || y >= height || Gdip_LockBits(screen, 0, 0, width, height, &stride, &scan0, &data, 1)
         return false
-    try Gdip_SetBitmapToClipboard(crop)
-    finally Gdip_DisposeImage(crop)
-    return true
+    try {
+        top := bottom := -1
+        margin := Max(1, Floor(titleHeight/5))
+        if margin >= width
+            return false
+        Loop height-y {
+            row := y+A_Index-1
+            ptr := scan0+row*stride
+            rgb := NumGet(ptr+margin*4, "UInt")
+            blue := Abs(((rgb>>16)&255)-150)+Abs(((rgb>>8)&255)-195)+Abs((rgb&255)-222) <= 36
+            if top < 0 {
+                if row-y > titleHeight*2
+                    return false
+                if !blue
+                    continue
+                top := row
+                panelWidth := margin
+                while panelWidth < width {
+                    rgb := NumGet(ptr+panelWidth*4, "UInt")
+                    if Abs(((rgb>>16)&255)-150)+Abs(((rgb>>8)&255)-195)+Abs((rgb&255)-222) > 36
+                        break
+                    panelWidth++
+                }
+                if panelWidth <= quest.X || panelWidth = width
+                    return false
+            } else if !blue {
+                bottom := row
+                break
+            }
+        }
+        if bottom-top < titleHeight || bottom < 0
+            return false
+
+        middle := (panelWidth//2)*4
+        rgb := NumGet(scan0+(bottom-1)*stride+middle, "UInt")
+        if Abs(((rgb>>16)&255)-150)+Abs(((rgb>>8)&255)-195)+Abs((rgb&255)-222) > 36
+            return false
+        if !atEnd {
+            heading := false
+            Loop Min(height-bottom, Ceil(titleHeight*2)) {
+                rgb := NumGet(scan0+(bottom+A_Index-1)*stride+margin*4, "UInt")
+                if ((rgb>>16)&255) >= 215 && ((rgb>>8)&255) >= 230 && (rgb&255) >= 235 {
+                    heading := true
+                    break
+                }
+            }
+            if !heading
+                return false
+        }
+        quest.Top := quest.Y+top-y
+        quest.Width := panelWidth
+        quest.Height := bottom-top
+        return true
+    } finally {
+        Gdip_UnlockBits(screen, &data)
+    }
 }
