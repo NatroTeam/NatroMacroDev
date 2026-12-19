@@ -50,8 +50,6 @@ ba_planter()
     MPlanterHold3, MPlanterSmoking1, MPlanterSmoking2,
     MPlanterSmoking3, PlanterData
 
-    local Interrupts := ["Night", "Mondo", "GatherBoost"]
-
     if PlanterMode != 2 ; caller should handle this but keep this in anyways.
         return 
 
@@ -70,6 +68,8 @@ ba_planter()
     ;skip over planters in this critical timeframe if AFB is active. It helps avoid the loss of 4x field boost.
 	if (AutoFieldBoostActive && (FieldLastBoostedBy="dice") && (nowUnix()-FieldLastBoosted)>360 && (nowUnix()-FieldLastBoosted)<900)
 		return
+
+    local Interrupts := ["Night", "Mondo", "GatherBoost"]
 
     for Interrupt in Interrupts
         if nm_%Interrupt%Interrupt() = True 
