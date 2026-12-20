@@ -12062,7 +12062,7 @@ nm_Reset(checkAll := 1, wait := 2000, convert := 1, force := 0)
 		; 		break
 		; }
 		
-		if nm_ConfirmAtHive() || nm_HiveCameraDirection() > 0
+		if nm_ConfirmAtHive() && nm_HiveCameraDirection() > 0
 		{
 			HiveConfirmed := 1
 			break
