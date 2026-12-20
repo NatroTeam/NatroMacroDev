@@ -42,7 +42,7 @@ ba_planter()
 
     if PlanterSS1 || PlanterSS2 || PlanterSS3
         nm_planterSS()
-        
+
     slots := ba_getSlots()
     levels := ba_GetNectarPercent()
     queue := ba_queueHarvests(slots, levels, ba_fieldNectar(CurrentField))
@@ -211,8 +211,8 @@ ba_plan(levels, slots, blocked, limit)
     local types := Map(), needs := [], now := nowUnix(), cap := PlanterRules.Cap, unit := PlanterRules.SecondsPerPercent
     local name, rank, slot, need, field, data, key, item, seconds, estimate, available, net, to_cap, horizon, fixed
     local task, events, event, elapsed, level, options, group, groups, mask, used, states, next_states, state, option
-    local coverage, max_deficit, shortage, target
-    local tasks, deficit, reserve, repeats, best, index, sipping, previous, count
+    local best_deficit
+    local tasks, reserve, repeats, best, index, sipping, previous, count
 
     if limit <= 0
         return []
@@ -227,9 +227,11 @@ ba_plan(levels, slots, blocked, limit)
     loop nectarnames.Length {
         rank := A_Index
         name := n%rank%priority
-        if name = "None" || !levels.Has(name)
+        if name = "None"
+            break
+        if !levels.Has(name)
             continue
-        need := {Weight: nectarnames.Length-rank+1, Minimum: n%rank%minPercent, Current: levels[name],
+        need := {Minimum: n%rank%minPercent, Current: levels[name],
             Last: Last%name%Field, Events: [], Choices: []}
         available := cap-need.Current
         for slot in slots {
@@ -265,12 +267,7 @@ ba_plan(levels, slots, blocked, limit)
             needs.Push(need)
     }
 
-    ; one second of lost coverage does more damage than the largest possible total weighted deficit of nectar 
-    coverage := fixed ? Min(horizon, cap*unit) : 0
-    max_deficit := cap**2 * nectarnames.Length*(nectarnames.Length+1)//2
-    ; each field only gives you one nectar type so literally the only question is 
-    ; where our best planter goes which is our top prio nec
-    states := Map(0, {Tasks: [], Deficit: 0, Reserve: 0, Repeats: 0})
+    states := Map(0, {Tasks: [], Reserve: 0, Repeats: 0})
     for need in needs {
         groups := [{Tasks: [], Mask: 0, Repeats: 0}]
         previous := ""
@@ -306,9 +303,7 @@ ba_plan(levels, slots, blocked, limit)
                 elapsed := event.Seconds
             }
             level := Max(0, level-(horizon-elapsed)/unit)
-            shortage := Max(0, coverage-Round(level*unit))
-            target := Min(cap, need.Minimum+coverage/unit)
-            group.Deficit := shortage*(max_deficit+1) + need.Weight * Max(0, target-level)**2
+            group.Deficit := Max(0, need.Minimum-level)
             group.Reserve := (cap-level)**2
             best := options.Get(group.Mask, false)
             if !best || group.Deficit < best.Deficit || (group.Deficit = best.Deficit &&
@@ -316,22 +311,27 @@ ba_plan(levels, slots, blocked, limit)
                 options[group.Mask] := group
         }
 
+        best_deficit := cap
         next_states := Map()
         for used, state in states {
             for mask, option in options {
                 if used & mask || state.Tasks.Length+option.Tasks.Length > limit
                     continue
+                if option.Deficit > best_deficit
+                    continue
+                if option.Deficit < best_deficit {
+                    best_deficit := option.Deficit
+                    next_states.Clear()
+                }
                 key := used | mask
-                deficit := state.Deficit+option.Deficit
                 reserve := state.Reserve+option.Reserve
                 repeats := state.Repeats+option.Repeats
                 best := next_states.Get(key, false)
-                if best && (deficit > best.Deficit || (deficit = best.Deficit &&
-                    (reserve > best.Reserve || (reserve = best.Reserve && repeats >= best.Repeats))))
+                if best && (reserve > best.Reserve || (reserve = best.Reserve && repeats >= best.Repeats))
                     continue
                 tasks := state.Tasks.Clone()
                 tasks.Push(option.Tasks*)
-                next_states[key] := {Tasks: tasks, Deficit: deficit, Reserve: reserve, Repeats: repeats}
+                next_states[key] := {Tasks: tasks, Reserve: reserve, Repeats: repeats}
             }
         }
         states := next_states
@@ -341,9 +341,8 @@ ba_plan(levels, slots, blocked, limit)
     for mask, state in states {
         if best && state.Tasks.Length < best.Tasks.Length
             continue
-        if !best || state.Tasks.Length > best.Tasks.Length || state.Deficit < best.Deficit
-            || (state.Deficit = best.Deficit && (state.Reserve < best.Reserve
-            || (state.Reserve = best.Reserve && state.Repeats < best.Repeats)))
+        if !best || state.Tasks.Length > best.Tasks.Length || state.Reserve < best.Reserve
+            || (state.Reserve = best.Reserve && state.Repeats < best.Repeats)
             best := state
     }
     return best.Tasks
@@ -432,6 +431,7 @@ ba_PlanterPrompt(choice)
             started := A_TickCount
             clicked := true
         }
+
         if clicked {
             clear := visible ? 0 : clear+1
             if clear >= stable_frames
@@ -459,6 +459,7 @@ ba_inventoryAt(field, name)
 
     if !arrived
         return false
+
     if !pos
         nm_setStatus("Missing", name)
 
@@ -475,6 +476,7 @@ ba_placePlanter(task)
 
     if !pos
         return "Missing"
+        
     if !GetRobloxClientPos() || ba_interrupted()
         return "Interrupted"
         
