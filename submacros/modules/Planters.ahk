@@ -105,10 +105,12 @@ ba_savePlacedPlanter(index, task)
 
 ba_queueHarvests(slots, levels, current_nectar)
 {
-    global CurrentField, GatherFieldSipping, HarvestFullGrown, AutomaticHarvestInterval
+    global CurrentField, GatherFieldSipping, GotoPlanterField, HarvestFullGrown, AutomaticHarvestInterval
     queue := [], early := Map(), now := nowUnix()
 
-    if levels && AutomaticHarvestInterval {
+    auto_harvest := AutomaticHarvestInterval && !HarvestFullGrown
+    relocate := auto_harvest && GatherFieldSipping && !GotoPlanterField
+    if levels && auto_harvest {
         for nectar, current in levels {
             projected := current
             for slot in slots
@@ -124,7 +126,7 @@ ba_queueHarvests(slots, levels, current_nectar)
         if slot.Name = "None" || !PlanterData.Has(slot.Field)
             continue
 
-        sipping := GatherFieldSipping && !HarvestFullGrown && slot.Nectar = current_nectar && slot.Field != CurrentField
+        sipping := relocate && slot.Nectar = current_nectar && slot.Field != CurrentField
 
         if slot.Forced || slot.Due <= now || sipping || early.Has(slot.Nectar)
             queue.Push(slot)
@@ -151,11 +153,12 @@ ba_harvestReady(queue)
 
 ba_occupied(slots)
 {
-    blocked := Map()
-    blocked.CaseSense := false
+    blocked := Map(), blocked.CaseSense := false
+
     for slot in slots {
         if slot.Name = "None"
             continue
+
         blocked[slot.Field] := blocked[slot.Name] := true
     }
     return blocked
@@ -216,10 +219,14 @@ ba_plan(levels, slots, blocked, limit)
 
     if limit <= 0
         return []
+
     fixed := !HarvestFullGrown && !AutomaticHarvestInterval
+
     if fixed && (!IsNumber(HarvestInterval) || HarvestInterval <= 0)
         return []
+        
     horizon := fixed ? Round(HarvestInterval*PlanterRules.Hour) : 0
+
     for index, name in planternames
         if %name%Check && !blocked.Has(name)
             types[name] := 1 << (index-1)
@@ -227,10 +234,13 @@ ba_plan(levels, slots, blocked, limit)
     loop nectarnames.Length {
         rank := A_Index
         name := n%rank%priority
+
         if name = "None"
             break
+
         if !levels.Has(name)
             continue
+
         need := {Minimum: n%rank%minPercent, Current: levels[name],
             Last: Last%name%Field, Events: [], Choices: []}
         available := cap-need.Current
@@ -249,20 +259,25 @@ ba_plan(levels, slots, blocked, limit)
             if !%key%FieldCheck
                 continue
             for item in data.Types {
+
                 if !types.Has(item.Name)
                     continue
+
                 seconds := fixed ? Min(horizon, item.GrowTime) : item.GrowTime
+
                 if AutomaticHarvestInterval && !HarvestFullGrown {
                     net := item.Rate-1
                     to_cap := net > 0 ? Min(cap/item.Rate, Max(0,available)/net) : cap/item.Rate
                     seconds := Min(seconds, Max(PlanterRules.MinimumAutoHours*PlanterRules.Hour, Floor(to_cap*unit)))
                 }
+
                 estimate := Min(cap, seconds * item.Rate / unit)
                 horizon := Max(horizon, seconds)
                 need.Choices.Push({Name: item.Name, Field: field, Nectar: name, Bit: types[item.Name],
                     Seconds: seconds, Estimate: estimate, Repeat: field = need.Last})
             }
         }
+
         if need.Choices.Length
             needs.Push(need)
     }
@@ -276,10 +291,13 @@ ba_plan(levels, slots, blocked, limit)
                 count := groups.Length
                 previous := task.Field
             }
+
             loop count {
                 group := groups[A_Index]
+
                 if group.Mask & task.Bit || group.Tasks.Length >= limit
                     continue
+
                 tasks := group.Tasks.Clone()
                 tasks.Push(task)
                 groups.Push({Tasks: tasks, Mask: group.Mask | task.Bit, Repeats: group.Repeats+task.Repeat})
@@ -291,21 +309,28 @@ ba_plan(levels, slots, blocked, limit)
             events := need.Events.Clone()
             events.Push(group.Tasks*)
             level := need.Current, elapsed := 0
+
             while events.Length {
                 index := 1
+
                 for key, event in events
                     if event.Seconds < events[index].Seconds
                         index := key
+
                 event := events.RemoveAt(index)
+
                 if event.Seconds > horizon
                     break
+
                 level := Min(cap, Max(0, level-(event.Seconds-elapsed)/unit)+event.Estimate)
                 elapsed := event.Seconds
             }
+
             level := Max(0, level-(horizon-elapsed)/unit)
             group.Deficit := Max(0, need.Minimum-level)
             group.Reserve := (cap-level)**2
             best := options.Get(group.Mask, false)
+
             if !best || group.Deficit < best.Deficit || (group.Deficit = best.Deficit &&
                 (group.Reserve < best.Reserve || (group.Reserve = best.Reserve && group.Repeats < best.Repeats)))
                 options[group.Mask] := group
@@ -315,32 +340,41 @@ ba_plan(levels, slots, blocked, limit)
         next_states := Map()
         for used, state in states {
             for mask, option in options {
+
                 if used & mask || state.Tasks.Length+option.Tasks.Length > limit
                     continue
+
                 if option.Deficit > best_deficit
                     continue
+
                 if option.Deficit < best_deficit {
                     best_deficit := option.Deficit
                     next_states.Clear()
                 }
+
                 key := used | mask
                 reserve := state.Reserve+option.Reserve
                 repeats := state.Repeats+option.Repeats
                 best := next_states.Get(key, false)
+
                 if best && (reserve > best.Reserve || (reserve = best.Reserve && repeats >= best.Repeats))
                     continue
+                    
                 tasks := state.Tasks.Clone()
                 tasks.Push(option.Tasks*)
                 next_states[key] := {Tasks: tasks, Reserve: reserve, Repeats: repeats}
             }
         }
+
         states := next_states
     }
 
     best := false
     for mask, state in states {
+
         if best && state.Tasks.Length < best.Tasks.Length
             continue
+
         if !best || state.Tasks.Length > best.Tasks.Length || state.Reserve < best.Reserve
             || (state.Reserve = best.Reserve && state.Repeats < best.Repeats)
             best := state
@@ -476,7 +510,7 @@ ba_placePlanter(task)
 
     if !pos
         return "Missing"
-        
+
     if !GetRobloxClientPos() || ba_interrupted()
         return "Interrupted"
         
@@ -498,6 +532,7 @@ ba_placementResult()
     static message_frames := 10
     read_ok := false
     loop message_frames {
+
         if !GetRobloxClientPos() || !OCREngine
             return "Unconfirmed"
             
@@ -508,17 +543,21 @@ ba_placementResult()
         Gdip_DisposeImage(screen)
         if result {
             read_ok := true
-            if InStr(result.Text, PlanterRules.Slots " Planters")
-                return "Limit"
-            if InStr(result.Text, "already in")
-                return "Busy"
-            if InStr(result.Text, "already have")
-                return "Missing"
-            if InStr(result.Text, "not in a field")
-                return "Unconfirmed"
+            switch 
+            {
+                case InStr(result.Text, PlanterRules.Slots " Planters"):
+                    return "Limit"
+                case InStr(result.Text, "already in"):
+                    return "Busy"
+                case InStr(result.Text, "already have"):
+                    return "Missing"
+                case InStr(result.Text, "not in a field"):
+                    return "Unconfirmed"
+            }
         }
         Sleep PlanterRules.PollMs
     }
+
     return read_ok ? "Placed" : "Unconfirmed"
 }
 
@@ -576,18 +615,19 @@ ba_harvestPlanter(slot)
     }
 
     ba_clearPlanterSlot(slot.Index)
-    ba_countHarvest()
-    ba_collectLoot(slot.Field, loot)
+    ba_incrementHarvest()
+    ba_collectLoot(slot.Field, GatherPlanterLoot)
     return true
 }
 
 ba_returned(slot)
 {
+    ; check if a planter was given back to us p simpllly
     ActivateRoblox()
     return nm_InventorySearch(slot.Name, "up", PlanterRules.InventoryScroll)
 }
 
-ba_countHarvest()
+ba_incrementHarvest()
 {
     global TotalPlantersCollected, SessionPlantersCollected
     static stat_message := 0x5555, planter_counter := 4, increment := 1
@@ -603,6 +643,7 @@ ba_collectLoot(field, loot)
     global BackKey, RightKey, ConvertFullBagHarvest, BackpackPercent, MoveSpeedNum
     static full_bag := 95, drop_delay := 1000, diagonal := 7, loot_width := 9, passes := 5
     static base_speed := 18, sidestep_ms := 1500
+
     if loot {
         nm_setStatus("Looting", "Planter in " field)
         Sleep drop_delay
@@ -612,13 +653,16 @@ ba_collectLoot(field, loot)
         nm_endWalk()
         nm_loot(loot_width, passes, "left")
     }
+
     if BackpackPercent < full_bag || !ConvertFullBagHarvest
         return
+
     if loot && (field = "Cactus" || field = "Sunflower") {
         Sleep PlanterRules.FrameMs
         nm_Move(Round(sidestep_ms*base_speed/MoveSpeedNum), RightKey)
         Sleep PlanterRules.FrameMs
     }
+
     nm_walkFrom(field)
     DisconnectCheck()
     nm_findHiveSlot()
