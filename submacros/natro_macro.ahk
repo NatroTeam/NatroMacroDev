@@ -16416,62 +16416,12 @@ nm_Bugrun(){
 				wait:=min(20000, (50-HiveBees)*1000)
 				nm_Reset(1, wait)
 				nm_setStatus("Traveling", "Tunnel Bear")
-				nm_gotoRamp()
-				if (MoveMethod = "walk") {
-					nm_gotoramp()
-	
-					movement := 
-					(
-					nm_Walk(67.5, BackKey, LeftKey) "
-					send '{" RotRight " 4}'
-					" nm_Walk(23.5, FwdKey) "
-					" nm_Walk(31.5, FwdKey, RightKey) "
-					" nm_Walk(10, RightKey) "
-					send '{" RotRight " 2}' 
-					" nm_Walk(28, FwdKey) "
-					" nm_Walk(13, LeftKey) "
-					" nm_Walk(25, RightKey) "
-					send '{" SC_Space " down}{" FwdKey " down}'
-					Walk(12)
-					send '{" SC_Space " up}{" FwdKey " up}{" RotLeft " 2}'
-					" nm_Walk(35, FwdKey) "
-					" nm_Walk(25, RightKey) "
-					" nm_Walk(12, FwdKey) "
-					" nm_Walk(3.5, RightKey) "
-					send '{" RotRight " 4}'
-					" nm_Walk(37, Fwdkey) "
-					" nm_Walk(10, FwdKey, LeftKey) "
-					" nm_Walk(5, Backkey) "
-					" nm_Walk(15, RightKey) "
-					" nm_Walk(10, BackKey) "
-					Sleep(3000) 
-					send '{" RotRight " 4}{" RotUp " 3}' "
-					)
-				} else {
-					nm_gotoramp()
-					nm_gotocannon()
-	
-					movement := 
-					(
-					" send '{" SC_E " down}'
-					sleep 100
-					send '{" SC_E " up}'
-					HyperSleep(1000)
-					send '{" LeftKey " down}'
-					HyperSleep(100)
-					send '{" SC_space " 2}'
-					HyperSleep(900)
-					send '{" LeftKey " up}'
-					HyperSleep(6000)
-					" nm_Walk(10, FwdKey, LeftKey) "
-					" nm_Walk(5, Backkey) "
-					" nm_Walk(15, RightKey) "
-					" nm_Walk(10, BackKey) "
-					Sleep(3000) 
-					send '{" RotRight " 4}{" RotUp " 3}' "
-					)
-				}
-				nm_createWalk(movement)
+
+				;gtk-tunnelbear.ahk
+				path := paths["gtk-tunnelbear"]
+				nm_setShiftLock(0)
+				nm_createPath(path)
+
 				KeyWait "F14", "D T5 L"
 				KeyWait "F14", "T90 L"
 				nm_endWalk()
@@ -16565,37 +16515,12 @@ nm_Bugrun(){
 				wait:=min(20000, (50-HiveBees)*1000)
 				nm_Reset(1, wait)
 				nm_setStatus("Traveling", "King Beetle")
-				nm_gotoField("Blue Flower")
-				nm_Move(5000*MoveSpeedFactor, RightKey, FwdKey)
-				nm_Move(4000*MoveSpeedFactor, FwdKey)
-				Send "{" RotRight " 2}"
-				;wait for baby love
-				DllCall("Sleep","UInt",1000)
-				if (KingBeetleBabyCheck){
-					nm_setStatus("Waiting", "BabyLove Buff")
-					nm_Move(2000*MoveSpeedFactor, BackKey)
-					DllCall("Sleep","UInt",1500)
-					loop 30{
-						if (nm_imgSearch("blove.png",25,"buff")[1] = 0){
-							break
-						}
-						DllCall("Sleep","UInt",1000)
-					}
-					nm_Move(1500*MoveSpeedFactor, FwdKey)
-					nm_Move(1500*MoveSpeedFactor, LeftKey)
-				}
-				lairConfirmed:=0
-				;Go inside
-				movement :=
-				(
-				nm_Walk(5, RightKey) '
-				Send "{' SC_Space ' down}"
-				Sleep 200
-				Send "{' SC_Space ' up}"
-				' nm_Walk(3, RightKey) '
-				' nm_Walk(5, RightKey, FwdKey)
-				)
-				nm_createWalk(movement)
+
+				;gtk-kingbeetle.ahk
+				path := paths["gtk-kingbeetle"]
+				nm_setShiftLock(0)
+				nm_createPath(path)
+
 				KeyWait "F14", "D T5 L"
 				KeyWait "F14", "T30 L"
 				nm_endWalk()
@@ -16724,8 +16649,8 @@ nm_Bugrun(){
 				wait:=min(20000, (50-HiveBees)*1000)
 				nm_Reset(1, wait)
 				nm_setStatus("Traveling", "Stump Snail")
-				nm_gotoField("stump")
 
+				nm_gotoField("stump")
 				;search for Stump snail
 				nm_setStatus("Searching", "Stump Snail")
 				found:=0
@@ -16884,133 +16809,12 @@ nm_Bugrun(){
 				nm_Reset()
 				;Go to Commando tunnel
 				nm_setStatus("Traveling", "Commando")
-				nm_gotoRamp()
-				if (MoveMethod = "Walk")
-				{
-					movement :=
-					(
-					nm_Walk(44.75, BackKey, LeftKey) '
-					' nm_Walk(42.5, LeftKey) '
-					' nm_Walk(8.5, BackKey) '
-					' nm_Walk(22.5, LeftKey) '
-					send "{' RotLeft ' 2}"
-					' nm_Walk(27, FwdKey) '
-					' nm_Walk(12, LeftKey, FwdKey) '
-					' nm_Walk(11, FwdKey)
-					)
-				}
-				else
-				{
-					nm_gotoCannon()
-					movement :=
-					(
-					'
-					send "{' SC_E ' down}"
-					HyperSleep(100)
-					send "{' SC_E ' up}"
-					HyperSleep(400)
-					send "{' LeftKey ' down}{' FwdKey ' down}"
-					HyperSleep(1050)
-					send "{' SC_Space ' 2}"
-					HyperSleep(5850)
-					send "{' FwdKey ' up}"
-					HyperSleep(750)
-					send "{' SC_Space '}{' RotLeft ' 2}"
-					HyperSleep(1500)
-					send "{' LeftKey ' up}"
-					' nm_Walk(4, BackKey) '
-					' nm_Walk(4.5, LeftKey)
-					)
-				}
 
-				if (MoveSpeedNum < 34)
-				{
-					movement .=
-					(
-					'
-					' nm_Walk(10, LeftKey) '
-					HyperSleep(50)
-					' nm_Walk(6, RightKey) '
-					HyperSleep(50)
-					' nm_Walk(2, LeftKey) '
-					HyperSleep(50)
-					' nm_Walk(7, FwdKey) '
-					HyperSleep(750)
-					send "{' SC_Space ' down}"
-					HyperSleep(50)
-					send "{' SC_Space ' up}"
-					' nm_Walk(5.5, FwdKey) '
-					HyperSleep(750)
-					Loop 3
-					{
-						send "{' SC_Space ' down}"
-						HyperSleep(50)
-						send "{' SC_Space ' up}"
-						' nm_Walk(6, FwdKey) '
-						HyperSleep(750)
-					}
-					' nm_Walk(1, FwdKey) '
-					send "{' SC_Space ' down}"
-					HyperSleep(50)
-					send "{' SC_Space ' up}"
-					' nm_Walk(6, FwdKey) '
-					HyperSleep(750)
-					' nm_Walk(5, FwdKey) '
-					HyperSleep(50)
-					' nm_Walk(9, BackKey) '
-					Sleep 4000
-					send "{' SC_Space ' down}"
-					HyperSleep(50)
-					send "{' SC_Space ' up}"
-					' nm_Walk(0.5, BackKey) '
-					HyperSleep(1500)'
-					)
-				}
-				else
-				{
-					movement .=
-					(
-					'
-					' nm_Walk(10, LeftKey) '
-					HyperSleep(50)
-					' nm_Walk(6, RightKey) '
-					HyperSleep(50)
-					' nm_Walk(2, LeftKey) '
-					HyperSleep(50)
-					' nm_Walk(7, FwdKey) '
-					HyperSleep(750)
-					send "{' SC_Space ' down}"
-					HyperSleep(50)
-					send "{' SC_Space ' up}"
-					' nm_Walk(4.5, FwdKey) '
-					HyperSleep(750)
-					Loop 3
-					{
-						send "{' SC_Space ' down}"
-						HyperSleep(50)
-						send "{' SC_Space ' up}"
-						' nm_Walk(5, FwdKey) '
-						HyperSleep(750)
-					}
-					' nm_Walk(1, FwdKey) '
-					send "{' SC_Space ' down}"
-					HyperSleep(50)
-					send "{' SC_Space ' up}"
-					' nm_Walk(6, FwdKey) '
-					HyperSleep(750)
-					' nm_Walk(5, FwdKey) '
-					HyperSleep(50)
-					' nm_Walk(9, BackKey) '
-					Sleep 4000
-					send "{' SC_Space ' down}"
-					HyperSleep(50)
-					send "{' SC_Space ' up}"
-					' nm_Walk(0.5, BackKey) '
-					HyperSleep(1500)'
-					)
-				}
+				;gtk-commando.ahk
+				path := paths["gtk-commando"]
+				nm_setShiftLock(0)
+				nm_createPath(path)
 
-				nm_createWalk(movement)
 				KeyWait "F14", "D T5 L"
 				KeyWait "F14", "T90 L"
 				nm_endWalk()
@@ -17166,6 +16970,7 @@ nm_Bugrun(){
 				wait:=min(20000, (50-HiveBees)*1000)
 				nm_Reset(1, wait)
 				nm_setStatus("Traveling", "Coco Crab")
+				
 				nm_gotoField("coconut")
 				Send "{" SC_1 "}"
 				nm_Move(1400, RightKey)
