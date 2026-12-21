@@ -4966,7 +4966,7 @@ nm_EnableBeesmas(toggle){
 }
 nm_NightMemoryMatchCheck(*){
 	global NightMemoryMatchCheck
-	PostSubmacroMessage("background", 0x5554, 7, NightMemoryMatchCheck := MainGui["NightMemoryMatchCheck"].Value)
+	PostSubmacroMessage("Background", 0x5554, 7, NightMemoryMatchCheck := MainGui["NightMemoryMatchCheck"].Value)
 	IniWrite NightMemoryMatchCheck, "settings\nm_config.ini", "Collect", "NightMemoryMatchCheck"
 	if (NightMemoryMatchCheck = 1)
 		MsgBox "The night memory match path is heavily affected by lag and haste! This is because there are no good anchor points to align to. It works best at standard movespeeds and without haste. If it doesn't work for you, we recommend disabling it.", "Night Memory Match", 0x1030 " Owner" MainGui.Hwnd
@@ -12041,7 +12041,7 @@ nm_Reset(checkAll := 1, wait := 2000, convert := 1, force := 0)
 
 		nm_setStatus("Resetting", "Character " A_Index)
 		resetTime := nowUnix()
-		PostSubmacroMessage("background", 0x5554, 1, resetTime)
+		PostSubmacroMessage("Background", 0x5554, 1, resetTime)
 
 		PrevKeyDelay := A_KeyDelay
 		SetKeyDelay(PrevKeyDelay+200)
@@ -13026,7 +13026,7 @@ nm_Ant() { ;collect Ant Pass then do Challenge
 					click "down"
 					loop 300 {
 						if (Mod(A_Index, 10) = 1)
-							PostSubmacroMessage("background", 0x5554, 1, nowUnix())
+							PostSubmacroMessage("Background", 0x5554, 1, nowUnix())
 						if nm_AmuletPrompt(1, "Ant") {
 							MouseMove windowX+350, windowY+offsetY+100
 							break 2
@@ -18196,7 +18196,7 @@ nm_convert(){
 				Gdip_DisposeImage(pBMScreen)
 				nm_setStatus("Converting", "Balloon Refreshed")
 				IniWrite LastConvertBalloon:=nowUnix(), "settings\nm_config.ini", "Settings", "LastConvertBalloon"
-				PostSubmacroMessage("background", 0x5554, 6, LastConvertBalloon)
+				PostSubmacroMessage("Background", 0x5554, 6, LastConvertBalloon)
 				strikes := 10
 				break
 			}
@@ -18257,7 +18257,7 @@ nm_convert(){
 				duration := DurationFromSeconds(BalloonConvertTime, "mm:ss")
 				nm_setStatus("Converting", "Balloon Refreshed`nTime: " duration)
 				IniWrite LastConvertBalloon:=nowUnix(), "settings\nm_config.ini", "Settings", "LastConvertBalloon"
-				PostSubmacroMessage("background", 0x5554, 6, LastConvertBalloon)
+				PostSubmacroMessage("Background", 0x5554, 6, LastConvertBalloon)
 			}
 		}
 	}
@@ -18944,7 +18944,7 @@ nm_claimHiveSlot(){
 		if (A_Index > 1)
 		{
 			resetTime:=nowUnix()
-			PostSubmacroMessage("background", 0x5554, 1, resetTime)
+			PostSubmacroMessage("Background", 0x5554, 1, resetTime)
 			ActivateRoblox()
 			PrevKeyDelay := A_KeyDelay
 			SetKeyDelay 250+KeyDelay

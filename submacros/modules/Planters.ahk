@@ -92,14 +92,44 @@ ba_clearPlanterSlot(index)
 ba_savePlacedPlanter(index, task)
 {
     global
-    local key
+    static sync_window_seconds := 600
+    local key, slot, item, saved, reduction, now := nowUnix(), due := now+task.Seconds
+    local slots := ba_getSlots(), estimate := task.Estimate
+
+    if !AutomaticHarvestInterval && !HarvestFullGrown {
+        due := now + Min(task.GrowTime, Round(HarvestInterval*PlanterRules.Hour))
+        for slot in slots
+            if slot.Name != "None" && !slot.Forced && slot.Due > now
+                due := Min(due, slot.Due)
+        estimate := Min(PlanterRules.Cap, (due-now)*task.Rate/PlanterRules.SecondsPerPercent)
+    }
+
     ba_saveSlot(index, {PlanterName: task.Name, PlanterField: task.Field, PlanterNectar: task.Nectar,
-        PlanterHarvestTime: nowUnix()+task.Seconds, PlanterEstPercent: task.Estimate, PlanterHarvestNow: 0,
+        PlanterHarvestTime: due, PlanterEstPercent: estimate, PlanterHarvestNow: 0,
         PlanterHarvestFull: "", PlanterGlitterC: 0, PlanterGlitter: 0, MPlanterHold: 0, MPlanterSmoking: 0})
+
     if PlanterMode = PlanterRules.Automatic {
         key := "Last" task.Nectar "Field"
         %key% := task.Field
         IniWrite task.Field, PlanterRules.Config, "Planters", key
+    }
+
+    if HarvestFullGrown
+        return
+
+    for slot in slots {
+        reduction := slot.Due-due
+        if slot.Name = "None" || slot.Forced || reduction <= 0 || reduction >= sync_window_seconds
+            continue
+        if !PlanterData.Has(slot.Field)
+            continue
+        for item in PlanterData[slot.Field].Types {
+            if item.Name != slot.Name
+                continue
+            saved := Max(0, slot.Estimate-reduction*item.Rate/PlanterRules.SecondsPerPercent)
+            ba_saveSlot(slot.Index, {PlanterHarvestTime: due, PlanterEstPercent: saved})
+            break
+        }
     }
 }
 
@@ -167,6 +197,7 @@ ba_occupied(slots)
 ba_fillSlots(levels)
 {
     global MaxAllowedPlanters
+    static skipped := Map()
 
     slots := ba_getSlots(), blocked := ba_occupied(slots), free := []
 
@@ -185,7 +216,7 @@ ba_fillSlots(levels)
             return
 
         if !pending.Length {
-            pending := ba_plan(levels, ba_getSlots(), blocked, available)
+            pending := ba_plan(levels, ba_getSlots(), blocked, available, skipped)
             if !pending.Length
                 return
         }
@@ -196,6 +227,10 @@ ba_fillSlots(levels)
         if result = "Placed" {
             ba_savePlacedPlanter(free.RemoveAt(1), task)
             blocked[task.Field] := blocked[task.Name] := true
+            if skipped.Has(task.Nectar)
+                skipped.Delete(task.Nectar)
+            for nectar, count in skipped
+                skipped[nectar] := count+1
             available--
             continue
         }
@@ -208,13 +243,13 @@ ba_fillSlots(levels)
     }
 }
 
-ba_plan(levels, slots, blocked, limit)
+ba_plan(levels, slots, blocked, limit, skipped := Map())
 {
     global
     local types := Map(), needs := [], now := nowUnix(), cap := PlanterRules.Cap, unit := PlanterRules.SecondsPerPercent
     local name, rank, slot, need, field, data, key, item, seconds, estimate, available, net, to_cap, horizon, fixed
     local task, events, event, elapsed, level, options, group, groups, mask, used, states, next_states, state, option
-    local best_deficit
+    local best_deficit, overdue_placements, longest_wait := 0, overdue_index := 0, group_limit
     local tasks, reserve, repeats, best, index, sipping, previous, count
 
     if limit <= 0
@@ -226,6 +261,12 @@ ba_plan(levels, slots, blocked, limit)
         return []
         
     horizon := fixed ? Round(HarvestInterval*PlanterRules.Hour) : 0
+
+    if fixed {
+        for slot in slots
+            if slot.Name != "None" && !slot.Forced && slot.Due > now
+                horizon := Min(horizon, slot.Due-now)
+    }
 
     for index, name in planternames
         if %name%Check && !blocked.Has(name)
@@ -274,16 +315,33 @@ ba_plan(levels, slots, blocked, limit)
                 estimate := Min(cap, seconds * item.Rate / unit)
                 horizon := Max(horizon, seconds)
                 need.Choices.Push({Name: item.Name, Field: field, Nectar: name, Bit: types[item.Name],
-                    Seconds: seconds, Estimate: estimate, Repeat: field = need.Last})
+                    Seconds: seconds, GrowTime: item.GrowTime, Rate: item.Rate, Estimate: estimate, Repeat: field = need.Last})
             }
         }
 
         if need.Choices.Length
             needs.Push(need)
+        if !need.Choices.Length || need.Current >= need.Minimum || need.Events.Length {
+            if skipped.Has(name)
+                skipped.Delete(name)
+            continue
+        }
+
+        skipped[name] := skipped.Get(name, 0)
+        ; Allow one full round of placements per priority rank before reserving a slot.
+        overdue_placements := skipped[name] - rank*MaxAllowedPlanters
+        if overdue_placements >= 0 && (!overdue_index || overdue_placements > longest_wait) {
+            longest_wait := overdue_placements
+            overdue_index := needs.Length
+        }
     }
 
+    if overdue_index
+        needs.InsertAt(1, needs.RemoveAt(overdue_index))
+
     states := Map(0, {Tasks: [], Reserve: 0, Repeats: 0})
-    for need in needs {
+    for index, need in needs {
+        group_limit := overdue_index && index = 1 ? 1 : limit
         groups := [{Tasks: [], Mask: 0, Repeats: 0}]
         previous := ""
         for task in need.Choices {
@@ -295,7 +353,7 @@ ba_plan(levels, slots, blocked, limit)
             loop count {
                 group := groups[A_Index]
 
-                if group.Mask & task.Bit || group.Tasks.Length >= limit
+                if group.Mask & task.Bit || group.Tasks.Length >= group_limit
                     continue
 
                 tasks := group.Tasks.Clone()

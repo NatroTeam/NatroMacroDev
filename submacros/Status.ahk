@@ -2541,7 +2541,7 @@ UpdateStr(var, value, section)
 	DetectHiddenWindows 1
 	if WinExist("natro_macro ahk_class AutoHotkey")
 		PostMessage 0x5553, settings[var].enum, sections[section]
-	if WinExist("background.ahk ahk_class AutoHotkey")
+	if WinExist("Background.ahk ahk_class AutoHotkey")
 		PostMessage 0x5553, settings[var].enum, sections[section]
 }
 
@@ -2553,7 +2553,7 @@ UpdateInt(var, value, section)
 	DetectHiddenWindows 1
 	if WinExist("natro_macro ahk_class AutoHotkey")
 		PostMessage 0x5552, settings[var].enum, value
-	if WinExist("background.ahk ahk_class AutoHotkey")
+	if WinExist("Background.ahk ahk_class AutoHotkey")
 		PostMessage 0x5552, settings[var].enum, value
 }
 
