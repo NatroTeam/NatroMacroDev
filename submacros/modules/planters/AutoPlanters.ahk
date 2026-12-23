@@ -549,29 +549,42 @@ ba_returned(slot)
     return nm_InventorySearch(slot.Name, "up", PlanterRules.InventoryScroll)
 }
 
+
 ba_collectLoot(field, loot)
 {
-    global BackKey, RightKey, ConvertFullBagHarvest, BackpackPercent, MoveSpeedNum
-    static full_bag := 95, drop_delay := 1000, diagonal := 7, loot_width := 9, passes := 5
-    static base_speed := 18, sidestep_ms := 1500
+    global ConvertFullBagHarvest, BackpackPercent
+    static full_bag := 95, drop_delay := 1000
+    static loot_path := "
+    (
+    nm_Walk(7, BackKey, RightKey)
+    loop 5 {
+        nm_Walk(9, FwdKey)
+        nm_Walk(1.5, LeftKey)
+        nm_Walk(9, BackKey)
+        nm_Walk(1.5, LeftKey)
+    }
+    )"
+    static sidestep_path := "nm_Walk(6.75, RightKey)"
 
-    if loot {
+    if loot
+    {
         nm_setStatus("Looting", "Planter in " field)
         Sleep drop_delay
-        nm_createWalk(nm_Walk(diagonal, BackKey, RightKey))
+        nm_createPath(loot_path)
         KeyWait "F14", PlanterRules.WalkStart
         KeyWait "F14", PlanterRules.WalkTimeout
         nm_endWalk()
-        nm_loot(loot_width, passes, "left")
     }
 
     if BackpackPercent < full_bag || !ConvertFullBagHarvest
         return
 
-    if loot && (field = "Cactus" || field = "Sunflower") {
-        Sleep PlanterRules.FrameMs
-        nm_Move(Round(sidestep_ms*base_speed/MoveSpeedNum), RightKey)
-        Sleep PlanterRules.FrameMs
+    if loot && (field = "Cactus" || field = "Sunflower")
+    {
+        nm_createPath(sidestep_path)
+        KeyWait "F14", PlanterRules.WalkStart
+        KeyWait "F14", PlanterRules.WalkTimeout
+        nm_endWalk()
     }
 
     nm_walkFrom(field)
