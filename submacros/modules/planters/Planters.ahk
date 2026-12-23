@@ -25,7 +25,7 @@ global PlanterGlitterC1, PlanterGlitterC2, PlanterGlitterC3
 global PlanterHarvestFull1, PlanterHarvestFull2, PlanterHarvestFull3
 global PlanterSS1, PlanterSS2, PlanterSS3
 
-nm_planter() => (mp_Planter(),ba_planter())
+nm_planter() => (mp_Planter(), ba_planter())
 
 ba_interrupted()
 {
@@ -42,6 +42,7 @@ ba_saveSlot(index, changes)
 {
     global
     local prefix, value, key
+
     for prefix, value in changes.OwnProps() {
         key := prefix index
         if %key% == value
@@ -59,7 +60,11 @@ ba_inventoryAt(field, name)
     nm_Reset()
     nm_OpenMenu("itemmenu")
     nm_setStatus("Traveling", name " (" field ")")
-    nm_gotoPlanter(field, false)
+
+    if !nm_gotoPlanter(field, false) {
+        nm_endWalk()
+        return "Interrupted"
+    }
 
     pos := nm_InventorySearch(name, "up", PlanterRules.InventoryScroll)
     arrived := KeyWait("F14", PlanterRules.WalkTimeout)
@@ -67,50 +72,179 @@ ba_inventoryAt(field, name)
     nm_endWalk()
 
     if !arrived
-        return false
+        return "Interrupted"
 
-    if !pos
+    if !pos {
         nm_setStatus("Missing", name)
+        return "Missing"
+    }
 
     return pos
+}
+
+ba_PlanterPrompt(choice)
+{
+    global windowX, windowY, windowWidth, windowHeight
+    static prompt_width := 500, prompt_height := 200, top_offset := 75
+    static prompt_timeout := 10000, clear_timeout := 15000, stable_frames := 2
+    static retry_ms := 750, hover_ms := 150, park_x := 350, park_y := 100
+
+    if !(hwnd := GetRobloxHWND())
+        return false
+
+    started := A_TickCount, clicked := false, clear := 0, retry_at := 0
+    
+    while A_TickCount-started < (clicked ? clear_timeout : prompt_timeout) {
+        if !GetRobloxClientPos(hwnd)
+            return false
+
+        x := windowX + (windowWidth-prompt_width)//2
+        y := windowY + windowHeight//2 - top_offset
+        screen := Gdip_BitmapFromScreen(x "|" y "|" prompt_width "|" prompt_height)
+        if screen <= 1 {
+            clear := 0
+            Sleep PlanterRules.PollMs
+            continue
+        }
+        ocr_lines := 0
+        found := nm_textPrompt(screen, choice, &dx, &dy, &ocr_lines)
+        visible := found || (clicked && nm_textPrompt(screen, choice = "Yes" ? "No" : "Yes", , , &ocr_lines))
+        Gdip_DisposeImage(screen)
+
+        if found && A_TickCount >= retry_at {
+            MouseMove x+dx, y+dy
+            Sleep hover_ms
+            Click
+            MouseMove windowX+park_x, windowY+GetYOffset(hwnd)+park_y
+            if !clicked
+                started := A_TickCount
+            clicked := true
+            retry_at := A_TickCount+retry_ms
+        }
+
+        if clicked {
+            clear := visible ? 0 : clear+1
+            if clear >= stable_frames
+                return true
+        }
+
+        Sleep PlanterRules.PollMs
+    }
+
+    return false
+}
+
+ba_placePlanter(task)
+{
+    global OCREngine, windowX, windowY
+    static inventory_x := 1, inventory_y := 2
+
+    if !OCREngine
+        return "Unconfirmed"
+    if ba_interrupted()
+        return "Interrupted"
+
+    nm_updateAction("Planters")
+    pos := ba_inventoryAt(task.Field, task.Name)
+    if !IsObject(pos)
+        return pos
+
+    if ba_interrupted() || !ActivateRoblox() || !GetRobloxClientPos()
+        return "Interrupted"
+
+    nm_setStatus("Placing", task.Name)
+    MouseMove windowX+pos[inventory_x], windowY+pos[inventory_y]
+    Click
+
+    if !ba_PlanterPrompt("Yes") {
+        nm_setStatus("Error", "Placement not confirmed for " task.Name)
+        return "Unconfirmed"
+    }
+
+    return ba_placementResult()
+}
+
+ba_placementResult()
+{
+    global OCREngine, windowX, windowY, windowWidth, windowHeight
+    static message_frames := 10
+    read_ok := false
+    loop message_frames {
+
+        if !GetRobloxClientPos() || !OCREngine
+            return "Unconfirmed"
+
+        width := windowWidth//2, height := windowHeight//2
+        screen := Gdip_BitmapFromScreen((windowX+width) "|" (windowY+height) "|" width "|" height)
+        if screen <= 1 {
+            Sleep PlanterRules.PollMs
+            continue
+        }
+
+        result := false
+        try result := OCREngine.ReadFromGpBitmap(screen)
+        Gdip_DisposeImage(screen)
+        if result {
+            read_ok := true
+            switch {
+                case InStr(result.Text, PlanterRules.Slots " Planters"):
+                    return "Limit"
+                case InStr(result.Text, "already in"):
+                    return "Busy"
+                case InStr(result.Text, "already have"):
+                    return "Missing"
+                case InStr(result.Text, "not in a field"):
+                    return "Unconfirmed"
+            }
+        }
+        Sleep PlanterRules.PollMs
+    }
+
+    return read_ok ? "Placed" : "Unconfirmed"
 }
 
 ba_findPlanter(slot)
 {
     static checks := 5, variation := 10, result_index := 1, found := 0
+
     loop checks {
         if nm_imgSearch("e_button.png", variation)[result_index] = found
             return true
         Sleep PlanterRules.FrameMs
     }
+
     nm_setStatus("Searching", slot.Name " (" slot.Field ")")
+
     return nm_searchForE()
 }
 
 ba_incrementHarvest()
 {
     global TotalPlantersCollected, SessionPlantersCollected
-    static stat_message := 0x5555, planter_counter := 4, increment := 1
-    TotalPlantersCollected += increment
-    SessionPlantersCollected += increment
-    PostSubmacroMessage("StatMonitor", stat_message, planter_counter, increment)
+    static planter_counter := 4
+    TotalPlantersCollected += 1
+    SessionPlantersCollected += 1
+    PostSubmacroMessage("StatMonitor", 0x5555, planter_counter, 1)
     IniWrite TotalPlantersCollected, PlanterRules.Config, "Status", "TotalPlantersCollected"
     IniWrite SessionPlantersCollected, PlanterRules.Config, "Status", "SessionPlantersCollected"
 }
 
 nm_gotoPlanter(location, waitEnd := 1){
-    global HiveConfirmed:=0
+    global HiveConfirmed := 0
+
     path := paths["gtp"][StrReplace(location, " ")]
 
     nm_setShiftLock(0)
 
     nm_createPath(path)
-    KeyWait "F14", "D T5 L"
-    if WaitEnd
-    {
-        KeyWait "F14", "T120 L"
-        nm_endWalk()
-    }
+
+    started := KeyWait("F14", PlanterRules.WalkStart)
+    if !waitEnd
+        return started
+
+    arrived := KeyWait("F14", PlanterRules.WalkTimeout)
+    nm_endWalk()
+    return started && arrived
 }
 
 nm_planterSS(){

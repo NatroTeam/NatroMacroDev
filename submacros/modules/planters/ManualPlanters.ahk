@@ -15,7 +15,7 @@ You should have received a copy of the license along with Natro Macro. If not, p
 mp_Planter()
 {
     global
-    local i, empty, remaining
+    local i, empty, remaining, failed := Map(), limit := false
     static Manual := 1, passes := 2, glitter_cooldown := 900
 
     if PlanterMode != Manual || ba_interrupted()
@@ -39,7 +39,17 @@ mp_Planter()
                 ba_saveSlot(i, {MPlanterHold: 0, MPlanterSmoking: 0})
 
             if PlanterHarvestTime%i% >= PlanterRules.EmptyTime {
-                mp_PlantPlanter(i)
+                if limit || failed.Has(i)
+                    continue
+
+                switch mp_PlantPlanter(i) {
+                    case "Interrupted", "Unconfirmed":
+                        return
+                    case "Limit":
+                        limit := true
+                    case "Busy", "Missing":
+                        failed[i] := true
+                }
                 continue
             }
 
@@ -61,9 +71,13 @@ mp_Planter()
 
 mp_GrowTime(field, name)
 {
+    if !PlanterData.Has(field)
+        return PlanterRules.EmptyTime
+
     for planter in PlanterData[field].Types
         if planter.Name = name
             return planter.GrowTime
+
     return PlanterRules.EmptyTime
 }
 
@@ -85,12 +99,10 @@ mp_NextCycle(i)
 mp_PlantPlanter(i)
 {
     global
-    local task, pos, due, grow_time, result
-    static intervals := Map("30 mins", 0.5, "1 hour", 1, "2 hours", 2, "3 hours", 3,
-        "4 hours", 4, "5 hours", 5, "6 hours", 6)
+    local task, due, grow_time, result
+    static intervals := Map("30 mins", 0.5, "1 hour", 1, "2 hours", 2, "3 hours", 3, "4 hours", 4, "5 hours", 5, "6 hours", 6)
     static sync_window := 300, glitter_cooldown := 900
 
-    nm_updateAction("Planters")
     loop MSlot%i%MaxCycle {
         task := mp_Cycle(i)
         if !(PlanterField1 = task.Field || PlanterField2 = task.Field || PlanterField3 = task.Field
@@ -106,14 +118,8 @@ mp_PlantPlanter(i)
     if grow_time = PlanterRules.EmptyTime
         return 0
 
-    pos := ba_inventoryAt(task.Field, task.Name)
-    if !pos
-        return 0
-
-    ActivateRoblox()
-    nm_setStatus("Placing", task.Name)
-    result := nm_plantPlanter(pos)
-    if result != 1
+    result := ba_placePlanter(task)
+    if result != "Placed"
         return result
 
     due := nowUnix() + grow_time
@@ -130,77 +136,7 @@ mp_PlantPlanter(i)
     if task.Glitter && nowUnix() - LastGlitter >= glitter_cooldown
         mp_UseGlitter(i, true)
 
-    return 1
-}
-
-nm_plantPlanter(pos)
-{
-    static prompt_timeout := 10000, clear_timeout := 15000, stable_frames := 2, message_frames := 10
-    static prompt_width := 500, prompt_height := 200, top_offset := 75
-
-    GetRobloxClientPos()
-
-    MouseMove(windowX + pos[1], windowY + pos[2])
-    Click()
-
-    start := A_TickCount
-    while A_TickCount - start < prompt_timeout {
-        pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY "|" windowWidth "|" windowHeight)
-        foundPrompt := nm_textPrompt(pBMScreen, "Yes", &posX, &posY)
-        Gdip_DisposeImage(pBMScreen)
-        if foundPrompt
-            break
-        Sleep PlanterRules.PollMs
-    }
-    if foundPrompt {
-        MouseMove(windowX + posX, windowY + posY)
-        Click()
-    } else {
-        nm_setStatus("Error", "Timed out waiting for planter Yes prompt")
-    }
-
-    promptX := windowX+(windowWidth-prompt_width)//2
-    promptY := windowY+windowHeight//2-top_offset
-    start := A_TickCount, clearFrames := 0
-
-    while A_TickCount - start < clear_timeout {
-        pBMScreen := Gdip_BitmapFromScreen(promptX "|" promptY "|" prompt_width "|" prompt_height)
-        promptClear := (!nm_textPrompt(pBMScreen, "Yes") && !nm_textPrompt(pBMScreen, "No"))
-        Gdip_DisposeImage(pBMScreen)
-
-        clearFrames := promptClear ? clearFrames + 1 : 0
-        if clearFrames = stable_frames
-            break
-        Sleep PlanterRules.PollMs
-    }
-
-    if (clearFrames < stable_frames || A_TickCount - start >= clear_timeout) {
-        nm_setStatus("Error", "Planter prompt did not clear after clicking Yes")
-    }
-
-    bmpX := windowX + windowWidth//2, bmpY := windowY + windowHeight//2
-    bmpWidth := windowWidth - windowWidth//2, bmpHeight := windowHeight - windowHeight//2
-    loop message_frames {
-        pBMScreen := Gdip_BitmapFromScreen(bmpX "|" bmpY "|" bmpWidth "|" bmpHeight)
-        try result := OCREngine.ReadFromGpBitmap(pBMScreen)
-        catch {
-            continue
-        } else {
-            if InStr(result.Text, "3 Planters") {
-                nm_setStatus("Error", "3 Planters already placed!")
-                return 3
-            }
-            if InStr(result.Text, "already in")
-                return 2
-            if InStr(result.Text, "already have")
-                return 4
-        } finally {
-            Gdip_DisposeImage(pBMScreen)
-        }
-        Sleep PlanterRules.PollMs
-    }
-
-    return 1
+    return result
 }
 
 mp_UseGlitter(i, at_field := false)

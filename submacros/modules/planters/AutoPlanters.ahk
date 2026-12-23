@@ -494,117 +494,6 @@ ba_GetNectarPercent(nectar := "")
     }
 }
 
-ba_PlanterPrompt(choice)
-{
-    global windowX, windowY, windowWidth, windowHeight
-    static prompt_width := 500, prompt_height := 200, top_offset := 75
-    static prompt_timeout := 10000, clear_timeout := 15000, stable_frames := 2
-    static retry_ms := 750, hover_ms := 150, park_x := 350, park_y := 100
-
-    if !(hwnd := GetRobloxHWND())
-        return false
-
-    started := A_TickCount, clicked := false, clear := 0, retry_at := 0
-    while A_TickCount-started < (clicked ? clear_timeout : prompt_timeout) {
-        if !GetRobloxClientPos(hwnd)
-            return false
-
-        x := windowX + (windowWidth-prompt_width)//2
-        y := windowY + windowHeight//2 - top_offset
-        screen := Gdip_BitmapFromScreen(x "|" y "|" prompt_width "|" prompt_height)
-        if screen <= 1 {
-            clear := 0
-            Sleep PlanterRules.PollMs
-            continue
-        }
-        found := nm_textPrompt(screen, choice, &dx, &dy)
-        visible := found || (clicked && nm_textPrompt(screen, choice = "Yes" ? "No" : "Yes"))
-        Gdip_DisposeImage(screen)
-
-        if found && A_TickCount >= retry_at {
-            MouseMove x+dx, y+dy
-            Sleep hover_ms
-            Click
-            MouseMove windowX+park_x, windowY+GetYOffset(hwnd)+park_y
-            if !clicked
-                started := A_TickCount
-            clicked := true
-            retry_at := A_TickCount+retry_ms
-        }
-
-        if clicked {
-            clear := visible ? 0 : clear+1
-            if clear >= stable_frames
-                return true
-        }
-
-        Sleep PlanterRules.PollMs
-    }
-
-    return false
-}
-
-ba_placePlanter(task)
-{
-    global windowX, windowY
-    static inventory_x := 1, inventory_y := 2
-
-    nm_updateAction("Planters")
-    pos := ba_inventoryAt(task.Field, task.Name)
-
-    if !pos
-        return "Missing"
-
-    if !GetRobloxClientPos() || ba_interrupted()
-        return "Interrupted"
-        
-    nm_setStatus("Placing", task.Name)
-    MouseMove windowX+pos[inventory_x], windowY+pos[inventory_y]
-    Click
-
-    if !ba_PlanterPrompt("Yes") {
-        nm_setStatus("Error", "Placement not confirmed for " task.Name)
-        return "Unconfirmed"
-    }
-
-    return ba_placementResult()
-}
-
-ba_placementResult()
-{
-    global OCREngine, windowX, windowY, windowWidth, windowHeight
-    static message_frames := 10
-    read_ok := false
-    loop message_frames {
-
-        if !GetRobloxClientPos() || !OCREngine
-            return "Unconfirmed"
-            
-        width := windowWidth//2, height := windowHeight//2
-        screen := Gdip_BitmapFromScreen((windowX+width) "|" (windowY+height) "|" width "|" height)
-        result := false
-        try result := OCREngine.ReadFromGpBitmap(screen)
-        Gdip_DisposeImage(screen)
-        if result {
-            read_ok := true
-            switch 
-            {
-                case InStr(result.Text, PlanterRules.Slots " Planters"):
-                    return "Limit"
-                case InStr(result.Text, "already in"):
-                    return "Busy"
-                case InStr(result.Text, "already have"):
-                    return "Missing"
-                case InStr(result.Text, "not in a field"):
-                    return "Unconfirmed"
-            }
-        }
-        Sleep PlanterRules.PollMs
-    }
-
-    return read_ok ? "Placed" : "Unconfirmed"
-}
-
 ba_harvestPlanter(slot)
 {
     global SC_E, HarvestFullGrown, GatherPlanterLoot, HiveBees
@@ -652,9 +541,9 @@ ba_harvestPlanter(slot)
     return true
 }
 
+; check to see if we got the planter back.
 ba_returned(slot)
 {
-    ; check if a planter was given back to us p simpllly
     ActivateRoblox()
     return nm_InventorySearch(slot.Name, "up", PlanterRules.InventoryScroll)
 }

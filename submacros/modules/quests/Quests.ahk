@@ -30,68 +30,71 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?)
     }
     Sleep 200
 
-    previous := 0
-    try {
-        Loop 70 {
-            if (interruptible && nm_QuestInterrupted()) || !GetRobloxClientPos(hwnd)
-                return 0
-            width := Min(windowWidth, 512)
-            height := windowHeight-origin
-            if width < 100 || height <= 50
-                return 0
+    previous := screen := quest := 0
+    Loop 70 {
+        if (interruptible && nm_QuestInterrupted()) || !GetRobloxClientPos(hwnd)
+            break
 
-            screen := Gdip_BitmapFromScreen(windowX "|" windowY+origin "|" width "|" height)
-            if screen <= 1
-                return 0
-            try {
-                stripHeight := Min(400, height-30)
-                strip := Gdip_CloneBitmapArea(screen, 30, 30, 60, stripHeight)
-                if !strip
-                    return 0
-                atEnd := false
-                if previous {
-                    try atEnd := Gdip_ImageSearch(strip, previous, , , , , , 10) = 1
-                    catch as err {
-                        Gdip_DisposeImage(strip)
-                        throw err
-                    }
-                    Gdip_DisposeImage(previous)
-                }
-                previous := strip
+        width := Min(windowWidth, 512)
+        height := windowHeight-origin
+        if width < 100 || height <= 50
+            break
 
-                try result := OCREngine.ReadFromGpBitmap(screen)
-                catch as e {
-                    nm_setStatus("Error", e.Message)
-                    return 0
-                }
-                for line in result.Lines {
-                    title := Trim(line.Text)
-                    separator := InStr(title, ":")
-                    if InStr(title, giverHeading) = 1
-                        seen := true
-                    if !separator || Trim(SubStr(title, 1, separator-1)) != giverHeading
-                        continue
-                    y := Ceil(line.Y+line.Height)
-                    quest := {Giver: giver, Title: title, X: line.X, Y: origin+y}
-                    if FindQuestBounds(quest, screen, y, line.Height, atEnd)
-                        return quest
-                }
-                if atEnd {
-                    missing := !seen
-                    return 0
-                }
-            } finally {
-                Gdip_DisposeImage(screen)
-            }
-            MouseMove windowX+30, windowY+origin+50
-            SendInput "{WheelDown}"
-            Sleep 500
-        }
-    } finally {
+        screen := Gdip_BitmapFromScreen(windowX "|" windowY+origin "|" width "|" height)
+        if screen <= 1
+            break
+
+        strip := Gdip_CloneBitmapArea(screen, 30, 30, 60, Min(400, height-30))
+        if !strip
+            break
+
+        atEnd := previous && Gdip_ImageSearch(strip, previous, , , , , , 10) = 1
         if previous
             Gdip_DisposeImage(previous)
+        previous := strip
+
+        try lines := OCREngine.ReadFromGpBitmap(screen).Lines
+        catch as e {
+            nm_setStatus("Error", e.Message)
+            break
+        }
+
+        for line in lines {
+            title := Trim(line.Text)
+            if InStr(title, giverHeading) != 1
+                continue
+
+            seen := true
+            separator := InStr(title, ":")
+            if !separator || Trim(SubStr(title, 1, separator-1)) != giverHeading
+                continue
+
+            y := Ceil(line.Y+line.Height)
+            candidate := {Giver: giver, Title: title, X: line.X, Y: origin+y}
+            if FindQuestBounds(candidate, screen, y, line.Height, atEnd) {
+                quest := candidate
+                break 2
+            }
+        }
+
+        if atEnd {
+            missing := !seen
+            break
+        }
+
+        Gdip_DisposeImage(screen)
+        screen := 0
+        MouseMove windowX+30, windowY+origin+50
+        SendInput "{WheelDown}"
+        Sleep 500
     }
-    return 0
+
+    if screen > 1
+        Gdip_DisposeImage(screen)
+    if previous
+        Gdip_DisposeImage(previous)
+
+    return quest
 }
 
 FindQuestBounds(quest, screen, y, titleHeight, atEnd)
@@ -103,39 +106,40 @@ FindQuestBounds(quest, screen, y, titleHeight, atEnd)
     if Gdip_LockBits(screen, 0, 0, width, height, &stride, &scan0, &data, 1)
         return false
 
-    try {
-        edge := scan0+margin*4
-        top := y
-        limit := Min(height, y+Ceil(titleHeight*2)+1)
-        while top < limit && !nm_QuestBlue(edge+top*stride)
-            top++
-        if top = limit
-            return false
+    edge := scan0+margin*4
+    top := y
+    limit := Min(height, y+Ceil(titleHeight*2)+1)
 
-        panelWidth := margin
-        first := scan0+top*stride
-        while panelWidth < width && nm_QuestBlue(first+panelWidth*4)
-            panelWidth++
-        if panelWidth <= quest.X || panelWidth = width
-            return false
+    while top < limit && !nm_QuestBlue(edge+top*stride)
+        top++
 
-        bottom := top
-        while bottom < height && nm_QuestBlue(edge+bottom*stride)
-            bottom++
-        if bottom-top < titleHeight || bottom = height
-            return false
-        if !nm_QuestBlue(scan0+(bottom-1)*stride+(panelWidth//2)*4)
-            return false
-        if !atEnd && !nm_QuestHeadingBelow(edge+bottom*stride, stride, Min(height-bottom, Ceil(titleHeight*2)))
-            return false
-
-        quest.Top := quest.Y+top-y
-        quest.Width := panelWidth
-        quest.Height := bottom-top
-        return true
-    } finally {
+    if top = limit {
         Gdip_UnlockBits(screen, &data)
+        return false
     }
+
+    panelWidth := margin
+    first := scan0+top*stride
+    while panelWidth < width && nm_QuestBlue(first+panelWidth*4)
+        panelWidth++
+
+    bottom := top
+    while bottom < height && nm_QuestBlue(edge+bottom*stride)
+        bottom++
+
+    valid := panelWidth > quest.X && panelWidth < width
+        && bottom-top >= titleHeight && bottom < height
+        && nm_QuestBlue(scan0+(bottom-1)*stride+(panelWidth//2)*4)
+        && (atEnd || nm_QuestHeadingBelow(edge+bottom*stride, stride, Min(height-bottom, Ceil(titleHeight*2))))
+
+    Gdip_UnlockBits(screen, &data)
+    if !valid
+        return false
+
+    quest.Top := quest.Y+top-y
+    quest.Width := panelWidth
+    quest.Height := bottom-top
+    return true
 }
 
 nm_QuestBlue(ptr)
@@ -179,9 +183,6 @@ nm_QuestProgress(quest, copyToClipboard := false)
 
     bars := []
     try {
-        if copyToClipboard
-            Gdip_SetBitmapToClipboard(crop)
-
         if Gdip_LockBits(crop, 0, 0, width, height, &stride, &scan0, &data, 1)
             return false
 
@@ -235,6 +236,7 @@ nm_QuestProgress(quest, copyToClipboard := false)
         if !bar.Done
             unfinished.Push(index)
     }
+
     quest.Bars := bars
     quest.Complete := !unfinished.Length
     return unfinished.Length ? unfinished : true
@@ -245,7 +247,9 @@ nm_QuestRows(quest)
 {
     global PolarBear, BlackBear, BuckoBee, RileyBee
     static maps := Map("Polar", PolarBear, "Black", BlackBear, "Bucko", BuckoBee, "Riley", RileyBee)
+
     title := Trim(SubStr(quest.Title, InStr(quest.Title, ":")+1))
+
     if maps.Has(quest.Giver) {
         for key, entries in maps[quest.Giver]
             if key = title
@@ -509,6 +513,7 @@ nm_QuestGatherCheck(refresh := false)
 {
     global ActiveQuest, QuestGatherFieldSlot
     static max_misses := 3
+
     if !ActiveQuest
         return false
 
@@ -544,6 +549,7 @@ nm_QuestGatherCheck(refresh := false)
         if task.Action = "Kill"
             nm_QuestMobs(giver, task.Target)
     }
+
     for slot in progress {
         if slot = QuestGatherFieldSlot
             return true
@@ -556,8 +562,10 @@ nm_QuestVisit(giver, &nextQuest, &nextProgress)
     global LastBlackQuest, LastBrownQuest
     static retry := Map(), retry_seconds := 300, bear_cooldown := 3600
     now := nowUnix()
+
     if nm_QuestInterrupted() || now < retry.Get(giver, 0)
         return false
+
     if (giver = "Black" && now-LastBlackQuest <= bear_cooldown)
         || (giver = "Brown" && now-LastBrownQuest <= bear_cooldown)
         return false
@@ -572,6 +580,7 @@ nm_QuestVisit(giver, &nextQuest, &nextProgress)
         return false
 
     retry.Delete(giver)
+
     nm_setStatus("Starting", nextQuest.Title)
     
     return true
@@ -583,9 +592,11 @@ nm_QuestTurnIn(quest, &nextQuest?, &nextProgress?)
 
 	if !IsObject(quest) || !quest.HasOwnProp("Giver")
 		return false
+
 	giver := quest.Giver
 	if !quest.HasOwnProp("Complete")
 		nm_QuestProgress(quest)
+
 	if !quest.Complete || !nm_QuestVisit(giver, &nextQuest, &nextProgress)
 		return false
 

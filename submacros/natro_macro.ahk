@@ -11528,7 +11528,7 @@ nm_BugrunInterrupt() {
 		|| (((BugrunInterruptCheck && BugrunWerewolfCheck)
 			|| (PolarQuestCheck && PolarQuestGatherInterruptCheck && QuestWerewolf)
 			|| (RileyQuestCheck && RileyQuestGatherInterruptCheck && RileyAll))
-			&& ((now-LastBugrunWerewolf)>floor(3600*multiplier))))
+			&& ((now-LastBugrunWerewolf)>floor(3630*multiplier))))
 }
 nm_GatherBoostInterrupt() => (now := nowUnix(), ((now-GatherFieldBoostedStart<900) || (now-LastGlitter<900) || nm_boostBypassCheck()))
 nm_MemoryMatchInterrupt() {
@@ -11997,7 +11997,7 @@ ClearResidualPrompts()
 	{
 		loop 5
 		{
-			if nm_textPrompt(pBMScreen, k.closeText, &posX, &posY)
+			if nm_textPrompt(pBMScreen, k.closeText, &posX, &posY, &ocr_lines)
 			{
 				MouseMove(windowX + posX, windowY + posY)
 				Sleep(30)
@@ -12057,26 +12057,26 @@ nm_HealthBar()
 
     return grey > 20
 }
-nm_ConfirmAtHive(offsetY := GetYOffset()) {
+nm_ConfirmAtHive() {
 	global OCREngine, bitmaps, windowX, windowY, windowWidth
 	static prompt_width := 400, prompt_height := 125, variation := 2
 
-	; double check these coordiantes later ichigo
+	offsetY := GetYOffset()
 	pBMScreen := Gdip_BitmapFromScreen(windowX + (windowWidth-prompt_width)//2 "|" (windowY+offsetY) "|" prompt_width "|" prompt_height)
+	confirmed := false
 
-	if pBMScreen <= 1
-		return false
-	try {
-		for key in ["makehoney", "colhey", "collectpollen"]
-			if Gdip_ImageSearch(pBMScreen, bitmaps[key], , , , , , variation, , 2) = 1
-				return true
-
-		if OCREngine
-			try return !!RegExMatch(OCREngine.ReadFromGpBitmap(pBMScreen).Text, "i)\b(?:make\s+honey|honey\W+collect|collect\s+pollen\s+from\s+flowers?)\b")
-		return false
-	} finally {
-		Gdip_DisposeImage(pBMScreen)
+	for key in ["makehoney", "colhey", "collectpollen"] {
+		if Gdip_ImageSearch(pBMScreen, bitmaps[key], , , , , , variation, , 2) = 1 {
+			confirmed := true
+			break
+		}
 	}
+
+	if !confirmed && OCREngine
+		try confirmed := !!RegExMatch(OCREngine.ReadFromGpBitmap(pBMScreen).Text, "i)\b(?:make\s+honey|honey\W+collect|collect\s+pollen\s+from\s+flowers?)\b")
+
+	Gdip_DisposeImage(pBMScreen)
+	return confirmed
 }
 
 nm_DetectSpawn() { ; some of the code was from hive check, repurposing it here since it seems to reliably detect hive slots even when the stuff is really bad
@@ -12477,7 +12477,7 @@ nm_findHiveSlot(){
 	MouseMove windowX+350, windowY+offsetY+100
 
 	
-	if nm_ConfirmAtHive(offsetY)
+	if nm_ConfirmAtHive()
 		HiveConfirmed := 1
 	else
 	{
@@ -12487,7 +12487,7 @@ nm_findHiveSlot(){
 		SendInput "{" LeftKey " down}"
 		while (n < f)
 		{
-			if nm_ConfirmAtHive(offsetY) {
+			if nm_ConfirmAtHive() {
 				HiveConfirmed := 1
 				break
 			}
@@ -12506,7 +12506,7 @@ nm_findHiveSlot(){
 				break
 			}
 			Sleep 500
-			if nm_ConfirmAtHive(offsetY) {
+			if nm_ConfirmAtHive() {
 				nm_convert()
 				break
 			}
@@ -20064,16 +20064,38 @@ nm_gotoQuestgiver(giver){
 	}
 }
 
-nm_textPrompt(pBitmap, searchText, &x?, &y?) {
-	global bitmaps
+nm_textPrompt(pBitmap, searchText, &x?, &y?, &ocr_lines?) {
+	global bitmaps, OCREngine
 
-	if !bitmaps.Has(searchText) || !bitmaps[searchText]
+	if !IsInteger(pBitmap) || pBitmap <= 1 || !searchText
 		return false
 
-	loop 8 { ; max allowed variation
-		if Gdip_ImageSearch(pBitmap, bitmaps[searchText], &result, , , , , A_Index - 1) > 0 {
-			pos := StrSplit(result, ",")
-			x := Integer(pos[1]) + 30, y := Integer(pos[2]) + 30
+	needle := bitmaps.Get(searchText, 0)
+	
+	if needle && Gdip_ImageSearch(pBitmap, needle, &result, , , , , 2) > 0 {
+		pos := StrSplit(result, ",")
+		x := Integer(pos[1]) + 30, y := Integer(pos[2]) + 30
+		return true
+	}
+
+	if !OCREngine
+		return false
+
+	if !IsSet(ocr_lines) || !ocr_lines {
+		ocr_lines := []
+		try ocr_lines := OCREngine.ReadFromGpBitmap(pBitmap).Lines
+	}
+
+	for line in ocr_lines {
+		if Trim(line.Text) != searchText && !RegExMatch(line.Text, "i)^\s*(yes\s+no|no\s+yes|keep\s+replace|replace\s+keep)\s*$")
+			continue
+
+		for word in line.Words {
+			if word.Text != searchText
+				continue
+
+			x := Floor(word.X + word.Width/2)
+			y := Floor(word.Y + word.Height/2)
 			return true
 		}
 	}
