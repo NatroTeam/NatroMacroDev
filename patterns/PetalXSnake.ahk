@@ -49,5 +49,6 @@ Walk(3 * size)
 send "{" AFCFBKey " up}{" TCLRKey " down}}"
 Walk(8 * size)
 send "{" TCLRKey " up}{" TCFBKey " down}{" AFCLRKey " down}"
+BloomVision()
 Walk( Sqrt( ( ( 4 * size ) ** 2 ) + ( ( 4 * size ) ** 2 ) ) )
 send "{" TCFBKey " up}{" AFCLRKey " up}"
