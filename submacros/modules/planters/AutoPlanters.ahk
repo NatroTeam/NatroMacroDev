@@ -13,6 +13,7 @@ You should have received a copy of the license along with Natro Macro. If not, p
 */
 
 global LastComfortingField, LastRefreshingField, LastSatisfyingField, LastMotivatingField, LastInvigoratingField
+
 ba_planter()
 {
     global PlanterSS1, PlanterSS2, PlanterSS3
@@ -455,43 +456,42 @@ ba_GetNectarPercent(nectar := "")
 
     top := GetYOffset(hwnd) + bar_top
     width := Min(strip_width, windowWidth), height := Min(strip_height, windowHeight-top)
-    screen := Gdip_BitmapFromScreen(windowX "|" (windowY+top) "|" width "|" height)
+    pBMHaystack := Gdip_BitmapFromScreen(windowX "|" (windowY+top) "|" width "|" height)
 
-    locked := false
-    try {
-        if Gdip_LockBits(screen, 0, 0, width, height, &stride, &scan, &data, read_only)
-            return false
+    Gdip_LockBits(pBMHaystack, 0, 0, width, height, &stride, &scan, &data, read_only)
 
-        locked := true
-        levels := Map()
+    levels := Map()
+    for color, name in colors
+        levels[name] := 0
 
-        for color, name in colors
-            levels[name] := 0
-
-        loop width {
-            ptr := scan + (A_Index-1)*pixel_bytes
+    col := 0, ptr := scan, previous := -1, run := 0
+    loop width * height
+    {
+        if Mod(A_Index - 1, height) = 0
+        {
+            ptr := scan + col * pixel_bytes
             previous := -1, run := 0
-            loop height {
-                color := NumGet(ptr, "UInt") & rgb_mask
-                ptr += stride
-                run := color = previous ? run+1 : 1
-                previous := color
-                if colors.Has(color) {
-                    name := colors[color]
-                    levels[name] := Max(levels[name], Min(run, bar_height))
-                }
-            }
+            col += 1
         }
+        color := NumGet(ptr, "UInt") & rgb_mask
+        ptr += stride
+        run := color = previous ? run + 1 : 1
+        previous := color
 
-        for name, pixels in levels
-            levels[name] := pixels * PlanterRules.Cap / bar_height
-        return nectar = "" ? levels : levels.Get(nectar, 0)
-
-    } finally {
-        if locked
-            Gdip_UnlockBits(screen, &data)
-        Gdip_DisposeImage(screen)
+        if colors.Has(color)
+        {
+            name := colors[color]
+            levels[name] := Max(levels[name], Min(run, bar_height))
+        }
     }
+
+    Gdip_UnlockBits(screen, &data)
+    Gdip_DisposeImage(screen)
+
+    for name, pixels in levels
+        levels[name] := pixels * PlanterRules.Cap / bar_height
+        
+    return nectar = "" ? levels : levels.Get(nectar, 0)
 }
 
 ba_harvestPlanter(slot)
