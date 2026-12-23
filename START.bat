@@ -31,7 +31,7 @@ if "%exe_missing%" == "1" (
 	echo %red%Could not find submacros\bin\AutoHotkey32.exe^^!%reset%
 	echo %red%This is most likely due to a third-party antivirus deleting the file:%reset%
 	echo %red% 1. Disable any third-party antivirus software ^(or add the Natro Macro folder as an exception^)%reset%
-	echo %red% 2. Re-extract the macro and check that AutoHotkey32.exe exists in 'submacros' folder%reset%
+	echo %red% 2. Re-extract the macro and check that AutoHotkey32.exe exists in 'submacros\bin' folder%reset%
 	echo %red% 3. Run START.bat%reset%
 	echo:
 	echo %red%Note: Both Natro Macro and AutoHotkey are safe and work fine with Microsoft Defender^^!%reset%

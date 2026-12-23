@@ -1,7 +1,8 @@
-nm_QuestSearch(QuestGiver, interruptible := false)
+nm_QuestSearch(QuestGiver, interruptible := false, &missing?)
 {
     global OCREngine, windowX, windowY, windowWidth, windowHeight
 
+    missing := seen := false
     giver := StrTitle(Trim(QuestGiver))
     switch giver {
         case "Black", "Brown", "Polar":
@@ -15,7 +16,8 @@ nm_QuestSearch(QuestGiver, interruptible := false)
     if !OCREngine || !(hwnd := GetRobloxHWND())
         return 0
 
-    nm_OpenMenu("questlog")
+    if !nm_OpenMenu("questlog")
+        return 0
     ActivateRoblox()
     origin := GetYOffset(hwnd)+150
     if !GetRobloxClientPos(hwnd) || windowHeight <= origin+50
@@ -65,6 +67,8 @@ nm_QuestSearch(QuestGiver, interruptible := false)
                 for line in result.Lines {
                     title := Trim(line.Text)
                     separator := InStr(title, ":")
+                    if InStr(title, giverHeading) = 1
+                        seen := true
                     if !separator || Trim(SubStr(title, 1, separator-1)) != giverHeading
                         continue
                     y := Ceil(line.Y+line.Height)
@@ -72,8 +76,10 @@ nm_QuestSearch(QuestGiver, interruptible := false)
                     if FindQuestBounds(quest, screen, y, line.Height, atEnd)
                         return quest
                 }
-                if atEnd || A_Index = 70
+                if atEnd {
+                    missing := !seen
                     return 0
+                }
             } finally {
                 Gdip_DisposeImage(screen)
             }
@@ -345,6 +351,7 @@ nm_QuestMobs(giver := "", target := "")
     global LastBugrunLadybugs, LastBugrunRhinoBeetles, LastBugrunSpider, LastBugrunMantis, LastBugrunScorpions, LastBugrunWerewolf
     static timers := Map("Ladybugs", [330,0], "RhinoBeetles", [330,0], "Spider", [1830,5]
         , "Mantis", [1230,10], "Scorpions", [1230,15], "Werewolf", [3630,15])
+
     if !target {
         if !giver || giver = "Polar"
             QuestLadybugs := QuestRhinoBeetles := QuestSpider := QuestMantis := QuestScorpions := QuestWerewolf := 0
@@ -387,6 +394,8 @@ nm_QuestExecute(task)
 
     switch task.Action {
         case "Collect":
+            if task.Quest.Giver = "Honey"
+                return false
             field := nm_QuestField(target)
             if !field
                 return false
@@ -394,9 +403,11 @@ nm_QuestExecute(task)
             QuestGatherFieldSlot := task.Slot
             RotateQuest := task.Quest.Giver
             ActiveQuest := task.Quest
+
         case "Kill":
             nm_OpenMenu()
             nm_Bugrun()
+
         case "Feed":
             if nowUnix() < retry.Get(target, 0)
                 return false
@@ -444,9 +455,17 @@ nm_Quest(QuestGiver := "")
         if nm_QuestInterrupted()
             return false
         nm_setShiftLock(0)
-        quest := nm_QuestSearch(giver, true)
-        if !quest || !(progress := nm_QuestProgress(quest))
+        quest := nm_QuestSearch(giver, true, &missing)
+        if missing && %giver%QuestCheck
+            quest := nm_QuestSearch(giver, true, &missing)
+
+        if missing && %giver%QuestCheck {
+            if !nm_QuestVisit(giver, &quest, &progress)
+                continue
+            acted := true
+        } else if !quest || !(progress := nm_QuestProgress(quest))
             continue
+
         nm_QuestStatus(quest)
         if nm_QuestInterrupted()
             return false
@@ -489,20 +508,34 @@ nm_Quest(QuestGiver := "")
 nm_QuestGatherCheck(refresh := false)
 {
     global ActiveQuest, QuestGatherFieldSlot
+    static max_misses := 3
     if !ActiveQuest
         return false
+
     giver := ActiveQuest.Giver
-    nm_QuestMobs(giver)
     if refresh {
         nm_setShiftLock(0)
-        quest := nm_QuestSearch(giver)
-        if !quest || quest.Title != ActiveQuest.Title
-            return false
+        loop max_misses {
+            quest := nm_QuestSearch(giver)
+            if quest && quest.Title = ActiveQuest.Title
+                break
+            if A_Index = max_misses || nm_QuestInterrupted()
+                return false
+        }
+        quest.Bars := ActiveQuest.Bars
         ActiveQuest := quest
+        ActiveQuest.Misses := 0
     }
+
     progress := nm_QuestProgress(ActiveQuest)
-    if !progress
-        return false
+    if !progress {
+        misses := ActiveQuest.HasOwnProp("Misses") ? ActiveQuest.Misses : 0
+        ActiveQuest.Misses := misses+1
+        return ActiveQuest.Misses < max_misses
+    }
+
+    ActiveQuest.Misses := 0
+    nm_QuestMobs(giver)
     nm_QuestStatus(ActiveQuest)
     if !(progress is Array)
         return false
@@ -518,6 +551,32 @@ nm_QuestGatherCheck(refresh := false)
     return false
 }
 
+nm_QuestVisit(giver, &nextQuest, &nextProgress)
+{
+    global LastBlackQuest, LastBrownQuest
+    static retry := Map(), retry_seconds := 300, bear_cooldown := 3600
+    now := nowUnix()
+    if nm_QuestInterrupted() || now < retry.Get(giver, 0)
+        return false
+    if (giver = "Black" && now-LastBlackQuest <= bear_cooldown)
+        || (giver = "Brown" && now-LastBrownQuest <= bear_cooldown)
+        return false
+
+    nm_updateAction("Quest")
+    nm_OpenMenu()
+    nm_gotoQuestgiver(giver)
+
+    retry[giver] := nowUnix()+retry_seconds
+    nextQuest := nm_QuestSearch(giver, true)
+    if !nextQuest || !((nextProgress := nm_QuestProgress(nextQuest)) is Array)
+        return false
+
+    retry.Delete(giver)
+    nm_setStatus("Starting", nextQuest.Title)
+    
+    return true
+}
+
 nm_QuestTurnIn(quest, &nextQuest?, &nextProgress?)
 {
 	global LastBlackQuest, LastBrownQuest, TotalQuestsComplete, SessionQuestsComplete
@@ -525,27 +584,12 @@ nm_QuestTurnIn(quest, &nextQuest?, &nextProgress?)
 	if !IsObject(quest) || !quest.HasOwnProp("Giver")
 		return false
 	giver := quest.Giver
-
-	; These two have their cooldowns for fucks sakes.
-	if (giver = "Black" && nowUnix() - LastBlackQuest <= 3600)
-	|| (giver = "Brown" && nowUnix() - LastBrownQuest <= 3600)
-		return false
-
 	if !quest.HasOwnProp("Complete")
 		nm_QuestProgress(quest)
-	if !quest.Complete
+	if !quest.Complete || !nm_QuestVisit(giver, &nextQuest, &nextProgress)
 		return false
 
 	quest.Complete := false
-	nm_updateAction("Quest")
-	nm_OpenMenu()
-	nm_gotoQuestgiver(giver)
-
-	nextQuest := nm_QuestSearch(giver)
-	if !nextQuest || !((nextProgress := nm_QuestProgress(nextQuest)) is Array)
-		return false
-
-	nm_setStatus("Starting", nextQuest.Title)
 	if giver = "Honey"
 		return true
 

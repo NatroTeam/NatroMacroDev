@@ -33,38 +33,17 @@ You should have received a copy of the license along with Natro Macro. If not, p
 #Include "HashFile.ahk"
 #Include "OCRInit.ahk"
 
-#Include "%A_ScriptDir%\modules\Quests.ahk"
-#Include "%A_ScriptDir%\modules\Planters.ahk"
+; Import Natro modules
 
-F9::{
-	global currentWalk, FieldPatternSize1, FieldPatternReps1
-	if !(hwnd := GetRobloxHWND()) || !WinActive("ahk_id " hwnd)
-		return
-	target := "ahk_id " hwnd
-	scale := Map("XS", 0.25, "S", 0.5, "M", 1, "L", 1.5, "XL", 2)[FieldPatternSize1]
-	movement := "BloomVision(size, reps, facingcorner, [LeftKey, RightKey, FwdKey, BackKey], [TCLRKey, AFCLRKey, TCFBKey, AFCFBKey])"
-	vars := '#Include "BloomVision.ahk"' "`nsize := " scale ", reps := " FieldPatternReps1 ", facingcorner := 0`n"
-		. 'nm_CameraRotation(dir, count) => Send("{" Rot%dir% " " count "}")'
-	while WinActive(target) {
-		loop 3 {
-			if !WinActive(target)
-				return
-			nm_fieldDriftCompensation()
-		}
-		if !WinActive(target) || !nm_createWalk(movement, "CornerSnake", vars)
-			return
-		try {
-			if !KeyWait("F14", "D T5 L")
-				return
-			while !KeyWait("F14", "T0.1 L")
-				if !WinActive(target) || !ProcessExist(currentWalk.pid)
-					return
-		} finally {
-			nm_endWalk()
-			Click "Up"
-		}
-	}
-}
+#Include "%A_ScriptDir%\modules\quests"
+#Include "Quests.ahk"
+
+#Include "%A_ScriptDir%\modules\planters"
+#Include "Planters.ahk"
+#Include "AutoPlanters.ahk"
+#Include "ManualPlanters.ahk"
+
+#Include "%A_ScriptDir%\..\lib"
 
 #Warn VarUnset, Off
 
@@ -288,7 +267,7 @@ nm_importPatterns()
 			nm_Walk(param1, param2, param3?) => ""
 			Gdip_ImageSearch(*) => ""
 			Gdip_BitmapFromBase64(*) => ""
-			nm_CameraRotation(param1, param2) => ""
+			' nm_PathVars(true, true) '
 
 			' pattern '
 
@@ -11044,16 +11023,6 @@ nm_testButton(*){
 		FieldName:=FieldPattern:=FieldPatternSize:=FieldReturnType:=FieldSprinklerLoc:=FieldRotateDirection:=""
 		FieldUntilPack:=FieldPatternReps:=FieldPatternShift:=FieldSprinklerDist:=FieldRotateTimes:=FieldDriftCheck:=FieldPatternInvertFB:=FieldPatternInvertLR:=FieldUntilMins:=0
 
-		nm_CameraRotation(Dir, count) {
-			Static LR := 0, UD := 0, init := OnExit((*) => send("{" Rot%(LR > 0 ? "Left" : "Right")% " " Mod(Abs(LR), 8) "}{" Rot%(UD > 0 ? "Up" : "Down")% " " Abs(UD) "}"), -1)
-			send "{" Rot%Dir% " " count "}"
-			Switch Dir,0 {
-				Case "Left": LR -= count
-				Case "Right": LR += count
-				Case "Up": UD -= count
-				Case "Down": UD += count
-			}
-		}
 		' nm_PathVars()
 		)
 	)
@@ -11496,7 +11465,6 @@ nm_Start(){
 	Loop 
 		for i in priorityList
 			(%"nm_" i%)()
-	nm_planter() => (mp_Planter(),ba_planter())
 }
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -11669,121 +11637,6 @@ nm_updateAction(action){
 	if(CurrentAction!=action){
 		PreviousAction:=CurrentAction
 		CurrentAction:=action
-	}
-}
-nm_PlanterDetection()
-{
-	static pBMProgressStart, pBMProgressEnd, pBMRemain
-
-	;defines the bitmaps via hex color
-	if !(IsSet(pBMProgressStart) && IsSet(pBMProgressEnd) && IsSet(pBMRemain))
-	{
-		pBMProgressStart := Gdip_CreateBitmap(1,8)
-		pGraphics := Gdip_GraphicsFromImage(pBMProgressStart), Gdip_GraphicsClear(pGraphics, 0xff86d570), Gdip_DeleteGraphics(pGraphics)
-		pBMProgressEnd := Gdip_CreateBitmap(1,2)
-		pGraphics := Gdip_GraphicsFromImage(pBMProgressEnd), Gdip_GraphicsClear(pGraphics, 0xff86d570), Gdip_DeleteGraphics(pGraphics)
-		pBMRemain := Gdip_CreateBitmap(1,8)
-		pGraphics := Gdip_GraphicsFromImage(pBMRemain), Gdip_GraphicsClear(pGraphics, 0xff567848), Gdip_DeleteGraphics(pGraphics)
-	}
-
-	ActivateRoblox()
-	GetRobloxClientPos()
-	pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY "|" windowWidth "|" windowHeight)
-
-	if ((sPlanterStart := Gdip_ImageSearch(pBMScreen, pBMProgressStart, &PStart, , , , , , , 5)) = 1) {
-		x := SubStr(PStart, 1, InStr(PStart, ",")-1), y := SubStr(PStart, InStr(PStart, ",")+1)
-		sPlanterEnd := Gdip_ImageSearch(pBMScreen, pBMProgressEnd, &PEnd, x, y, , y+2, , , 8)
-		sPBarEnd := Gdip_ImageSearch(pBMScreen, pBMRemain, &PBarEnd, x, y, , y+8, , , 8)
-	}
-
-	Gdip_DisposeImage(pBMScreen)
-
-	if !((sPlanterStart = 0) || (sPlanterEnd = 0) || (sPBarEnd = 0))
-	{
-		cx2 := SubStr(PEnd, 1, InStr(PEnd, ",")-1)+1, dx2 := SubStr(PBarEnd, 1, InStr(PBarEnd, ",")-1)+1
-		PlanterBarRemain := Round((dx2-cx2)/(dx2-x)*100, 2)
-		PlanterBarProgress := (cx2-x)/(dx2-x)
-		return PlanterBarProgress
-	}
-	else
-		return 0
-}
-nm_PlanterTimeUpdate(FieldName, SetStatus := 1)
-{
-	global
-	local i, field, k, v, r:=0, PlanterGrowTime, PlanterBarProgress, CurrentPlanterBarProgress, NewPlanterBarProgress, VerifiedPlanterBarProgress
-
-	Loop 3
-	{
-		i := A_Index
-		if ((((PlanterMode = 2) && HarvestFullGrown) || ((PlanterMode = 1) && (PlanterHarvestFull%i% = "Full"))) && (PlanterField%i% = FieldName))
-		{
-			field := StrReplace(FieldName, " ")
-			for k,v in %field%Planters
-			{
-				if (v[1] = PlanterName%i%)
-				{
-					PlanterGrowTime := v[4]
-					break
-				}
-			}
-
-			sendinput "{" RotUp " 4}"
-			Sleep 200
-
-			; get prior PlanterBarProgress bounds for comparison
-			CurrentPlanterBarProgress := 1 - ((PlanterHarvestTime%i% - nowUnix()) / 3600 / PlanterGrowTime)  ; PlanterBarProgress0
-
-			Loop 20
-			{
-				if (((PlanterBarProgress := nm_PlanterDetection()) > 0) && PlanterBarProgress <= 1)
-				{
-					; if new estimate within +/-10%, update
-					if (Abs(PlanterBarProgress - CurrentPlanterBarProgress) <= 0.10)
-					{
-						PlanterHarvestTime%i% := nowUnix() + Round((1 - PlanterBarProgress) * PlanterGrowTime * 3600)
-						IniWrite PlanterHarvestTime%i%, "settings\nm_config.ini", "Planters", "PlanterHarvestTime" i
-						(SetStatus) && nm_setStatus("Detected", PlanterName%i% "`nField: " FieldName " - Est. Progress: " Round(PlanterBarProgress*100) "%")
-						;NewPlanterBarProgress := PlanterBarProgress  ; variable only needed here for testing status update
-						break
-					}
-					else ; if new estimate not within +/-10%, screenshot again
-					{
-						NewPlanterBarProgress := PlanterBarProgress  ; PlanterBarProgress1
-
-						sleep 2000
-
-						sendinput "{" RotRight " 2}"
-						sleep 100
-						PlanterBarProgress := nm_PlanterDetection()
-						sendinput "{" RotLeft " 2}"
-						sleep 100
-
-						; if second screenshot within +/-10% of first, update
-						if ((PlanterBarProgress > 0) && (PlanterBarProgress <= 1) && (Abs(PlanterBarProgress - NewPlanterBarProgress) <= 0.10))
-						{
-							VerifiedPlanterBarProgress := PlanterBarProgress  ; PlanterBarProgress2, variable only needed for testing status update
-							PlanterBarProgress := (NewPlanterBarProgress + PlanterBarProgress) / 2
-
-							PlanterHarvestTime%i% := nowUnix() + Round((1 - PlanterBarProgress) * PlanterGrowTime * 3600)
-							IniWrite PlanterHarvestTime%i%, "settings\nm_config.ini", "Planters", "PlanterHarvestTime" i
-							(SetStatus) && nm_setStatus("Detected", PlanterName%i% "`nField: " FieldName " - Est. Progress: " Round(PlanterBarProgress*100) "%")
-							break
-						}
-					}
-				}
-
-				Sleep 100
-				sendinput "{" ZoomOut "}"
-				if (A_Index = 10)
-				{
-					sendinput "{" RotLeft " 2}"
-					r := 1
-				}
-			}
-			sendinput "{" RotDown " 4}" ((r = 1) ? "{" RotRight " 2}" : "")
-			Sleep 500
-		}
 	}
 }
 ;syspalk if you're reading this hi
@@ -12062,7 +11915,7 @@ nm_Reset(checkAll := 1, wait := 2000, convert := 1, force := 0)
 		; 		break
 		; }
 		
-		if nm_ConfirmAtHive() && nm_HiveCameraDirection() > 0
+		if nm_ConfirmAtHive() || nm_HiveCameraDirection()
 		{
 			HiveConfirmed := 1
 			break
@@ -12204,15 +12057,28 @@ nm_HealthBar()
 
     return grey > 20
 }
-nm_ConfirmAtHive(){
-	pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-200 "|" windowY+offsetY "|400|125")
-	if ((Gdip_ImageSearch(pBMScreen, bitmaps["makehoney"], , , , , , 2, , 2) = 1) || (Gdip_ImageSearch(pBMScreen, bitmaps["colhey"], , , , , , 2, , 2) = 1)){
+nm_ConfirmAtHive(offsetY := GetYOffset()) {
+	global OCREngine, bitmaps, windowX, windowY, windowWidth
+	static prompt_width := 400, prompt_height := 125, variation := 2
+
+	; double check these coordiantes later ichigo
+	pBMScreen := Gdip_BitmapFromScreen(windowX + (windowWidth-prompt_width)//2 "|" (windowY+offsetY) "|" prompt_width "|" prompt_height)
+
+	if pBMScreen <= 1
+		return false
+	try {
+		for key in ["makehoney", "colhey", "collectpollen"]
+			if Gdip_ImageSearch(pBMScreen, bitmaps[key], , , , , , variation, , 2) = 1
+				return true
+
+		if OCREngine
+			try return !!RegExMatch(OCREngine.ReadFromGpBitmap(pBMScreen).Text, "i)\b(?:make\s+honey|honey\W+collect|collect\s+pollen\s+from\s+flowers?)\b")
+		return false
+	} finally {
 		Gdip_DisposeImage(pBMScreen)
-		return 1
 	}
-	Gdip_DisposeImage(pBMScreen)
-	return 0
 }
+
 nm_DetectSpawn() { ; some of the code was from hive check, repurposing it here since it seems to reliably detect hive slots even when the stuff is really bad
     ActivateRoblox()
     GetRobloxClientPos()
@@ -12285,6 +12151,7 @@ nm_spawnMoveTo(moves) {
 }
 nm_HiveCameraDirection(fromWhirligig := false) {
     global HiveConfirmed, RotRight, ZoomOut
+    HiveConfirmed := 0
 
     ; current direction, expected direction, then 16 rotations
 	; if whirligig, skip straight to thw 16.
@@ -12610,7 +12477,7 @@ nm_findHiveSlot(){
 	MouseMove windowX+350, windowY+offsetY+100
 
 	
-	if nm_ConfirmAtHive()
+	if nm_ConfirmAtHive(offsetY)
 		HiveConfirmed := 1
 	else
 	{
@@ -12620,7 +12487,7 @@ nm_findHiveSlot(){
 		SendInput "{" LeftKey " down}"
 		while (n < f)
 		{
-			if nm_ConfirmAtHive() {
+			if nm_ConfirmAtHive(offsetY) {
 				HiveConfirmed := 1
 				break
 			}
@@ -12639,7 +12506,7 @@ nm_findHiveSlot(){
 				break
 			}
 			Sleep 500
-			if nm_ConfirmAtHive() {
+			if nm_ConfirmAtHive(offsetY) {
 				nm_convert()
 				break
 			}
@@ -12651,7 +12518,6 @@ nm_findHiveSlot(){
 				KeyWait "F14", "T5 L"
 				nm_endWalk()
 			}
-			Gdip_DisposeImage(pBMScreen)
 		}
 	}
 
@@ -17613,7 +17479,6 @@ nm_GoGather(){
 	} else {
 		nm_setStatus("Gathering", fieldOverrideReason . " - " . FieldName "`nLimit " field_limit " - " FieldPattern " - " FieldPatternSize " - " FieldSprinklerLoc " " FieldSprinklerDist)
 	}
-	petal_quest := fieldOverrideReason = "Quest" && nm_QuestPetal()
 	;set sprinkler
 	nm_setSprinkler(FieldName, FieldSprinklerLoc, FieldSprinklerDist)
 	;rotate
@@ -17662,7 +17527,7 @@ nm_GoGather(){
 			MouseMove windowX+350, windowY+GetYOffset()+100
 		if(!DisableToolUse)
 			Click "Down"
-		nm_gather(FieldPattern, A_Index, FieldPatternSize, FieldPatternReps, FacingFieldCorner, petal_quest)
+		nm_gather(FieldPattern, A_Index, FieldPatternSize, FieldPatternReps, FacingFieldCorner)
 
 		while ((GetKeyState("F14") && (A_Index <= 3600)) || (A_Index = 1)) { ; timeout 3m
 			;use glitter
@@ -17843,7 +17708,7 @@ nm_GoGather(){
 		}
 	}
 }
-nm_gather(pattern, index, patternsize:="M", reps:=1, facingcorner:=0, petal_quest:=false){
+nm_gather(pattern, index, patternsize:="M", reps:=1, facingcorner:=0){
 	if !patterns.Has(pattern) {
 		global FieldPattern
 		nm_setStatus("Error", "Pattern '" pattern "' does not exist!`nChanged back to '" (FieldPattern := pattern := StandardFieldDefault[FieldName]["pattern"]) "'")
@@ -17859,16 +17724,10 @@ nm_gather(pattern, index, patternsize:="M", reps:=1, facingcorner:=0, petal_ques
 	DetectHiddenWindows 1
 	if ((index = 1) || !WinExist("ahk_class AutoHotkey ahk_pid " currentWalk.pid))
 	{
-		movement := patterns[pattern]
-		bloom_include := ""
-		if petal_quest {
-			bloom_include := '#Include "BloomVision.ahk"'
-			movement := "BloomBetweenReps(size, reps, facingcorner)`n" movement
-		}
-		nm_createWalk(movement, "pattern",
+		nm_createWalk(patterns[pattern], "pattern",
 			(
 			'
-			' bloom_include '
+			' nm_PathVars(true) '
 			size:=' size '
 			reps:=' reps '
 			facingcorner:=' facingcorner '
@@ -17888,16 +17747,6 @@ nm_gather(pattern, index, patternsize:="M", reps:=1, facingcorner:=0, petal_ques
 			FieldRotateDirection:="' FieldRotateDirection '"
 			FieldRotateTimes:=' FieldRotateTimes '
 			FieldDriftCheck:=' FieldDriftCheck '
-			nm_CameraRotation(Dir, count) {
-				Static LR := 0, UD := 0, init := OnExit((*) => send("{" Rot%(LR > 0 ? "Left" : "Right")% " " Mod(Abs(LR), 8) "}{" Rot%(UD > 0 ? "Up" : "Down")% " " Abs(UD) "}"), -1)
-				send "{" Rot%Dir% " " count "}"
-				Switch Dir,0 {
-					Case "Left": LR -= count
-					Case "Right": LR += count
-					Case "Up": UD -= count
-					Case "Down": UD += count
-				}
-			}
 			'
 			)
 		) ; create / replace cycled walk script for this gather session
@@ -18491,6 +18340,7 @@ nm_fieldDriftCompensation(){
 nm_LocateSprinkler(&x := "", &y := "") {
 	global windowX, windowY, windowWidth, windowHeight
 	static cyan := Buffer(16, 0)
+	x := y := ""
 
 	if !(hwnd := GetRobloxHWND()) || !GetRobloxClientPos(hwnd)
 		return 0
@@ -18499,11 +18349,13 @@ nm_LocateSprinkler(&x := "", &y := "") {
 		loop 4
 			NumPut("UInt", 0xFF12D6F5, cyan, (A_Index-1)*4)
 
-	x := y := 0 ""
-
 	crop_y := GetYOffset(hwnd) + 75
 	width := windowWidth, height := windowHeight - crop_y
+	if width < 4 || height <= 0
+		return 0
 	screen := Gdip_BitmapFromScreen(windowX "|" (windowY+crop_y) "|" width "|" height)
+	if screen <= 1
+		return 0
 
 	locked := false
 	try {
@@ -19936,10 +19788,32 @@ nm_bugDeathCheck(){
 ; PATH FUNCTIONS
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 nm_createPath(path) => nm_createWalk(path, , nm_PathVars())
-nm_PathVars(){
+nm_PathVars(pattern_only := false, validate := false){
+	static camera :=
+	(
+	'
+	nm_CameraRotation(Dir, count) {
+		Static LR := 0, UD := 0, init := OnExit((*) => send("{" Rot%(LR > 0 ? "Left" : "Right")% " " Mod(Abs(LR), 8) "}{" Rot%(UD > 0 ? "Up" : "Down")% " " Abs(UD) "}"), -1)
+		send "{" Rot%Dir% " " count "}"
+		Switch Dir,0 {
+			Case "Left": LR -= count
+			Case "Right": LR += count
+			Case "Up": UD -= count
+			Case "Down": UD += count
+		}
+	}
+	'
+	)
+	static shared := '#Include "%A_ScriptDir%\lib\BloomVision.ahk"' "`n" camera
+	if validate
+		return "BloomVision() => false`n" camera
+	if pattern_only
+		return shared
+
 	return
 	(
 	'
+	' shared '
 	HiveSlot:=' HiveSlot '
 	MoveMethod:="' MoveMethod '"
 	HiveBees:=' HiveBees '
@@ -20113,20 +19987,6 @@ nm_walkFrom(field){
 	KeyWait "F14", "T120 L"
 	nm_endWalk()
 }
-nm_gotoPlanter(location, waitEnd := 1){
-	global HiveConfirmed:=0
-	path := paths["gtp"][StrReplace(location, " ")]
-
-	nm_setShiftLock(0)
-
-	nm_createPath(path)
-	KeyWait "F14", "D T5 L"
-	if WaitEnd
-	{
-		KeyWait "F14", "T120 L"
-		nm_endWalk()
-	}
-}
 nm_gotoCollect(location, waitEnd := 1){
 	global HiveConfirmed:=0
 	path := paths["gtc"][StrReplace(location, " ")]
@@ -20201,538 +20061,6 @@ nm_gotoQuestgiver(giver){
 		global QuestGatherField:="None"
 		if(success)
 			return
-	}
-}
-mp_Planter() { ;//todo: merge these manual planter functions as much as possible with Planters+ functions, lots of code duplication here!
-	Global
-	Local TimeElapsed, GlitterPos, field, i, k, v
-	Global PlanterGlitter1, PlanterGlitter2, PlanterGlitter3, PlanterGlitterC1, PlanterGlitterC2, PlanterGlitterC3, PlanterHarvestFull1, PlanterHarvestFull2, PlanterHarvestFull3, PlanterSS1, PlanterSS2, PlanterSS3
-
-	If (PlanterMode != 1)
-		Return
-	if (nm_NightInterrupt() || nm_MondoInterrupt() || nm_GatherBoostInterrupt())
-		return
-
-	; if enabled, take any/all planter screenshots before further planter actions
-	If (PlanterSS1 || PlanterSS2 || PlanterSS3)
-		nm_planterSS()
-
-	Loop 2 {
-		Loop 3 {
-			If (!MSlot%A_Index%Cycle1Field)
-				Continue
-			; reset Release variable to 0 if planter slot empty
-			If (PlanterField%A_Index% = "None") {
-				PlanterHarvestNow%A_Index% := 0
-				IniWrite PlanterHarvestNow%A_Index%, "settings\nm_config.ini", "Planters", "PlanterHarvestNow" A_Index
-			}
-			; reset Hold and Smoking variables to 0 if planter slot empty, disable auto harvest no longer selected, or user has set to Harvest Now with remote control
-			If ((!MPuffModeA) || (!MPuffMode%A_Index%) || (PlanterField%A_Index% = "None")  || (PlanterHarvestNow%A_Index%)) {
-				MPlanterHold%A_Index% := 0
-				IniWrite MPlanterHold%A_Index%, "settings\nm_config.ini", "Planters", "MPlanterHold" A_Index
-				MPlanterSmoking%A_Index% := 0
-				IniWrite MPlanterSmoking%A_Index%, "settings\nm_config.ini", "Planters", "MPlanterSmoking" A_Index
-			}
-			If (PlanterHarvestTime%A_Index% > 2147483646 ) {
-				mp_PlantPlanter(A_Index)
-			} Else if (!MPlanterHold%A_Index% && (PlanterName%A_Index%!="None") && (PlanterField%A_Index%!="None")) {
-				If (nowUnix() >= PlanterHarvestTime%A_Index%)
-					mp_HarvestPlanter(A_Index)
-				If (PlanterHarvestFull%A_Index% == "Full" && (nowUnix() - LastGlitter >= 900) && PlanterGlitterC%A_Index% && !PlanterGlitter%A_Index%) {
-					i := A_Index, field := StrReplace(PlanterField%A_Index%, " ")
-					for k,v in %field%Planters {
-						if (v[1] = PlanterName%i%) {
-							PlanterGrowTime := v[4]
-							break
-						}
-					}
-					If ((PlanterHarvestTime%A_Index% - nowUnix()) >= Round(3600 * PlanterGrowTime * 0.5)) {
-						mp_UseGlitter(A_Index)
-					}
-				}
-			}
-		}
-	}
-}
-
-nm_planterSS(){
-	Global
-
-	Loop 3 {
-		If (PlanterSS%A_Index%) {
-			nm_setShiftLock(0)
-			nm_Reset(nm_Reset(1, ((PlanterField%A_Index% = "Rose") || (PlanterField%A_Index% = "Pine Tree") || (PlanterField%A_Index% = "Pumpkin") || (PlanterField%A_Index% = "Cactus") || (PlanterField%A_Index% = "Spider")) ? min(20000, (60-HiveBees)*1000) : 0))
-			nm_setStatus("Traveling", PlanterName%A_Index% " (" PlanterField%A_Index% ")")
-			nm_gotoPlanter(PlanterField%A_Index%, 1)
-
-			sendinput "{" ZoomIn " 2}"
-
-			; fields where the view is initially obstructed
-			If ((PlanterField%A_Index% = "Rose") || (PlanterField%A_Index% = "Mountain Top")) {
-				sleep 200
-				sendinput "{" RotRight " 3}"
-			}
-			If ((PlanterField%A_Index% = "Bamboo") || (PlanterField%A_Index% = "Rose") || (PlanterField%A_Index% = "Cactus") || (PlanterField%A_Index% = "Mountain Top")) {
-				loop 3 {
-					sleep 200
-					sendinput "{" ZoomOut " 2}"
-				}
-			}
-
-			Sleep 2000
-			nm_setStatus("Screenshot", (PlanterName%A_Index% . " (" . PlanterField%A_Index% . ")"))
-			Sleep 2000
-
-			PlanterSS%A_Index%:=0
-			IniWrite 0, "settings\nm_config.ini", "Planters", "PlanterSS" A_Index
-		}
-	}
-}
-
-nm_plantPlanter(pos) {
-	GetRobloxClientPos()
-
-	MouseMove(windowX + pos[1], windowY + pos[2])
-	Click()
-	
-	start := A_TickCount
-	while A_TickCount - start < 10000 {
-		pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY "|" windowWidth "|" windowHeight)
-		foundPrompt := nm_textPrompt(pBMScreen, "Yes", &posX, &posY)
-		Gdip_DisposeImage(pBMScreen)
-		if foundPrompt
-			break
-		Sleep(100)
-	}
-	if foundPrompt {
-		MouseMove(windowX + posX, windowY + posY)
-		Click()
-	} else {
-		nm_setStatus("Error", "Timed out waiting for planter Yes prompt")
-	}
-
-	promptX := windowX+windowWidth//2-250
-	promptY := windowY+windowHeight//2-75
-	start := A_TickCount, clearFrames := 0
-
-	while A_TickCount - start < 15000 {
-		pBMScreen := Gdip_BitmapFromScreen(promptX "|" promptY "|500|200")
-		promptClear := (!nm_textPrompt(pBMScreen, "Yes") && !nm_textPrompt(pBMScreen, "No"))
-		Gdip_DisposeImage(pBMScreen)
-
-		clearFrames := promptClear ? clearFrames + 1 : 0
-		if clearFrames = 2
-			break
-		Sleep(100)
-	}
-
-	if (clearFrames < 2 || A_TickCount - start >= 15000) {
-		nm_setStatus("Error", "Planter prompt did not clear after clicking Yes")
-	}
-
-	bmpX := windowX + windowWidth//2, bmpY := windowY + windowHeight//2
-	bmpWidth := windowWidth - windowWidth//2, bmpHeight := windowHeight - windowHeight//2 
-	loop 10 {
-		pBMScreen := Gdip_BitmapFromScreen(bmpX "|" bmpY "|" bmpWidth "|" bmpHeight)
-		try result := OCREngine.ReadFromGpBitmap(pBMScreen)
-		catch {
-			continue
-		} else {
-			if InStr(result.Text, "3 Planters") {
-				nm_setStatus("Error", "3 Planters already placed!")
-				return 3
-			}
-			if InStr(result.Text, "already in")
-				return 2
-			if InStr(result.Text, "already have")
-				return 4
-		} finally {
-			Gdip_DisposeImage(pBMScreen)
-		}
-		Sleep(100)
-	}
-
-	return 1
-}
-
-mp_PlantPlanter(PlanterIndex) {
-	Global
-	Local CycleIndex, MFieldName, MPlanterName, planterPos, pBMScreen, imgPos, field, k, v, hwnd, posX, result
-	Static MHarvestIntervalValue := Map("30 mins", 0.5
-		, "1 hour", 1
-		, "2 hours", 2
-		, "3 hours", 3
-		, "4 hours", 4
-		, "5 hours", 5
-		, "6 hours", 6)
-	, MFieldNectars := Map("Dandelion", "Comforting"
-		, "Bamboo", "Comforting"
-		, "Pine Tree", "Comforting"
-		, "Coconut", "Refreshing"
-		, "Strawberry", "Refreshing"
-		, "Blue Flower", "Refreshing"
-		, "Pineapple", "Satisfying"
-		, "Sunflower", "Satisfying"
-		, "Pumpkin", "Satisfying"
-		, "Stump", "Motivating"
-		, "Spider", "Motivating"
-		, "Mushroom", "Motivating"
-		, "Rose", "Motivating"
-		, "Pepper", "Invigorating"
-		, "Mountain Top", "Invigorating"
-		, "Clover", "Invigorating"
-		, "Cactus", "Invigorating")
-
-	nm_updateAction("Planters")
-
-	Loop MSlot%PlanterIndex%MaxCycle {
-		CycleIndex := PlanterManualCycle%PlanterIndex%
-		MFieldName := MSlot%PlanterIndex%Cycle%CycleIndex%Field
-		MPlanterName := (StrReplace(MSlot%PlanterIndex%Cycle%CycleIndex%Planter, " ") (MSlot%PlanterIndex%Cycle%CycleIndex%Planter = "Planter Of Plenty" ? "" : "Planter"))
-		If (PlanterField1 = MFieldName || PlanterField2 = MFieldName || PlanterField3 = MFieldName || PlanterName1 = MPlanterName || PlanterName2 = MPlanterName || PlanterName3 = MPlanterName) {
-			PlanterManualCycle%PlanterIndex% := Mod(PlanterManualCycle%PlanterIndex%, MSlot%PlanterIndex%MaxCycle) + 1
-			mp_UpdateCycles()
-		} Else
-			Break
-		If (A_Index = MSlot%PlanterIndex%MaxCycle)
-			Return
-	}
-
-	nm_setShiftLock(0)
-
-	nm_Reset()
-	nm_OpenMenu("itemmenu")
-	nm_setStatus("Traveling", MPlanterName " (" MFieldName ")")
-	nm_gotoPlanter(MFieldName, 0)
-
-	ActivateRoblox()
-	GetRobloxClientPos()
-
-	planterPos := nm_InventorySearch(MPlanterName, "up", 4) ;~ new function
-	if planterPos = 0 { ; planter not in inventory
-		nm_setStatus("Missing", MPlanterName)
-		return 0
-	}
-
-	KeyWait "F14", "T120 L" ; wait for gotoPlanter finish
-	nm_endWalk()
-
-	nm_setStatus("Placing", MPlanterName)
-	if result := nm_plantPlanter(planterPos) != 1 {
-		(result = 0 && nm_setStatus("Missing", MPlanterName))
-		return result
-	}
-
-	PlanterName%PlanterIndex% := MPlanterName
-	PlanterField%PlanterIndex% := MFieldName
-	PlanterNectar%PlanterIndex% := MFieldNectars[StrTitle(MFieldName)]
-	PlanterGlitterC%PlanterIndex% := MSlot%PlanterIndex%Cycle%CycleIndex%Glitter
-	PlanterGlitter%PlanterIndex% := 0
-	if ((PlanterHarvestFull%PlanterIndex% := MSlot%PlanterIndex%Cycle%CycleIndex%AutoFull) = "Full") {
-		field := StrReplace(PlanterField%PlanterIndex%, " ")
-		for k,v in %field%Planters {
-			if (v[1] = PlanterName%PlanterIndex%) {
-				PlanterHarvestTime%PlanterIndex% := nowUnix() + Round(v[4] * 3600)
-				break
-			}
-		}
-	} else {
-		PlanterHarvestTime%PlanterIndex% := nowUnix() + Integer(3600 * MHarvestIntervalValue[MHarvestInterval])
-		Loop 3
-			If (PlanterHarvestTime%A_Index% < PlanterHarvestTime%PlanterIndex% && PlanterHarvestTime%A_Index% > PlanterHarvestTime%PlanterIndex% - 300)
-				PlanterHarvestTime%PlanterIndex% := PlanterHarvestTime%A_Index%
-	}
-
-	IniWrite PlanterName%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterName" PlanterIndex
-	IniWrite PlanterField%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterField" PlanterIndex
-	IniWrite PlanterNectar%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterNectar" PlanterIndex
-	IniWrite PlanterGlitter%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterGlitter" PlanterIndex
-	IniWrite PlanterGlitterC%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterGlitterC" PlanterIndex
-	IniWrite PlanterHarvestFull%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterHarvestFull" PlanterIndex
-	IniWrite PlanterHarvestTime%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterHarvestTime" PlanterIndex
-
-	If (nowUnix() - LastGlitter >= 900 && PlanterGlitterC%PlanterIndex% && !PlanterGlitter%PlanterIndex%)
-		mp_UseGlitter(PlanterIndex, 1)
-
-	return 1
-}
-
-mp_UseGlitter(PlanterIndex, atField:=0) {
-	Global
-	Local pBMScreen, glitterPos
-
-	nm_setShiftLock(0)
-
-	if (atField = 0) {
-		nm_Reset()
-		nm_OpenMenu("itemmenu")
-		nm_setStatus("Traveling", "Glitter: " PlanterName%PlanterIndex% " (" PlanterField%PlanterIndex% ")")
-		nm_gotoPlanter(PlanterField%PlanterIndex%, 0)
-	}
-
-	glitterPos := nm_InventorySearch("glitter")
-
-	if (glitterPos = 0) ; glitter not in inventory
-	{
-		nm_setStatus("Missing", "Glitter")
-		return 0
-	}
-	else
-	{
-		GetRobloxClientPos()
-		MouseMove windowX+glitterPos[1], windowY+glitterPos[2]
-	}
-
-	KeyWait "F14", "T120 L" ; wait for gotoPlanter finish
-	nm_endWalk()
-
-	hwnd := GetRobloxHWND()
-	offsetY := GetYOffset(hwnd)
-	Loop 10
-	{
-		GetRobloxClientPos(hwnd)
-		pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+150 "|" windowWidth//2 "|" Max(480, windowHeight-offsetY-150))
-
-		if (A_Index = 1)
-		{
-			; wait for red vignette effect to disappear
-			Loop 40
-			{
-				if (Gdip_ImageSearch(pBMScreen, bitmaps["item"], , , , 6, , 2) = 1)
-					break
-				else
-				{
-					if (A_Index = 40)
-					{
-						Gdip_DisposeImage(pBMScreen)
-						nm_setStatus("Missing", "Glitter")
-						return 0
-					}
-					else
-					{
-						Sleep 50
-						Gdip_DisposeImage(pBMScreen)
-						pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+150 "|306|" Max(480, windowHeight-offsetY-150))
-					}
-				}
-			}
-		}
-
-		if ((Gdip_ImageSearch(pBMScreen, bitmaps["glitter"], &glitterPos, , , 306, , 10, , 5) != 1)) {
-			Gdip_DisposeImage(pBMScreen)
-			break
-		}
-		Gdip_DisposeImage(pBMScreen)
-
-		MouseClickDrag "Left", windowX+30, windowY+SubStr(glitterPos, InStr(glitterPos, ",")+1)+190, windowX+windowWidth//2, windowY+windowHeight//2, 5
-		Sleep 200
-	}
-
-	nm_setStatus("Boosted", "Glitter: " PlanterName%PlanterIndex%)
-	LastGlitter:=nowUnix()
-	IniWrite LastGlitter, "settings\nm_config.ini", "Boost", "LastGlitter"
-	PlanterGlitter%PlanterIndex% := LastGlitter
-	PlanterHarvestTime%PlanterIndex% := nowUnix() + Integer((PlanterHarvestTime%PlanterIndex% - nowUnix()) * 0.75)
-	IniWrite PlanterGlitter%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterGlitter" PlanterIndex
-	IniWrite PlanterHarvestTime%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterHarvestTime" PlanterIndex
-}
-
-mp_HarvestPlanter(PlanterIndex) {
-	Global
-	Local CycleIndex, MPlanterName, MFieldName, findPlanter, planterPos, pBMScreen, hwnd
-
-	nm_updateAction("Planters")
-
-	MPlanterName := PlanterName%PlanterIndex%
-	MFieldName := PlanterField%PlanterIndex%
-
-	nm_setShiftLock(0)
-	nm_Reset(nm_Reset(1, ((MFieldName = "Rose") || (MFieldName = "Pine Tree") || (MFieldName = "Pumpkin") || (MFieldName = "Cactus") || (MFieldName = "Spider")) ? min(20000, (60-HiveBees)*1000) : 0))
-
-	nm_setStatus("Traveling", MPlanterName . " (" . MFieldName . ")")
-	nm_gotoPlanter(MFieldName)
-	if ((!MPuffModeA) || (!MPuffMode%PlanterIndex%) || (PlanterHarvestNow%PlanterIndex%))
-		nm_setStatus("Collecting", (MPlanterName . " (" . MFieldName . ")"))
-	else
-		nm_setStatus("Checking", (MPlanterName . " (" . MFieldName . ")"))
-	while ((A_Index <= 5) && !(findPlanter := (nm_imgSearch("e_button.png",10)[1] = 0)))
-		Sleep 200
-	if (findPlanter = 0) {
-		nm_setStatus("Searching", (MPlanterName . " (" . MFieldName . ")"))
-		findPlanter := nm_searchForE()
-	}
-	if (findPlanter = 0) {
-		;check for phantom planter
-		nm_setStatus("Checking", "Phantom Planter: " . MPlanterName)
-
-		planterPos := nm_InventorySearch(MPlanterName, "up", 4) ;~ new function
-
-		if (planterPos != 0) { ; found planter in inventory planter is a phantom
-			nm_setStatus("Found", MPlanterName . ". Clearing Data.")
-
-			;reset disable auto harvest values if phantom planter
-			PlanterHarvestNow%PlanterIndex% := 0
-			IniWrite PlanterHarvestNow%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterHarvestNow" PlanterIndex
-			MPlanterSmoking%PlanterIndex% := 0
-			IniWrite MPlanterSmoking%PlanterIndex%, "settings\nm_config.ini", "Planters", "MPlanterSmoking" PlanterIndex
-
-			;reset values
-			CycleIndex := PlanterManualCycle%PlanterIndex%
-			if ((MPlanterName = (StrReplace(MSlot%PlanterIndex%Cycle%CycleIndex%Planter, " ") (MSlot%PlanterIndex%Cycle%CycleIndex%Planter = "Planter Of Plenty" ? "" : "Planter"))) && (MFieldName = MSlot%PlanterIndex%Cycle%CycleIndex%Field)) {
-				PlanterManualCycle%PlanterIndex% := Mod(PlanterManualCycle%PlanterIndex%, MSlot%PlanterIndex%MaxCycle) + 1
-				mp_UpdateCycles()
-			}
-
-			PlanterName%PlanterIndex% := "None"
-			PlanterField%PlanterIndex% := "None"
-			PlanterNectar%PlanterIndex% := "None"
-			PlanterGlitterC%PlanterIndex% := 0
-			PlanterGlitter%PlanterIndex% := 0
-			PlanterHarvestFull%PlanterIndex% := ""
-			PlanterHarvestTime%PlanterIndex% := 2147483647
-
-			IniWrite PlanterName%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterName" PlanterIndex
-			IniWrite PlanterField%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterField" PlanterIndex
-			IniWrite PlanterNectar%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterNectar" PlanterIndex
-			IniWrite PlanterGlitter%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterGlitter" PlanterIndex
-			IniWrite PlanterGlitterC%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterGlitterC" PlanterIndex
-			IniWrite PlanterHarvestFull%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterHarvestFull" PlanterIndex
-			IniWrite PlanterHarvestTime%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterHarvestTime" PlanterIndex
-		}
-
-		return 1
-	}
-	else if ((MPuffModeA = 1) && (MPuffMode%PlanterIndex% = 1) && (PlanterHarvestNow%PlanterIndex% != 1)) {
-		; screenshot and set to hold instead of harvest, if auto harvest is disabled for the slot, and the user hasn't selected to release it by remote control
-		Sleep 200 ; wait for game to update frame
-		nm_PlanterTimeUpdate(MFieldName)
-		sleep 1000
-		If (nowUnix() >= PlanterHarvestTime%PlanterIndex%) {
-			nm_setStatus("Holding", (MPlanterName . " (" . MFieldName . ")"))
-			Sleep 2000
-			MPlanterHold%PlanterIndex% := 1
-			IniWrite MPlanterHold%PlanterIndex%, "settings\nm_config.ini", "Planters", "MPlanterHold" PlanterIndex
-		}
-		return 1
-	}
-	else {
-		sendinput "{" SC_E " down}"
-		Sleep 100
-		sendinput "{" SC_E " up}"
-
-		hwnd := GetRobloxHWND()
-		offsetY := GetYOffset(hwnd)
-		Loop 50
-		{
-			GetRobloxClientPos(hwnd)
-			pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-200 "|" windowY+offsetY+36 "|200|120")
-			if (Gdip_ImageSearch(pBMScreen, bitmaps["e_button"], , , , , , 2, , 6) = 0) {
-				Gdip_DisposeImage(pBMScreen)
-				break
-			}
-			Gdip_DisposeImage(pBMScreen)
-
-			Sleep 100
-
-			if (A_Index = 50)
-				return 0
-		}
-
-		Sleep 50 ; wait for game to update frame
-		GetRobloxClientPos(hwnd)
-		if ((PlanterHarvestFull%PlanterIndex% == "Full") && !PlanterHarvestNow%PlanterIndex%) {
-			loop 3 {
-				pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-250 "|" windowY+windowHeight//2-52 "|500|150")
-				if nm_textPrompt(pBMScreen, "No", &outX, &outY) {
-					MouseMove windowX+windowWidth//2-250+outX, windowY+windowHeight//2-52+outY
-					Sleep 150
-					Click
-					sleep 100
-					MouseMove windowX+350, windowY+offsetY+100
-					If PlanterHarvestNow%PlanterIndex%
-						IniWrite 0, "settings\nm_config.ini", "Planters", "PlanterHarvestNow" PlanterIndex
-					Gdip_DisposeImage(pBMScreen)
-					nm_PlanterTimeUpdate(MFieldName)
-					return 2
-				}
-				Gdip_DisposeImage(pBMScreen)
-				Sleep 50 ; delay in case of lag
-			}
-		}
-		else {
-			loop 3 {
-				pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-250 "|" windowY+windowHeight//2-52 "|500|150")
-				if nm_textPrompt(pBMScreen, "Yes", &outX, &outY) {
-					MouseMove windowX+windowWidth//2-250+outX, windowY+windowHeight//2-52+outY
-					Sleep 150
-					Click
-					sleep 100
-					Gdip_DisposeImage(pBMScreen)
-					MouseMove windowX+350, windowY+offsetY+100
-					break
-				}
-				Gdip_DisposeImage(pBMScreen)
-				Sleep 50 ; delay in case of lag
-			}
-		}
-
-		PlanterHarvestNow%PlanterIndex% := 0
-		IniWrite PlanterHarvestNow%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterHarvestNow" PlanterIndex
-		MPlanterSmoking%PlanterIndex% := 0
-		IniWrite MPlanterSmoking%PlanterIndex%, "settings\nm_config.ini", "Planters", "MPlanterSmoking" PlanterIndex
-
-		;reset values
-		CycleIndex := PlanterManualCycle%PlanterIndex%
-		if ((MPlanterName = (StrReplace(MSlot%PlanterIndex%Cycle%CycleIndex%Planter, " ") (MSlot%PlanterIndex%Cycle%CycleIndex%Planter = "Planter Of Plenty" ? "" : "Planter"))) && (MFieldName = MSlot%PlanterIndex%Cycle%CycleIndex%Field)) {
-			PlanterManualCycle%PlanterIndex% := Mod(PlanterManualCycle%PlanterIndex%, MSlot%PlanterIndex%MaxCycle) + 1
-			mp_UpdateCycles()
-		}
-
-		PlanterName%PlanterIndex% := "None"
-		PlanterField%PlanterIndex% := "None"
-		PlanterNectar%PlanterIndex% := "None"
-		PlanterGlitterC%PlanterIndex% := 0
-		PlanterGlitter%PlanterIndex% := 0
-		PlanterHarvestFull%PlanterIndex% := ""
-		PlanterHarvestTime%PlanterIndex% := 2147483647
-
-		IniWrite PlanterName%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterName" PlanterIndex
-		IniWrite PlanterField%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterField" PlanterIndex
-		IniWrite PlanterNectar%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterNectar" PlanterIndex
-		IniWrite PlanterGlitter%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterGlitter" PlanterIndex
-		IniWrite PlanterGlitterC%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterGlitterC" PlanterIndex
-		IniWrite PlanterHarvestFull%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterHarvestFull" PlanterIndex
-		IniWrite PlanterHarvestTime%PlanterIndex%, "settings\nm_config.ini", "Planters", "PlanterHarvestTime" PlanterIndex
-
-		TotalPlantersCollected:=TotalPlantersCollected+1
-		SessionPlantersCollected:=SessionPlantersCollected+1
-		PostSubmacroMessage("StatMonitor", 0x5555, 4, 1)
-		IniWrite TotalPlantersCollected, "settings\nm_config.ini", "Status", "TotalPlantersCollected"
-		IniWrite SessionPlantersCollected, "settings\nm_config.ini", "Status", "SessionPlantersCollected"
-		;gather loot
-		if (MGatherPlanterLoot = 1)
-			{
-				nm_setStatus("Looting", MPlanterName . " Loot")
-				Sleep 1000
-				nm_Move(1500*round(18/MoveSpeedNum, 2), BackKey, RightKey)
-				nm_loot(9, 5, "left")
-			}
-		if ((MConvertFullBagHarvest = 1) && (BackpackPercent >= 95))
-		{
-			; loot path end location for some fields prevents successful return to hive
-			If (MGatherPlanterLoot = 1) {
-				If (MFieldName = "Cactus") || (MFieldName = "Sunflower") {
-					sleep 200
-					nm_Move(1500*round(18/MoveSpeedNum, 6), RightKey)
-					sleep 200
-				}
-			}
-			;nm_setStatus("Holding", "Inside if MConvertFullBagHarvest=1 && BackpackPercent>=95 " (MPlanterName . " (" . MFieldName . ")")) ; //testing
-			nm_walkFrom(MFieldName)
-			DisconnectCheck()
-			nm_findHiveSlot()
-		}
-		return 1
 	}
 }
 
