@@ -17293,6 +17293,7 @@ nm_Bugrun(){
 					LastCocoCrab:=nowUnix()-floor(129600*(1-(MonsterRespawnTime?MonsterRespawnTime:0)*0.01))+7200
 					IniWrite LastCocoCrab, "settings\nm_config.ini", "Collect", "LastCocoCrab"
 					nm_setStatus("Missing", "Coco Crab")
+					break
 				}
 
 				;loot
