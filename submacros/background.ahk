@@ -182,29 +182,27 @@ nm_popStarCheck(){
 
 nm_StickbugCheck() {
 	global windowX, windowY, windowWidth, windowHeight, offsetY, state, OCREngine
-	static lastStickDetected := 0, amuletShown := 0
-
-	if ((nowUnix() - lastStickDetected) < 5)
+	static lastStickDetected := false, amuletShown := false
+	if ((nowUnix() - lastStickDetected) < 5) {
 		return
-
+	}
+	; window for detecting the tier + amulet text
 	x := windowX + (4 * windowWidth) // 10
 	y := windowY + offsetY + (3 * windowHeight) // 10
 	w := (2 * windowWidth) // 10
 	h := (15 * windowHeight) // 100
-
 	pBMScreen := Gdip_BitmapFromScreen(x "|" y "|" w "|" h)
-	if !pBMScreen
+	if !pBMScreen {
 		return
-
+	}
 	text := ""
 	try {
 		text := OCREngine.ReadFromGpBitmap(pBMScreen, 10, true)
 	} catch {
-		Gdip_DisposeImage(pBMScreen)
 		return
+	} finally {
+		Gdip_DisposeImage(pBMScreen)
 	}
-	Gdip_DisposeImage(pBMScreen)
-
 	if InStr(text, "stick bug amulet") {
 		if (!amuletShown) {
 			amuletShown := 1

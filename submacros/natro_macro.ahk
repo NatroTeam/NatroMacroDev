@@ -24073,7 +24073,7 @@ timers(*) => ba_showPlanterTimers()
 
 nm_WM_COPYDATA(wParam, lParam, *){
 	Critical
-	global LastGuid, PMondoGuid, MondoAction, MondoBuffCheck, currentWalk, FwdKey, BackKey, LeftKey, RightKey, SC_Space
+	global LastGuid, PMondoGuid, MondoAction, MondoBuffCheck, currentWalk, FwdKey, BackKey, LeftKey, RightKey, SC_Space, bitmaps, windowX, windowY, windowWidth, windowHeight, offsetY, offsetfail
 	StringAddress := NumGet(lParam + 2*A_PtrSize, "Ptr")  ; Retrieves the CopyDataStruct's lpData member.
 	StringText := StrGet(StringAddress)  ; Copy the string out of the structure.
 	if(wParam=1){ ;guiding star detected
@@ -24127,46 +24127,30 @@ nm_WM_COPYDATA(wParam, lParam, *){
 		DetectHiddenWindows 0
 	} else if(wParam = 2){ ;stick Bug Amulet detected
 		nm_setStatus("Detected", "Stick Bug Amulet")
+		hwnd := GetRobloxHWND()
+		if (!hwnd) {
+			nm_setStatus("Error", "Roblox Not Found")
+			return
+		}
+		GetRobloxClientPos(hwnd)
+		offsetY := GetYOffset(hwnd, &offsetfail)
 		DetectHiddenWindows 1
 		if WinExist("ahk_class AutoHotkey ahk_pid " currentWalk.pid)
-			Send "{F16}"
-		else {
-			FwdKeyState := GetKeyState(FwdKey)
-			BackKeyState := GetKeyState(BackKey)
-			LeftKeyState := GetKeyState(LeftKey)
-			RightKeyState := GetKeyState(RightKey)
-			SpaceKeyState := GetKeyState(SC_Space)
-			sendinput "{" FwdKey " up}{" BackKey " up}{" LeftKey " up}{" RightKey " up}{" SC_Space " up}"
-			click "up"
-		}
-
-		hwnd := GetRobloxHWND()
-		if hwnd {
-			GetRobloxClientPos(hwnd)
-			offsetY := GetYOffset(hwnd)
-			CoordMode "Mouse", "Screen"
-			btnX := windowX + Round(windowWidth * 0.475)
-			btnY := windowY + offsetY + Round(windowHeight * 0.575)
-			MouseMove(btnX, btnY, 10)
-			Sleep 50
+				Send "{F16}"
+			else
+				click "up"
+		pBM := Gdip_BitmapFromScreen(windowX "|" windowY + offsetY "|" windowWidth "|" windowHeight)
+		if (Gdip_ImageSearch(pBM, bitmaps["keepbottom"], &posString,,,,,15) > 0) {
+			keepPos := StrSplit(posString,",")
+			MsgBox("Keep old at X: " keepPos[1] ", Y: " keepPos[2])
+			MouseMove(keepPos[1] + 85, keepPos[2] + 20, 10)
 			Click()
+		} else {
+			msgbox "no keep"
 		}
-
-		Sleep 100
+		Gdip_DisposeImage(pBM)
 		if WinExist("ahk_class AutoHotkey ahk_pid " currentWalk.pid)
-			Send "{F16}"
-		else {
-			if (FwdKeyState)
-				sendinput "{" FwdKey " down}"
-			if (BackKeyState)
-				sendinput "{" BackKey " down}"
-			if (LeftKeyState)
-				sendinput "{" LeftKey " down}"
-			if (RightKeyState)
-				sendinput "{" RightKey " down}"
-			if (SpaceKeyState)
-				sendinput "{" SC_Space " down}"
-		}
+				Send "{F16}"
 		DetectHiddenWindows 0
 	}
 	else {
