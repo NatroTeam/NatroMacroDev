@@ -7723,8 +7723,16 @@ nm_ResetConfig(*){
 	If you want to proceed, click 'Yes'. Backup your 'settings' folder if you're unsure.
 	)", "Reset Settings", 0x40034 " Owner" MainGui.Hwnd) = "Yes")
 	{
-		DirDelete A_WorkingDir "\settings"
-		return stop()
+		try
+			DirDelete A_WorkingDir "\settings", 1
+		catch {
+			MsgBox "Could not delete the whole settings folder!`n"
+				. "Close any program that is using a file in it, then try again."
+				, "Reset Settings", 0x40010 " Owner" MainGui.Hwnd
+			return
+		}
+		Reload
+		Sleep 10000
 	}
 }
 nm_ResetFieldDefaultGUI(*){
