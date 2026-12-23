@@ -17994,11 +17994,6 @@ nm_GoGather(){
 					continue
 				;Manual planter gather interrupt
 				if ((fieldOverrideReason="Manual Planter") && (PlanterMode = 1) && (MPlanterGatherA)) {
-					;update current field planter progress every 2 minutes during planter gather
-					If ((nowUnix()-MPlanterGatherDetectionTime)>120) {
-						nm_PlanterTimeUpdate(FieldName, 0)
-						MPlanterGatherDetectionTime := nowUnix()
-					}
 					;interrupt if
 					if (((nowUnix() >= PlanterHarvestTime1) && (eligible.Has(1))) || ((nowUnix() >= PlanterHarvestTime2) && (eligible.Has(2))) || ((nowUnix() >= PlanterHarvestTime3) && (eligible.Has(3)))) {
 						interruptReason := "Planter Harvest"
@@ -18029,6 +18024,12 @@ nm_GoGather(){
 			break
 		}
 		(FDCEnabled) && nm_fieldDriftCompensation()
+		;update current field planter progress every 2 minutes during planter gather
+		;done between pattern cycles: the check turns and zooms the camera, which pushes a running pattern off course
+		if ((fieldOverrideReason="Manual Planter") && (PlanterMode = 1) && (MPlanterGatherA) && ((nowUnix()-MPlanterGatherDetectionTime)>120) && !nm_GatherBoostInterrupt()) {
+			nm_PlanterTimeUpdate(FieldName, 0)
+			MPlanterGatherDetectionTime := nowUnix()
+		}
 	}
 	nm_endWalk()
 
