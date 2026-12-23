@@ -485,12 +485,12 @@ ba_GetNectarPercent(nectar := "")
         }
     }
 
-    Gdip_UnlockBits(screen, &data)
-    Gdip_DisposeImage(screen)
+    Gdip_UnlockBits(pBMHaystack, &data)
+    Gdip_DisposeImage(pBMHaystack)
 
     for name, pixels in levels
         levels[name] := pixels * PlanterRules.Cap / bar_height
-        
+
     return nectar = "" ? levels : levels.Get(nectar, 0)
 }
 
@@ -516,6 +516,7 @@ ba_harvestPlanter(slot)
         ba_clearPlanterSlot(slot.Index)
         return true
     }
+    
     if ba_interrupted()
         return false
 
