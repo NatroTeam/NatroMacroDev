@@ -12269,9 +12269,9 @@ nm_Reset(checkAll := 1, wait := 2000, convert := 1, force := 0)
 	offsetY := GetYOffset()
 
 	; High prio interrupts + Field boost + Did i get killed by mondo or crab
-	if youDied && currentField = "coconut" || currentField = "mountain top"
+	if youDied && (currentField = "Coconut" || currentField = "Mountain Top")
 		nm_currentFieldDown(currentField)
-
+		
 	youDied := 0
 	nm_AutoFieldBoost(currentField)
 
