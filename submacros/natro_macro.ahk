@@ -24142,11 +24142,8 @@ nm_WM_COPYDATA(wParam, lParam, *){
 		pBM := Gdip_BitmapFromScreen(windowX "|" windowY + offsetY "|" windowWidth "|" windowHeight)
 		if (Gdip_ImageSearch(pBM, bitmaps["keepbottom"], &posString,,,,,15) > 0) {
 			keepPos := StrSplit(posString,",")
-			MsgBox("Keep old at X: " keepPos[1] ", Y: " keepPos[2])
 			MouseMove(keepPos[1] + 85, keepPos[2] + 20, 10)
 			Click()
-		} else {
-			msgbox "no keep"
 		}
 		Gdip_DisposeImage(pBM)
 		if WinExist("ahk_class AutoHotkey ahk_pid " currentWalk.pid)
