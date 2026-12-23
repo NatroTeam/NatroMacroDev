@@ -12271,7 +12271,7 @@ nm_Reset(checkAll := 1, wait := 2000, convert := 1, force := 0)
 	; High prio interrupts + Field boost + Did i get killed by mondo or crab
 	if youDied && currentField = "coconut" || currentField = "mountain top"
 		nm_currentFieldDown(currentField)
-
+		
 	youDied := 0
 	nm_AutoFieldBoost(currentField)
 
@@ -17762,7 +17762,7 @@ nm_GoGather(){
 	nm_OpenMenu()
 	;reset
 	if(fieldOverrideReason="None" || fieldOverrideReason="Boost") {
-		nm_Reset(2)
+		nm_Reset(1)
 		;check if gathering field is boosted
 		blueBoosterFields:=["Pine Tree", "Bamboo", "Blue Flower", "Stump"]
 		redBoosterFields:=["Rose", "Strawberry", "Mushroom", "Pepper"]
