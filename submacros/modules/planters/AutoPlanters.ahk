@@ -240,12 +240,14 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?)
                 horizon := Min(horizon, slot.Due-now)
     }
 
-    ; Stage 2 - Give each available planter type one bit so overlapping choices are easy to reject.
+    ; Stage 2 
+    ; Give each available planter type one bit so overlapping choices are easy to reject.
     for index, name in planternames
         if %name%Check && !blocked.Has(name)
             types[name] := 1 << (index-1)
 
-    ; Stage 3 - Work through nectar priorities, accounting for pending harvests before estimating new yields.
+    ; Stage 3 
+    ; Work through nectar priorities, accounting for pending harvests before estimating new yields.
     loop nectarnames.Length {
         rank := A_Index
         name := n%rank%priority
@@ -289,8 +291,9 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?)
             }
         }
 
-        ; Stage 4 - Count missed placements while this nectar is available and has no pending harvest.
-        ; Waiting earns a tie-break after one round per rank, even when the minimum is already met.
+        ; Stage 4
+        ; Count missed placements while this nectar is available and has no pending harvest
+        ; Waiting earns a tie break after one round per, even when the minimum is already met
         if !need.Choices.Length || need.Events.Length {
             if skipped.Has(name)
                 skipped.Delete(name)
@@ -309,8 +312,9 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?)
     boundary := {Seconds: horizon, Estimate: 0}
     states := Map(0, {Tasks: [], Credit: 0, Reserve: 0, Repeats: 0})
     for rank, need in needs {
-        ; Stage 5 - Build combinations for this nectar. Only extend groups made before the current
-        ; field was added, so two planters can never share a field.
+        ; Stage 5
+        ; Build combinations for this nectar. Only extend groups made before the current
+        ; field was added because two planters cant share a field.
         groups := [{Tasks: [], Mask: 0, Repeats: 0}]
         previous := ""
         for task in need.Choices {
@@ -331,8 +335,9 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?)
             }
         }
 
-        ; Stage 6 - Replay harvests in time order, applying decay between them and capping each yield.
-        ; Keep the best field choices for each set of planter types.
+        ; Stage 6 
+        ; Replay harvests in time order, applying decay between them and capping each yield.
+        ; Keep the best field sets for each set of planters.
         options := Map()
         for group in groups {
             events := need.Events.Clone()
@@ -360,9 +365,10 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?)
             }
 
             group.Deficit := Max(0, need.Minimum-level)
-            ; Normalize downtime to seconds per day. The ending deficit only breaks ties.
+            ; Normalize downtime to seconds per day. The ending deficit is tiebreaker.
             if cycle
                 group.Deficit += Round(missed/horizon*PlanterRules.DaySeconds)*(cap+1)
+
             ; Squaring the gap to the cap penalizes large shortfalls more heavily.
             group.Reserve := (cap-level)**2
             best := options.Get(group.Mask, false)
@@ -372,8 +378,10 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?)
                 options[group.Mask] := group
         }
 
-        ; Stage 7 - Combine compatible choices across nectars. Keep only plans with the smallest
-        ; deficit at this priority so lower priorities cannot undo it.
+        ; Stage 7
+        ; Combine compatible choices across nectars, keeping only
+        ; plans with the smallest deficit at this priority to prevent lower
+        ; prios from overriding it.
         best_deficit := cycle ? (PlanterRules.DaySeconds+1)*(cap+1) : cap
         next_states := Map()
         for used, state in states {
@@ -391,7 +399,7 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?)
                 }
 
                 key := used | mask
-                ; Count the wait once per nectar, regardless of how many slots it gets.
+                ; count wait for each nectar
                 credit := state.Credit + (mask ? need.Credit : 0)
                 reserve := state.Reserve+option.Reserve
                 repeats := state.Repeats+option.Repeats
@@ -426,7 +434,8 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?)
         best_loss.Push(loss*)
     }
 
-    ; Stage 8 - All surviving plans tie on every minimum. Prefer filled slots, then overdue
+    ; Stage 8 
+    ; All surviving plans tie on every minimum. Prefer filled slots, then overdue
     ; nectars, smaller gaps to the cap and finally fewer repeated fields.
     best := false
     for mask, state in states {
@@ -441,6 +450,7 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?)
             (state.Reserve < best.Reserve || (state.Reserve = best.Reserve && state.Repeats < best.Repeats)))
             best := state
     }
+    
     return best.Tasks
 }
 

@@ -244,6 +244,7 @@ nm_gotoPlanter(location, waitEnd := 1){
 
     arrived := KeyWait("F14", PlanterRules.WalkTimeout)
     nm_endWalk()
+    
     return started && arrived
 }
 
