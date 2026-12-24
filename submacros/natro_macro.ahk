@@ -13543,6 +13543,7 @@ nm_GlueDis(){
 
 			;locate gumdrops
 			if ((gumdropPos := nm_InventorySearch("gumdrops")) = 0) { ;~ new function
+				nm_endWalk()
 				nm_OpenMenu()
 				continue
 			}
