@@ -15233,6 +15233,7 @@ nm_Bugrun(){
 						}
 						if(youDied)
 							break
+						Sleep 1000
 					}
 					sendinput "{" RotDown " 4}" ((r = 1) ? "{" RotRight " 2}" : "")
 					Sleep 500
@@ -15354,6 +15355,7 @@ nm_Bugrun(){
 							}
 							if(youDied)
 								break
+							Sleep 1000
 						}
 						sendinput "{" RotDown " 4}" ((r = 1) ? "{" RotRight " 2}" : "")
 						Sleep 500
@@ -15464,6 +15466,7 @@ nm_Bugrun(){
 						}
 						if(youDied)
 							break
+						Sleep 1000
 					}
 					sendinput "{" RotDown " 4}" ((r = 1) ? "{" RotRight " 2}" : "")
 					Sleep 500
@@ -15561,6 +15564,7 @@ nm_Bugrun(){
 						}
 						if(youDied)
 							break
+						Sleep 1000
 					}
 					SendInput "{" RotDown " 4}"
 					click "up"
@@ -15683,6 +15687,7 @@ nm_Bugrun(){
 						}
 						if(youDied)
 							break
+						Sleep 1000
 					}
 					sendinput "{" RotDown " 4}" ((r = 1) ? "{" RotRight " 2}" : "")
 					Sleep 500
@@ -15775,6 +15780,7 @@ nm_Bugrun(){
 							}
 							if(youDied)
 								break
+							Sleep 1000
 						}
 						sendinput "{" RotDown " 4}" ((r = 1) ? "{" RotRight " 2}" : "")
 						Sleep 500
@@ -15927,7 +15933,7 @@ nm_Bugrun(){
 						}
 						if(youDied)
 							break
-						Sleep 250
+						Sleep 1000
 					}
 					sendinput "{" RotDown " 4}" ((r = 1) ? "{" RotRight " 2}" : "")
 					Sleep 500
@@ -16188,6 +16194,7 @@ nm_Bugrun(){
 							}
 							if(youDied)
 								break
+							Sleep 1000
 						}
 						sendinput "{" RotDown " 4}" ((r = 1) ? "{" RotRight " 2}" : "")
 						Sleep 500
