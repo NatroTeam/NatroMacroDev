@@ -16844,7 +16844,9 @@ nm_Bugrun(){
 						{
 							nm_setStatus("Time Limit", "Stump Snail")
 							LastStumpSnail:=nowUnix()-floor(345600*(1-(MonsterRespawnTime?MonsterRespawnTime:0)*0.01))+1800
-							break
+							IniWrite LastStumpSnail, "settings\nm_config.ini", "Collect", "LastStumpSnail"
+							nm_endWalk()
+							break 2
 						}
 						if (LastUpdate > 60000)
 						{
@@ -16861,6 +16863,7 @@ nm_Bugrun(){
 					LastStumpSnail:=nowUnix()-floor(345600*(1-(MonsterRespawnTime?MonsterRespawnTime:0)*0.01))+7200
 					IniWrite LastStumpSnail, "settings\nm_config.ini", "Collect", "LastStumpSnail"
 					nm_setStatus("Missing", "Stump Snail")
+					break
 				}
 
 				;loot
@@ -17108,7 +17111,8 @@ nm_Bugrun(){
 						{
 							nm_setStatus("Time Limit", "Commando Chick")
 							LastCommando:=nowUnix()-floor(1800*(1-(MonsterRespawnTime?MonsterRespawnTime:0)*0.01))+1800
-							Break
+							IniWrite LastCommando, "settings\nm_config.ini", "Collect", "LastCommando"
+							break 2
 						}
 						if (LastUpdate > 60000)
 						{
@@ -17147,6 +17151,7 @@ nm_Bugrun(){
 					LastCommando:=nowUnix()
 					IniWrite LastCommando, "settings\nm_config.ini", "Collect", "LastCommando"
 					nm_setStatus("Missing", "Commando Chick")
+					break
 				}
 
 				;loot
