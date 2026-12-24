@@ -2478,7 +2478,8 @@ nm_command(command)
 					params[A_Index] := StrLower(params[A_Index])
 
 				if params.Has(3) {
-					PresetPath := A_WorkingDir "\settings\presets\" (InStr(params[3], ".nm") ? params[3] : params[3] ".nm")
+					PresetName := Trim(SubStr(command.content, InStr(command.content, params[2]) + StrLen(params[2])))
+					PresetPath := A_WorkingDir "\settings\presets\" (InStr(PresetName, ".nm") ? PresetName : PresetName ".nm")
 					
 					if !FileExist(PresetPath) {
 						discord.SendEmbed("Preset does not exist! To see your presets, use ?preset list.", 16711731)
@@ -2489,12 +2490,14 @@ nm_command(command)
 
 				switch params[2] {
 					case "help":
-						postdata := '{"embeds":[{"title":"Preset Commands","color":"48128","fields":[{"name":"' commandPrefix 'preset delete [name]","value":"Deletes a preset (without extension)","inline":false},{"name":"' commandPrefix 'preset export [name]","value":"Sends the preset as an attachment (without extension)","inline":false},{"name":"' commandPrefix 'preset create [name]","value":"Creates a preset from current macro settings (without extension)","inline":false},{"name":"' commandPrefix 'preset list","value":"Returns a list of existing presets.","inline":false}],"footer":{"text":"A preset is a file which contains all of the macros settings."}}],"allowed_mentions":{"parse":[]},"message_reference":{"message_id":"' id '","fail_if_not_exists":false}}'
+						postdata := '{"embeds":[{"title":"Preset Commands","color":"48128","fields":[{"name":"' commandPrefix 'preset delete [name]","value":"Deletes a preset (without extension)","inline":false},{"name":"' commandPrefix 'preset export [name]","value":"Sends the preset as an attachment (without extension)","inline":false},{"name":"' commandPrefix 'preset load [name]","value":"Loads a preset and restarts the macro window (without extension)","inline":false},{"name":"' commandPrefix 'preset list","value":"Returns a list of existing presets.","inline":false}],"footer":{"text":"A preset is a file which contains all of the macros settings."}}],"allowed_mentions":{"parse":[]},"message_reference":{"message_id":"' id '","fail_if_not_exists":false}}'
 						discord.SendMessageAPI(postdata, "application/json")
 					
 					case "delete":
-						if !params.Has(3)
+						if !params.Has(3) {
+							command_buffer.RemoveAt(1)
 							return discord.SendEmbed("Please specify a preset!", 16711731)
+						}
 						try FileDelete(PresetPath)
 						catch
 							discord.SendEmbed("An error occured. Preset may not exist or the macro might not have the privelleges to delete this file.", 16711731)
@@ -2502,8 +2505,10 @@ nm_command(command)
 							discord.SendEmbed("Preset deleted!", 48128)
 					
 					case "export":
-						if !params.Has(3)
+						if !params.Has(3) {
+							command_buffer.RemoveAt(1)
 							return discord.SendEmbed("Please specify a preset!", 16711731)
+						}
 						discord.SendFile(PresetPath, ID)
 					
 					case "load":
@@ -2516,7 +2521,7 @@ nm_command(command)
 						PresetPos := 0
 						
 						loop files A_WorkingDir "\settings\presets\*.nm", 'F' {
-							if (A_LoopFileName = InStr(params[3], ".nm") ? params[3] : params[3] ".nm") {
+							if A_LoopFilePath = PresetPath {
 								PresetPos := A_Index
 								break
 							}
@@ -2525,17 +2530,20 @@ nm_command(command)
 						DetectHiddenWindows 1
 
 						if PresetPos {
-							try SendMessage(0x5561, PresetPos, , , "natro_macro ahk_class AutoHotkey")
+							try result := SendMessage(0x5561, PresetPos, , , "natro_macro ahk_class AutoHotkey")
 							catch {
 								discord.SendEmbed("Error! SendMessage timeout.", 16711731)
 								command_buffer.RemoveAt(1)
 								return
 							}
-							discord.SendEmbed("Preset loaded!", 48128)
+							if result
+								discord.SendEmbed("Preset loaded! Restarting the macro window...", 48128)
+							else
+								discord.SendEmbed("Preset could not be loaded! Is the macro stopped?", 16711731)
 						} else
 							discord.SendEmbed("i coouildnt find it", 16711731)
-	
-						command_buffer.RemoveAt(1)
+
+						DetectHiddenWindows 0
 					
 					case "list":
 						fileList := "", fileCount := 0, totalSize := 0
