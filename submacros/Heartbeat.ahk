@@ -72,8 +72,7 @@ Loop
 	else
 	{
 		if MacroState != 2 {
-			LastBackgroundHeartbeat += 5
-			LastRobloxWindow += 5
+			LastBackgroundHeartbeat := LastRobloxWindow := time ; not checked in this state, adding 5 falls behind the clock (e.g. PC sleep)
 		}
 	}
 	Sleep 5000
