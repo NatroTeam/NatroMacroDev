@@ -16815,8 +16815,11 @@ nm_Bugrun(){
 							if(Mod(A_Index, 20) = 0){
 								if (disconnectCheck())
 									break
-								if nm_MondoInterrupt()
-									break
+								if nm_MondoInterrupt() {
+									nm_endWalk()
+									Click "Up"
+									return
+								}
 							}
 							if(youDied)
 								break 2
