@@ -18912,6 +18912,7 @@ DisconnectCheck(testCheck := 0)
 				nm_setStatus("Error", ServerLabels[index] " Invalid")
 		}
 	}
+	FirstServer := ObjMinIndex(PossibleServers) ; must be read before the public server is added, 0 = no server links
 	; public server
 	PossibleServers[0] := Map("type", "None", "code", "")
 
@@ -18919,7 +18920,7 @@ DisconnectCheck(testCheck := 0)
 	usingBrowser := false
 	Loop {
 		;Decide Server
-		server := ((A_Index <= 20) && PossibleServers.Has(n := (A_Index-1)//5 + 1)) ? n : ((PublicFallback = 0) && (n := ObjMinIndex(PossibleServers))) ? n : 0
+		server := ((A_Index <= 20) && PossibleServers.Has(n := (A_Index-1)//5 + 1)) ? n : ((PublicFallback = 0) && (n := FirstServer)) ? n : 0
 		;tooltip(reconnect_debug := "server: " server "(" ServerLabels[server] " : " PossibleServers[server]["type"] "): [" A_Index "]`n" PossibleServers[server]["code"])
 		;Wait For Success
 		i := A_Index, success := 0
