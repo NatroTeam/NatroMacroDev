@@ -930,9 +930,9 @@ nm_importConfig()
 nm_ReadIni(path)
 {
 	global
-	local ini, str, c, p, k, v
+	local str, c, p, k, v
 
-	ini := FileOpen(path, "r"), str := ini.Read(), ini.Close()
+	str := nm_ReadSettingsFile(path)
 	Loop Parse str, "`n", "`r" A_Space A_Tab
 	{
 		switch (c := SubStr(A_LoopField, 1, 1))
@@ -945,6 +945,24 @@ nm_ReadIni(path)
 			if (p := InStr(A_LoopField, "="))
 				try k := SubStr(A_LoopField, 1, p-1), %k% := IsInteger(v := SubStr(A_LoopField, p+1)) ? Integer(v) : v
 		}
+	}
+}
+
+nm_ReadSettingsFile(path)
+{
+	Loop
+	{
+		try
+		{
+			file := FileOpen(path, "r"), str := file.Read(), file.Close()
+			return str
+		}
+		if (A_Index = 30) ; do not continue without the old values, the file would be overwritten with the defaults
+		{
+			MsgBox "Could not read '" path "'!`nClose any program that is using this file, then start the macro again.", "Error", 0x40010 " T60"
+			ExitApp
+		}
+		Sleep 100
 	}
 }
 
@@ -1864,7 +1882,7 @@ nm_LoadFieldDefaults()
 {
 	global FieldDefault
 
-	ini := FileOpen(A_WorkingDir "\settings\field_config.ini", "r"), str := ini.Read(), ini.Close()
+	str := nm_ReadSettingsFile(A_WorkingDir "\settings\field_config.ini")
 	Loop Parse str, "`n", "`r" A_Space A_Tab
 	{
 		switch (c := SubStr(A_LoopField, 1, 1))
