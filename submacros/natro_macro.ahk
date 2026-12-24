@@ -5162,7 +5162,7 @@ nm_MondoAction(GuiCtrl?, *){
 		i := 4
 	}
 
-	MainGui["MondoAction"].Text := MondoAction := MondoActionList[(GuiCtrl.Name = "MARight") ? (Mod(i, l) + 1) : (GuiCtrl.Name = "MALeft") ? (Mod(l + i - 2, l) + 1) : i]
+	MainGui["MondoAction"].Text := MondoAction := MondoActionList[!IsSet(GuiCtrl) ? i : (GuiCtrl.Name = "MARight") ? (Mod(i, l) + 1) : (GuiCtrl.Name = "MALeft") ? (Mod(l + i - 2, l) + 1) : i]
 	MainGui["MondoPointText"].Visible := (MondoAction = "Buff") || (MondoAction = "Kill")
 	MainGui["MondoSecs"].Visible := MainGui["MondoSecsText"].Visible := (MondoAction = "Buff")
 	MainGui["MondoLootText"].Visible := MainGui["MondoLootDirection"].Visible := MainGui["MLDLeft"].Visible := MainGui["MLDRight"].Visible := (MondoAction = "Kill")
@@ -24292,23 +24292,6 @@ nm_UpdateGUIVar(var)
 		MainGui[k].Value := %k%
 		nm_HotbarWhile()
 
-		Case "SnailTime":
-		MainGui["SnailTimeUpDown"].Value := (SnailTime = "Kill") ? 4 : SnailTime//5
-		nm_SnailTime()
-
-		Case "ChickTime":
-		MainGui["ChickTimeUpDown"].Value := (ChickTime = "Kill") ? 4 : ChickTime//5
-		nm_ChickTime()
-
-		case "InputSnailHealth":
-		MainGui["SnailHealthEdit"].Value := Round(30000000*InputSnailHealth/100)
-		MainGui["SnailHealthText"].SetFont("c" Format("0x{1:02x}{2:02x}{3:02x}", Round(Min(3*(100-InputSnailHealth), 150)), Round(Min(3*InputSnailHealth, 150)), 0)), MainGui["SnailHealthText"].Redraw()
-		MainGui["SnailHealthText"].Text := InputSnailHealth "%"
-
-		case "InputChickHealth":
-		MainGui["ChickHealthText"].SetFont("c" Format("0x{1:02x}{2:02x}{3:02x}", Round(Min(3*(100-InputChickHealth), 150)), Round(Min(3*InputChickHealth, 150)), 0)), MainGui["ChickHealthText"].Redraw()
-		MainGui["ChickHealthText"].Text := InputChickHealth "%"
-
 		case "MondoAction":
 		MainGui[k].Text := %k%
 		nm_MondoAction()
@@ -24350,6 +24333,24 @@ nm_UpdateGUIVar(var)
 			local ShrineData1, ShrineData2, ShrineData3
 			ShrineData%Num% := MainGui["ShrineData" Num].Text
 			MainGui["ShrineData" Num].Text := StrReplace(ShrineData%Num%, SubStr(ShrineData%Num%, 1, InStr(ShrineData%Num%, " ") - 1), "(" %k% ")")
+
+			Case "SnailTime":
+			MainGui["SnailTimeUpDown"].Value := (SnailTime = "Kill") ? 4 : SnailTime//5
+			nm_SnailTime()
+
+			Case "ChickTime":
+			MainGui["ChickTimeUpDown"].Value := (ChickTime = "Kill") ? 4 : ChickTime//5
+			nm_ChickTime()
+
+			case "InputSnailHealth":
+			MainGui["SnailHealthEdit"].Value := Round(30000000*InputSnailHealth/100)
+			MainGui["SnailHealthText"].SetFont("c" Format("0x{1:02x}{2:02x}{3:02x}", Round(Min(3*(100-InputSnailHealth), 150)), Round(Min(3*InputSnailHealth, 150)), 0)), MainGui["SnailHealthText"].Redraw()
+			MainGui["SnailHealthText"].Text := InputSnailHealth "%"
+
+			case "InputChickHealth":
+			MainGui["ChickHealthEdit"].Value := Round(CommandoChickHealth[ChickLevel]*InputChickHealth/100)
+			MainGui["ChickHealthText"].SetFont("c" Format("0x{1:02x}{2:02x}{3:02x}", Round(Min(3*(100-InputChickHealth), 150)), Round(Min(3*InputChickHealth, 150)), 0)), MainGui["ChickHealthText"].Redraw()
+			MainGui["ChickHealthText"].Text := InputChickHealth "%"
 
 			case "StickerStackMode":
 			nm_StickerStackMode()
@@ -24412,7 +24413,9 @@ GetPresetFromFile(preset) {
 }
 
 ApplyPresetSettings(presetData) {
-    settings := Map()
+    global
+    local settings := Map(), iniName, iniData, section, itemData, key, value, configItem, defaultValue, index
+    #IncludeAgain "%A_ScriptDir%\..\lib\enum\EnumInt.ahk"
 
     for iniName, iniData in presetData {
         settings[iniName] := nm_ReadIni(iniFiles[iniName].path)
@@ -24428,14 +24431,47 @@ ApplyPresetSettings(presetData) {
 					continue
 				if RegExMatch(value, '[\\/:*?"<>|``\x00-\x1F]')
 					continue
+				if RegExMatch(key, "Pattern\d$|^pattern$") && !ObjHasValue(patternlist, value)
+					continue
 
 				settings[iniName][section][key] := value
             }
         }
     }
+    loop 3 {
+        FieldName%A_Index% := settings["config"]["Gather"]["FieldName" A_Index]
+        nm_UpdateGUIVar("FieldName" A_Index)
+    }
+    MainGui["PlanterMode"].Value := 0, ba_planterSwitch()
 
-    for iniName, iniData in settings
+    for iniName, iniData in settings {
         nm_saveIniFromMap(iniData, iniFiles[iniName].path)
+        if iniName = "fields"
+            nm_LoadFieldDefaults()
+        else
+            nm_LoadGlobalsFromIni(iniFiles[iniName].path)
+    }
+
+    for section, itemData in settings["config"]
+        for key in itemData
+            if !RegExMatch(key, "^FieldName\d$")
+                try nm_UpdateGUIVar(key)
+    loop 5
+        MainGui["N" A_Index "MinPercentUpDown"].Value := n%A_Index%minPercent // 10
+    MainGui["GuiTransparencyUpDown"].Value := GuiTransparency // 5
+    nm_guiTransparencySet()
+    nm_AlwaysOnTop()
+    nm_UpdateGUIVar("MHarvestInterval")
+    mp_UpdateControls()
+    ba_planterSwitch()
+
+    priorityList := []
+    for index in StrSplit(priorityListNumeric)
+        priorityList.Push(defaultPriorityList[index])
+
+    for index, key in arr
+        if settings["config"]["Status"].Has(key) || key = "MonsterRespawnTime"
+            PostSubmacroMessage("Status", 0x5552, index, %key%)
 }
 
 FileToClipboard(PathToCopy){
@@ -24601,14 +24637,13 @@ nm_PresetGUI(*){
 			MsgBox("Please select a preset!", "Error", 0x10)
 			return
 		}
-		question := "Load '" selected "'? This replaces your current settings and restarts the macro."
+		question := "Load '" selected "'? This replaces your current settings."
 		if MsgBox(question, "Load Preset", 0x34) != "Yes"
 			return
 		try GetPresetFromFile(selected)
 		catch as e
 			return MsgBox(e.Message, "Error", 0x10)
-		Reload
-		Sleep 10000
+		MsgBox("Preset applied!", "Success", 0x40)
 	}
 
 	ExportPresetBtn(*){
@@ -24658,7 +24693,6 @@ PresetHandler(wParam, *){
 			try GetPresetFromFile(SubStr(A_LoopFileName, 1, -3))
 			catch
 				return false
-			SetTimer(Reload, -1500)
 			return true
 		}
 	}

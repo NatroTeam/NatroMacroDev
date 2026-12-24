@@ -2490,7 +2490,7 @@ nm_command(command)
 
 				switch params[2] {
 					case "help":
-						postdata := '{"embeds":[{"title":"Preset Commands","color":"48128","fields":[{"name":"' commandPrefix 'preset delete [name]","value":"Deletes a preset (without extension)","inline":false},{"name":"' commandPrefix 'preset export [name]","value":"Sends the preset as an attachment (without extension)","inline":false},{"name":"' commandPrefix 'preset load [name]","value":"Loads a preset and restarts the macro window (without extension)","inline":false},{"name":"' commandPrefix 'preset list","value":"Returns a list of existing presets.","inline":false}],"footer":{"text":"A preset is a file which contains all of the macros settings."}}],"allowed_mentions":{"parse":[]},"message_reference":{"message_id":"' id '","fail_if_not_exists":false}}'
+						postdata := '{"embeds":[{"title":"Preset Commands","color":"48128","fields":[{"name":"' commandPrefix 'preset delete [name]","value":"Deletes a preset (without extension)","inline":false},{"name":"' commandPrefix 'preset export [name]","value":"Sends the preset as an attachment (without extension)","inline":false},{"name":"' commandPrefix 'preset load [name]","value":"Loads a preset (without extension)","inline":false},{"name":"' commandPrefix 'preset list","value":"Returns a list of existing presets.","inline":false}],"footer":{"text":"A preset is a file which contains all of the macros settings."}}],"allowed_mentions":{"parse":[]},"message_reference":{"message_id":"' id '","fail_if_not_exists":false}}'
 						discord.SendMessageAPI(postdata, "application/json")
 					
 					case "delete":
@@ -2537,7 +2537,7 @@ nm_command(command)
 								return
 							}
 							if result
-								discord.SendEmbed("Preset loaded! Restarting the macro window...", 48128)
+								discord.SendEmbed("Preset loaded!", 48128)
 							else
 								discord.SendEmbed("Preset could not be loaded! Is the macro stopped?", 16711731)
 						} else
