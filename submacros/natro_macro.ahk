@@ -12371,6 +12371,8 @@ nm_Reset(checkAll := 1, wait := 2000, convert := 1, force := 0)
 			KeyWait "F14", "T20 L"
 			nm_endWalk()
 			sleep 500
+			if nm_ConfirmAtHive() ; without this nm_convert skips the hive
+				HiveConfirmed := 1
 			break
 		} 
 	}
