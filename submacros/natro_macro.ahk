@@ -16636,7 +16636,7 @@ nm_Bugrun(){
 				}
 				if(!found) { ;No King Beetle here...try again in 2 hours
 					if(A_Index=2){
-						LastKingBeetle:=nowUnix()-floor(79200*(1-(MonsterRespawnTime?MonsterRespawnTime:0)*0.01))+7200
+						LastKingBeetle:=nowUnix()-floor(86400*(1-(MonsterRespawnTime?MonsterRespawnTime:0)*0.01))+7200
 						IniWrite LastKingBeetle, "settings\nm_config.ini", "Collect", "LastKingBeetle"
 					}
 					continue
