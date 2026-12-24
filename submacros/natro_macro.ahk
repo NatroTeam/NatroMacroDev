@@ -15827,7 +15827,7 @@ nm_Bugrun(){
 		if(HiveBees>=10) {
 			;pineapple
 			BugRunField:="pineapple"
-			if((BugrunRhinoBeetlesCheck || QuestRhinoBeetles || BuckoRhinoBeetles || RileyAll) && MoveMethod="walk") {
+			if((BugrunRhinoBeetlesCheck || QuestRhinoBeetles || BuckoRhinoBeetles || RileyAll) && (nowUnix()-LastBugrunRhinoBeetles)>floor(330*(1-(MonsterRespawnTime?MonsterRespawnTime:0)*0.01)) && MoveMethod="walk") {
 				success:=0
 				bypass:=1
 				;walk from bamboo to pineapple
