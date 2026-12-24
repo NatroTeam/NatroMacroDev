@@ -19593,7 +19593,7 @@ nm_locateVB(){
 			continue
 		; This is built into the game
 		if (nowUnix() - VBStart) > 300
-			return VBEnd('Timeout - 5 minute limit')
+			return VBEnd({ result: VBResults.failed, reason: "5 minute limit" })
 
 		fieldsChecked++
 		global VBfieldStart := nowUnix()
