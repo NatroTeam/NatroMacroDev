@@ -384,7 +384,7 @@ nm_importConfig() {
     */
     config["Settings"] := Map("GuiTheme", "MacLion3"
         , "AlwaysOnTop", 0
-        , "MoveSpeedNum", {default: 28, type: configTypes.blacklist}
+        , "MoveSpeedNum", {default: 29, type: configTypes.blacklist}
         , "MoveMethod", "Cannon"
         , "SprinklerType", {default: "Supreme", type: configTypes.blacklist}
         , "ConvertBalloon", "Gather"
