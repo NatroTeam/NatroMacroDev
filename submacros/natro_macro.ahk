@@ -18424,7 +18424,6 @@ nm_convert(){
 	}
 	;empty balloon
 	if((ConvertBalloon="always") || (ConvertBalloon="Every" && (nowUnix() - LastConvertBalloon)>(ConvertMins*60)) || (ConvertBalloon="Gather" && (ConvertGatherFlag=1 || (nowUnix() - LastConvertBalloon)>2700))) {
-		ConvertGatherFlag := 0
 		;balloon check
 		strikes:=0
 		while ((strikes <= 5) && (A_Index <= 50)) {
@@ -18498,6 +18497,7 @@ nm_convert(){
 				PostSubmacroMessage("background", 0x5554, 6, LastConvertBalloon)
 			}
 		}
+		ConvertGatherFlag := 0 ;not reached when interrupted, balloon is still owed
 	}
 	TotalConvertTime:=TotalConvertTime+(nowUnix()-ConvertStartTime)
 	SessionConvertTime:=SessionConvertTime+(nowUnix()-ConvertStartTime)
