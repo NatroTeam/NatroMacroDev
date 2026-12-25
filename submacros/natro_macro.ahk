@@ -20003,41 +20003,6 @@ nm_hotbar(boost:=0){
 }
 
 ;quest functions //todo: pending rewrite: lots of code duplication and inefficiencies!
-; temporary function that returns a result equal to nm_imgSearch, replace this when rewriting quests
-nm_imgSearch_questSearch(questGiver) {
-	GetRobloxClientPos()
-	height := Max(560, windowHeight - 100)
-	pBM := Gdip_BitmapFromScreen(windowX "|" windowY "|310|" height)
-	try result := OCREngine.ReadFromGpBitmap(pBM)
-	catch {
-		return [3, 0, 0]
-	} else {
-		for line in result.Lines {
-			if InStr(line.Text, questGiver) > 0
-				return [0, line.X, line.Y + 150]
-		}		
-		return [1, 0, 0]
-	} finally {
-		Gdip_DisposeImage(pBM)
-	}
-}
-; temporary function with parameters similar to ImageSearch, replace this when rewriting quests
-nm_ImageSearch_questSearch(&outX, &outY, x1, y1, x2, y2, questName) {
-	pBM := Gdip_BitmapFromScreen(x1 "|" y1 "|" x2 - x1 "|" y2 - y1)
-	try result := OCREngine.ReadFromGpBitmap(pBM)
-	catch {
-		return 0
-	} else {
-		for line in result.Lines {
-			if InStr(line.Text, questName) > 0
-				return 1
-		}		
-		return 0
-	} finally {
-		Gdip_DisposeImage(pBM)
-	}
-}
-
 nm_QuestRotate(){
 	global QuestGatherField, RotateQuest, BlackQuestCheck, BlackQuestComplete, LastBlackQuest, BrownQuestCheck, BuckoQuestCheck, BuckoQuestComplete, RileyQuestCheck, RileyQuestComplete, HoneyQuestCheck, PolarQuestCheck, GatherFieldBoostedStart, LastGlitter, MondoBuffCheck, PMondoGuid, LastGuid, MondoAction, LastMondoBuff, bitmaps
 
@@ -20209,7 +20174,21 @@ nm_PolarQuestProg(){
 	;search for polar quest
 	Loop 70
 	{
-		Qfound:=nm_imgSearch_questSearch("Polar Bear")
+		Qfound:=nm_imgSearch("polar_bear.png",50,"quest")
+		if (Qfound[1]=0) {
+			if (A_Index > 1)
+				Gdip_DisposeImage(pBMLog)
+			break
+		}
+
+		Qfound:=nm_imgSearch("polar_bear2.png",50,"quest")
+		if (Qfound[1]=0) {
+			if (A_Index > 1)
+				Gdip_DisposeImage(pBMLog)
+			break
+		}
+
+		Qfound:=nm_imgSearch("polar_bear3.png",50,"quest")
 		if (Qfound[1]=0) {
 			if (A_Index > 1)
 				Gdip_DisposeImage(pBMLog)
@@ -20277,7 +20256,7 @@ nm_PolarQuestProg(){
 		for key, value in PolarBear {
 			filename:=(key . ".png")
 			try
-				result := nm_ImageSearch_questSearch(&FoundX, &FoundY, xi, yi, ww, wh, key)
+				result := ImageSearch(&FoundX, &FoundY, xi, yi, ww, wh, "*10 nm_image_assets\" fileName)
 			catch
 				result := 0
 			if(result = 1) {
@@ -20423,7 +20402,14 @@ nm_RileyQuestProg(){
 	;search for riley quest
 	Loop 70
 	{
-		Qfound:=nm_imgSearch_questSearch("Riley")
+		Qfound:=nm_imgSearch("riley.png",50,"quest")
+		if (Qfound[1]=0) {
+			if (A_Index > 1)
+				Gdip_DisposeImage(pBMLog)
+			break
+		}
+
+		Qfound:=nm_imgSearch("riley2.png",50,"quest")
 		if (Qfound[1]=0) {
 			if (A_Index > 1)
 				Gdip_DisposeImage(pBMLog)
@@ -20491,7 +20477,7 @@ nm_RileyQuestProg(){
 		for key, value in RileyBee {
 			filename:=(key . ".png")
 			try
-				result := nm_ImageSearch_questSearch(&FoundX, &FoundY, xi, yi, ww, wh, key)
+				result := ImageSearch(&FoundX, &FoundY, xi, yi, ww, wh, "*100 nm_image_assets\" fileName)
 			catch
 				result := 0
 			if(result = 1) {
@@ -20692,7 +20678,14 @@ nm_BuckoQuestProg(){
 	;search for bucko quest
 	Loop 70
 	{
-		Qfound:=nm_imgSearch_questSearch("Bucko")
+		Qfound:=nm_imgSearch("bucko.png",50,"quest")
+		if (Qfound[1]=0) {
+			if (A_Index > 1)
+				Gdip_DisposeImage(pBMLog)
+			break
+		}
+
+		Qfound:=nm_imgSearch("bucko2.png",50,"quest")
 		if (Qfound[1]=0) {
 			if (A_Index > 1)
 				Gdip_DisposeImage(pBMLog)
@@ -20760,7 +20753,7 @@ nm_BuckoQuestProg(){
 		for key, value in BuckoBee {
 			filename:=(key . ".png")
 			try
-				result := nm_ImageSearch_questSearch(&FoundX, &FoundY, xi, yi, ww, wh, key)
+				result := ImageSearch(&FoundX, &FoundY, xi, yi, ww, wh, "*100 nm_image_assets\" fileName)
 			catch
 				result := 0
 			if(result = 1) {
@@ -20957,7 +20950,42 @@ nm_BlackQuestProg(){
 	;search for black quest
 	Loop 70
 	{
-		Qfound:=nm_imgSearch_questSearch("Black Bear")
+		Qfound:=nm_imgSearch("black_bear.png",50,"quest")
+		if (Qfound[1]=0) {
+			if (A_Index > 1)
+				Gdip_DisposeImage(pBMLog)
+			break
+		}
+
+		Qfound:=nm_imgSearch("black_bear2.png",50,"quest")
+		if (Qfound[1]=0) {
+			if (A_Index > 1)
+				Gdip_DisposeImage(pBMLog)
+			break
+		}
+
+		Qfound:=nm_imgSearch("black_bear3.png",50,"quest")
+		if (Qfound[1]=0) {
+			if (A_Index > 1)
+				Gdip_DisposeImage(pBMLog)
+			break
+		}
+
+		Qfound:=nm_imgSearch("black_bear4.png",50,"quest")
+		if (Qfound[1]=0) {
+			if (A_Index > 1)
+				Gdip_DisposeImage(pBMLog)
+			break
+		}
+
+		Qfound:=nm_imgSearch("black_bear5.png",50,"quest")
+		if (Qfound[1]=0) {
+			if (A_Index > 1)
+				Gdip_DisposeImage(pBMLog)
+			break
+		}
+
+		Qfound:=nm_imgSearch("black_bear6.png",50,"quest")
 		if (Qfound[1]=0) {
 			if (A_Index > 1)
 				Gdip_DisposeImage(pBMLog)
@@ -21025,7 +21053,7 @@ nm_BlackQuestProg(){
 		for key, value in BlackBear {
 			filename:=(key . ".png")
 			try
-				result := nm_ImageSearch_questSearch(&FoundX, &FoundY, xi, yi, ww, wh, key)
+				result := ImageSearch(&FoundX, &FoundY, xi, yi, ww, wh, "*100 nm_image_assets\" fileName)
 			catch
 				result := 0
 			if(result = 1) {
@@ -21186,7 +21214,7 @@ nm_BrownQuestProg(){
 				n := A_Index				
 				loop 5 
 				{
-					Qfound:=nm_imgSearch_questSearch("Brown Bear")
+					Qfound:=nm_imgSearch("brown_bear" A_Index ".png",50,aim[i])
 					if (Qfound[1]=0) {
 						if (n > 1)
 							Gdip_DisposeImage(pBMLog)
@@ -21265,23 +21293,22 @@ nm_BrownQuestProg(){
 				pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+BrownStart[3]+QuestBarGapSize+objectivePos "|304|" QuestBarSize-QuestBarGapSize)
 
 				if (Gdip_ImageSearch(pBMScreen, bitmaps["questbarinset"], , , , 6, , 5) = 1) {
-					; removed for OCR
-					; for size in [16,15,14,18,17] { ; in approximate order of probability
-					; 	if (Gdip_ImageSearch(pBMScreen, bitmaps["s" size "collect"], , 6, , , , 30) = 1) {
-					; 		objectiveSize := size
-					; 		break
-					; 	}
-					; }
+					for size in [16,15,14,18,17] { ; in approximate order of probability
+						if (Gdip_ImageSearch(pBMScreen, bitmaps["s" size "collect"], , 6, , , , 30) = 1) {
+							objectiveSize := size
+							break
+						}
+					}
 
-					try result := OCREngine.ReadFromGpBitmap(pBMScreen)
-					catch {
-						break
-					} else {
-						for objective, text in objectiveList {
-							if ObjHasValue(objectives, objective)
-								continue
-							if InStr(result.Text, text)
-								objectives.Push(objective)
+					if (objectiveSize = 0)
+						objectives.Push("unknown")
+					else {
+						for k in objectiveList {
+							for v in objectives ; if objective already exists, cannot be duplicated
+								if (k = v)
+									continue 2
+							if (bitmaps.Has("s" objectiveSize k) && (Gdip_ImageSearch(pBMScreen, bitmaps["s" objectiveSize k], , 6, , , , 30) = 1))
+								objectives.Push(k)
 						}
 					}
 				} else {
@@ -22694,19 +22721,109 @@ ba_placePlanter(fieldName, planter, planterNum, atField:=0){
 		ba_saveConfig_()
 		return 0
 	}
+	else
+	{
+		GetRobloxClientPos()
+		MouseMove windowX+planterPos[1], windowY+planterPos[2]
+	}
 
 	KeyWait "F14", "T120 L" ; wait for gotoPlanter finish
 	nm_endWalk()
 
 	nm_setStatus("Placing", planterName)
-	result := nm_plantPlanter(planterPos)
-	if result = 0 {
-		nm_setStatus("Missing", planterName)
-		LostPlanters.=planterName
-		ba_saveConfig_()
+	hwnd := GetRobloxHWND()
+	offsetY := GetYOffset(hwnd)
+	Loop 10
+	{
+		GetRobloxClientPos(hwnd)
+		pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+150 "|" windowWidth//2 "|" Max(480, windowHeight-offsetY-150))
+
+		if (A_Index = 1)
+		{
+			; wait for red vignette effect to disappear
+			Loop 40
+			{
+				if (Gdip_ImageSearch(pBMScreen, bitmaps["item"], , , , 6, , 2) = 1)
+					break
+				else
+				{
+					if (A_Index = 40)
+					{
+						Gdip_DisposeImage(pBMScreen)
+						nm_setStatus("Missing", planterName)
+						LostPlanters.=planterName
+						ba_saveConfig_()
+						return 0
+					}
+					else
+					{
+						Sleep 50
+						Gdip_DisposeImage(pBMScreen)
+						pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+150 "|" windowWidth//2 "|" Max(480, windowHeight-offsetY-150))
+					}
+				}
+			}
+		}
+
+		if ((Gdip_ImageSearch(pBMScreen, bitmaps[planterName], &planterPos, , , 306, , 10, , 5) != 1) || (Gdip_ImageSearch(pBMScreen, bitmaps["yes"], , windowWidth//2-250, , , , 2, , 2) = 1)) {
+			Gdip_DisposeImage(pBMScreen)
+			break
+		}
+		Gdip_DisposeImage(pBMScreen)
+
+		MouseClickDrag "Left", windowX+30, windowY+SubStr(planterPos, InStr(planterPos, ",")+1)+190, windowX+windowWidth//2, windowY+windowHeight//2, 5
+		Sleep 200
+	}
+	Loop 50
+	{
+		GetRobloxClientPos(hwnd)
+		loop 3 {
+			pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-250 "|" windowY+windowHeight//2-52 "|500|150")
+			if (Gdip_ImageSearch(pBMScreen, bitmaps["yes"], &pos, , , , , 2, , 2) = 1) {
+				MouseMove windowX+windowWidth//2-250+SubStr(pos, 1, InStr(pos, ",")-1), windowY+windowHeight//2-52+SubStr(pos, InStr(pos, ",")+1)
+				Sleep 150
+				Click
+				sleep 100
+				Gdip_DisposeImage(pBMScreen)
+				MouseMove windowX+350, windowY+offsetY+100
+				break 2
+			}
+			Gdip_DisposeImage(pBMScreen)
+			Sleep 50 ; delay in case of lag
+		}
+
+		if (A_Index = 50) {
+			nm_setStatus("Missing", planterName)
+			LostPlanters.=planterName
+			ba_saveConfig_()
+			return 0
+		}
+
+		Sleep 100
 	}
 
-	return result
+	Loop 10
+	{
+		Sleep 100
+		imgPos := nm_imgSearch("3Planters.png",30,"lowright")
+		If (imgPos[1] = 0){
+			MaxAllowedPlanters:=max(0, MaxAllowedPlanters-1)
+			MainGui["MaxAllowedPlanters"].Value := MaxAllowedPlanters
+			nm_setStatus("Error", "3 Planters already placed!`nMaxAllowedPlanters has been reduced.")
+			ba_saveConfig_()
+			Sleep 500
+			return 3
+		}
+		imgPos := nm_imgSearch("planteralready.png",30,"lowright")
+		If (imgPos[1] = 0){
+			return 2
+		}
+		imgPos := nm_imgSearch("standing.png",30,"lowright")
+		If (imgPos[1] = 0){
+			return 4
+		}
+	}
+	return 1
 }
 ba_harvestPlanter(planterNum){
 	global PlanterName1, PlanterName2, PlanterName3, PlanterField1, PlanterField2, PlanterField3, PlanterHarvestTime1, PlanterHarvestTime2, PlanterHarvestTime3, PlanterNectar1, PlanterNectar2, PlanterNectar3, PlanterEstPercent1, PlanterEstPercent2, PlanterEstPercent3, PlanterGlitterC1, PlanterGlitterC2, PlanterGlitterC3, PlanterGlitter1, PlanterGlitter2, PlanterGlitter3, BackKey, RightKey, objective, TotalPlantersCollected, SessionPlantersCollected, HarvestFullGrown, ConvertFullBagHarvest, GatherPlanterLoot, BackpackPercent, bitmaps, SC_E, HiveBees, PlanterHarvestNow1, PlanterHarvestNow2, PlanterHarvestNow3
@@ -22786,8 +22903,8 @@ ba_harvestPlanter(planterNum){
 		if ((HarvestFullGrown = 1) && !PlanterHarvestNow%planterNum%) {
 			loop 3 {
 				pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-250 "|" windowY+windowHeight//2-52 "|500|150")
-				if nm_textPrompt(pBMScreen, "No", &outX, &outY) {
-					MouseMove windowX+windowWidth//2-250+outX, windowY+windowHeight//2-52+outY
+				if (Gdip_ImageSearch(pBMScreen, bitmaps["no"], &pos, , , , , 2, , 3) = 1) {
+					MouseMove windowX+windowWidth//2-250+SubStr(pos, 1, InStr(pos, ",")-1), windowY+windowHeight//2-52+SubStr(pos, InStr(pos, ",")+1)
 					Sleep 150
 					Click
 					sleep 100
@@ -22800,10 +22917,10 @@ ba_harvestPlanter(planterNum){
 			}
 		}
 		else {
-			loop 6 {
+			loop 3 {
 				pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-250 "|" windowY+windowHeight//2-52 "|500|150")
-				if nm_textPrompt(pBMScreen, "Yes", &outX, &outY) {
-					MouseMove windowX+windowWidth//2-250+outX, windowY+windowHeight//2-52+outY
+				if (Gdip_ImageSearch(pBMScreen, bitmaps["yes"], &pos, , , , , 2, , 2) = 1) {
+					MouseMove windowX+windowWidth//2-250+SubStr(pos, 1, InStr(pos, ",")-1), windowY+windowHeight//2-52+SubStr(pos, InStr(pos, ",")+1)
 					Sleep 150
 					Click
 					sleep 100
@@ -23053,75 +23170,9 @@ nm_planterSS(){
 	}
 }
 
-nm_plantPlanter(pos) {
-	GetRobloxClientPos()
-
-	MouseMove(windowX + pos[1], windowY + pos[2])
-	Click()
-	
-	start := A_TickCount
-	while A_TickCount - start < 10000 {
-		pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY "|" windowWidth "|" windowHeight)
-		foundPrompt := nm_textPrompt(pBMScreen, "Yes", &posX, &posY)
-		Gdip_DisposeImage(pBMScreen)
-		if foundPrompt
-			break
-		Sleep(100)
-	}
-	if foundPrompt {
-		MouseMove(windowX + posX, windowY + posY)
-		Click()
-	} else {
-		nm_setStatus("Error", "Timed out waiting for planter Yes prompt")
-	}
-
-	promptX := windowX+windowWidth//2-250
-	promptY := windowY+windowHeight//2-75
-	start := A_TickCount, clearFrames := 0
-
-	while A_TickCount - start < 15000 {
-		pBMScreen := Gdip_BitmapFromScreen(promptX "|" promptY "|500|200")
-		promptClear := (!nm_textPrompt(pBMScreen, "Yes") && !nm_textPrompt(pBMScreen, "No"))
-		Gdip_DisposeImage(pBMScreen)
-
-		clearFrames := promptClear ? clearFrames + 1 : 0
-		if clearFrames = 2
-			break
-		Sleep(100)
-	}
-
-	if (clearFrames < 2 || A_TickCount - start >= 15000) {
-		nm_setStatus("Error", "Planter prompt did not clear after clicking Yes")
-	}
-
-	bmpX := windowX + windowWidth//2, bmpY := windowY + windowHeight//2
-	bmpWidth := windowWidth - windowWidth//2, bmpHeight := windowHeight - windowHeight//2 
-	loop 10 {
-		pBMScreen := Gdip_BitmapFromScreen(bmpX "|" bmpY "|" bmpWidth "|" bmpHeight)
-		try result := OCREngine.ReadFromGpBitmap(pBMScreen)
-		catch {
-			continue
-		} else {
-			if InStr(result.Text, "3 Planters") {
-				nm_setStatus("Error", "3 Planters already placed!")
-				return 3
-			}
-			if InStr(result.Text, "already in")
-				return 2
-			if InStr(result.Text, "already have")
-				return 4
-		} finally {
-			Gdip_DisposeImage(pBMScreen)
-		}
-		Sleep(100)
-	}
-
-	return 1
-}
-
 mp_PlantPlanter(PlanterIndex) {
 	Global
-	Local CycleIndex, MFieldName, MPlanterName, planterPos, pBMScreen, imgPos, field, k, v, hwnd, posX, result
+	Local CycleIndex, MFieldName, MPlanterName, planterPos, pBMScreen, imgPos, field, k, v, hwnd
 	Static MHarvestIntervalValue := Map("30 mins", 0.5
 		, "1 hour", 1
 		, "2 hours", 2
@@ -23173,18 +23224,103 @@ mp_PlantPlanter(PlanterIndex) {
 	GetRobloxClientPos()
 
 	planterPos := nm_InventorySearch(MPlanterName, "up", 4) ;~ new function
-	if planterPos = 0 { ; planter not in inventory
+
+	if (planterPos = 0) ; planter not in inventory
+	{
 		nm_setStatus("Missing", MPlanterName)
 		return 0
 	}
+	else
+		MouseMove windowX+planterPos[1], windowY+planterPos[2]
 
 	KeyWait "F14", "T120 L" ; wait for gotoPlanter finish
 	nm_endWalk()
 
 	nm_setStatus("Placing", MPlanterName)
-	if result := nm_plantPlanter(planterPos) != 1 {
-		(result = 0 && nm_setStatus("Missing", MPlanterName))
-		return result
+	hwnd := GetRobloxHWND()
+	offsetY := GetYOffset(hwnd)
+	Loop 10
+	{
+		GetRobloxClientPos(hwnd)
+		pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+150 "|" windowWidth//2 "|" Max(480, windowHeight-offsetY-150))
+
+		if (A_Index = 1)
+		{
+			; wait for red vignette effect to disappear
+			Loop 40
+			{
+				if (Gdip_ImageSearch(pBMScreen, bitmaps["item"], , , , 6, , 2) = 1)
+					break
+				else
+				{
+					if (A_Index = 40)
+					{
+						Gdip_DisposeImage(pBMScreen)
+						nm_setStatus("Missing", MPlanterName)
+						return 0
+					}
+					else
+					{
+						Sleep 50
+						Gdip_DisposeImage(pBMScreen)
+						pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+150 "|" windowWidth//2 "|" Max(480, windowHeight-offsetY-150))
+					}
+				}
+			}
+		}
+
+		if ((Gdip_ImageSearch(pBMScreen, bitmaps[MPlanterName], &planterPos, , , 306, , 10, , 5) != 1) || (Gdip_ImageSearch(pBMScreen, bitmaps["yes"], , windowWidth//2-250, , , , 2, , 2) = 1)) {
+			Gdip_DisposeImage(pBMScreen)
+			break
+		}
+		Gdip_DisposeImage(pBMScreen)
+
+		MouseClickDrag "Left", windowX+30, windowY+SubStr(planterPos, InStr(planterPos, ",")+1)+190, windowX+windowWidth//2, windowY+windowHeight//2, 5
+		Sleep 200
+	}
+	Loop 50
+	{
+		GetRobloxClientPos(hwnd)
+		loop 3 {
+			pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-250 "|" windowY+windowHeight//2-52 "|500|150")
+			if (Gdip_ImageSearch(pBMScreen, bitmaps["yes"], &pos, , , , , 2, , 2) = 1) {
+				MouseMove windowX+windowWidth//2-250+SubStr(pos, 1, InStr(pos, ",")-1), windowY+windowHeight//2-52+SubStr(pos, InStr(pos, ",")+1)
+				Sleep 150
+				Click
+				sleep 100
+				Gdip_DisposeImage(pBMScreen)
+				MouseMove windowX+350, windowY+offsetY+100
+				break 2
+			}
+			Gdip_DisposeImage(pBMScreen)
+			Sleep 50 ; delay in case of lag
+		}
+
+		if (A_Index = 50) {
+			nm_setStatus("Missing", MPlanterName)
+			return 0
+		}
+
+		Sleep 100
+	}
+
+	Loop 10
+	{
+		Sleep 100
+		imgPos := nm_imgSearch("3Planters.png",30,"lowright")
+		If (imgPos[1] = 0){
+			nm_setStatus("Error", "3 Planters already placed!")
+			Sleep 500
+			return 3
+		}
+		imgPos := nm_imgSearch("planteralready.png",30,"lowright")
+		If (imgPos[1] = 0){
+			return 2
+		}
+		imgPos := nm_imgSearch("standing.png",30,"lowright")
+		If (imgPos[1] = 0){
+			return 4
+		}
 	}
 
 	PlanterName%PlanterIndex% := MPlanterName
@@ -23407,8 +23543,8 @@ mp_HarvestPlanter(PlanterIndex) {
 		if ((PlanterHarvestFull%PlanterIndex% == "Full") && !PlanterHarvestNow%PlanterIndex%) {
 			loop 3 {
 				pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-250 "|" windowY+windowHeight//2-52 "|500|150")
-				if nm_textPrompt(pBMScreen, "No", &outX, &outY) {
-					MouseMove windowX+windowWidth//2-250+outX, windowY+windowHeight//2-52+outY
+				if (Gdip_ImageSearch(pBMScreen, bitmaps["no"], &pos, , , , , 2, , 3) = 1) {
+					MouseMove windowX+windowWidth//2-250+SubStr(pos, 1, InStr(pos, ",")-1), windowY+windowHeight//2-52+SubStr(pos, InStr(pos, ",")+1)
 					Sleep 150
 					Click
 					sleep 100
@@ -23426,8 +23562,8 @@ mp_HarvestPlanter(PlanterIndex) {
 		else {
 			loop 3 {
 				pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-250 "|" windowY+windowHeight//2-52 "|500|150")
-				if nm_textPrompt(pBMScreen, "Yes", &outX, &outY) {
-					MouseMove windowX+windowWidth//2-250+outX, windowY+windowHeight//2-52+outY
+				if (Gdip_ImageSearch(pBMScreen, bitmaps["yes"], &pos, , , , , 2, , 2) = 1) {
+					MouseMove windowX+windowWidth//2-250+SubStr(pos, 1, InStr(pos, ",")-1), windowY+windowHeight//2-52+SubStr(pos, InStr(pos, ",")+1)
 					Sleep 150
 					Click
 					sleep 100
