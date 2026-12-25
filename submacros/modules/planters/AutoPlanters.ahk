@@ -374,7 +374,7 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?)
             best := options.Get(group.Mask, false)
 
             if !best || group.Deficit < best.Deficit || (group.Deficit = best.Deficit &&
-                (group.Reserve < best.Reserve || (group.Reserve = best.Reserve && group.Repeats < best.Repeats)))
+                (group.Repeats < best.Repeats || (group.Repeats = best.Repeats && group.Reserve < best.Reserve)))
                 options[group.Mask] := group
         }
 
@@ -406,7 +406,7 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?)
                 best := next_states.Get(key, false)
 
                 if best && (credit < best.Credit || (credit = best.Credit &&
-                    (reserve > best.Reserve || (reserve = best.Reserve && repeats >= best.Repeats))))
+                    (repeats > best.Repeats || (repeats = best.Repeats && reserve >= best.Reserve))))
                     continue
                     
                 tasks := state.Tasks.Clone()
@@ -436,7 +436,7 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?)
 
     ; Stage 8 
     ; All surviving plans tie on every minimum. Prefer filled slots, then overdue
-    ; nectars, smaller gaps to the cap and finally fewer repeated fields.
+    ; nectars, fewer repeated fields and finally smaller gaps to the cap.
     best := false
     for mask, state in states {
         if !best || state.Tasks.Length > best.Tasks.Length {
@@ -447,7 +447,7 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?)
             continue
 
         if state.Credit > best.Credit || (state.Credit = best.Credit &&
-            (state.Reserve < best.Reserve || (state.Reserve = best.Reserve && state.Repeats < best.Repeats)))
+            (state.Repeats < best.Repeats || (state.Repeats = best.Repeats && state.Reserve < best.Reserve)))
             best := state
     }
     
