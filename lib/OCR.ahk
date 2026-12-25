@@ -91,16 +91,21 @@ class OCR {
             }
         
             switch status {
-                case OCR.IAsyncOperation.AsyncStatus.Completed:
-                    result := IAsyncOperation.GetResult(returnText)
-                    ComCall(Close, IAsyncInfo)
-                    return result
-                case OCR.IAsyncOperation.AsyncStatus.Canceled:
-                    throw Error("OCR operation was canceled")
-                case OCR.IAsyncOperation.AsyncStatus.Error:
-                    ComCall(get_ErrorCode, IAsyncInfo.Ptr, "uint*", &error)
-                    throw Error("Async operation error: " ErrorNameFromCode(error))
+            case OCR.IAsyncOperation.AsyncStatus.Completed:
+                result := IAsyncOperation.GetResult(returnText)
+            case OCR.IAsyncOperation.AsyncStatus.Canceled:
+                result := Error("OCR operation was canceled")
+            case OCR.IAsyncOperation.AsyncStatus.Error:
+                ComCall(get_ErrorCode, IAsyncInfo.Ptr, "uint*", &error := 0)
+                result := Error("Async operation error: " ErrorNameFromCode(error))
             }
+
+            ComCall(Close, IAsyncInfo)
+            if result is OCR.OcrResult {
+                return result
+            } else {
+                throw result
+            } 
 
             ErrorNameFromCode(error) {
                 static errors := Map(
@@ -175,18 +180,18 @@ class OCR {
                     word := OCR.OcrResult.Word(IOcrWord)
                     words.Push(word)
 
-                    if index = 0
+                    if index = 0 {
                         lineX := word.X, lineY := word.Y
-                    if A_Index = wordCount
-                        lineWidth := word.X + word.Width - lineX, lineHeight := word.Y + word.Height - lineY  
+                        lineWidth := word.Width, lineHeight := word.Height
+                    }
+                    lineX := Min(lineX, word.X), lineY := Min(lineY, word.Y)
+                    lineWidth := Max(lineWidth, word.X + word.Width - lineX)
+                    lineHeight := Max(lineHeight, word.Y + word.Height - lineY)
                 }
 
-                this.X := lineX
-                this.Y := lineY
-                this.Width := lineWidth
-                this.Height := lineHeight
-                this.Words := words
-                this.Text := text
+                this.X := lineX, this.Y := lineY
+                this.Width := lineWidth, this.Height := lineHeight
+                this.Words := words, this.Text := text
                 this.Ptr := IOcrLine
             }
             __Delete() => ObjRelease(this.Ptr)
