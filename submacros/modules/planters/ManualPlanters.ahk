@@ -153,7 +153,7 @@ mp_UseGlitter(i, at_field := false) {
         }
     }
 
-    pos := nm_InventorySearch("glitter")
+    pos := nm_InventorySearch("glitter", "down", 30, "up")
     if !at_field {
         arrived := KeyWait("F14", PlanterRules.WalkTimeout)
         nm_endWalk()
