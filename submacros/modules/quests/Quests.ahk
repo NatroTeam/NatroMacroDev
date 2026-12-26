@@ -1,5 +1,4 @@
-nm_QuestSearch(QuestGiver, interruptible := false, &missing?)
-{
+nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
     global OCREngine, windowX, windowY, windowWidth, windowHeight
 
     missing := seen := false
@@ -97,8 +96,7 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?)
     return quest
 }
 
-FindQuestBounds(quest, screen, y, titleHeight, atEnd)
-{
+FindQuestBounds(quest, screen, y, titleHeight, atEnd) {
     Gdip_GetImageDimensions(screen, &width, &height)
     margin := Max(1, Floor(titleHeight/5))
     if y < 0 || y >= height || margin >= width || titleHeight <= 0
@@ -142,14 +140,12 @@ FindQuestBounds(quest, screen, y, titleHeight, atEnd)
     return true
 }
 
-nm_QuestBlue(ptr)
-{
+nm_QuestBlue(ptr) {
     rgb := NumGet(ptr, "UInt")
     return Abs(((rgb>>16)&255)-150)+Abs(((rgb>>8)&255)-195)+Abs((rgb&255)-222) <= 36
 }
 
-nm_QuestHeadingBelow(ptr, stride, rows)
-{
+nm_QuestHeadingBelow(ptr, stride, rows) {
     Loop rows {
         rgb := NumGet(ptr, "UInt")
         if ((rgb>>16)&255) >= 215 && ((rgb>>8)&255) >= 230 && (rgb&255) >= 235
@@ -159,8 +155,7 @@ nm_QuestHeadingBelow(ptr, stride, rows)
     return false
 }
 
-nm_QuestProgress(quest, copyToClipboard := false)
-{
+nm_QuestProgress(quest, copyToClipboard := false) {
     global OCREngine, windowX, windowY, windowWidth, windowHeight
 
     if !IsObject(quest)
@@ -243,8 +238,7 @@ nm_QuestProgress(quest, copyToClipboard := false)
 }
 
 
-nm_QuestRows(quest)
-{
+nm_QuestRows(quest) {
     global PolarBear, BlackBear, BuckoBee, RileyBee
     static maps := Map("Polar", PolarBear, "Black", BlackBear, "Bucko", BuckoBee, "Riley", RileyBee)
 
@@ -258,8 +252,7 @@ nm_QuestRows(quest)
     return []
 }
 
-nm_QuestObjectives(quest, progress)
-{
+nm_QuestObjectives(quest, progress) {
     actions := []
     if !(progress is Array) || !quest.HasOwnProp("Bars")
         return actions
@@ -284,8 +277,7 @@ nm_QuestObjectives(quest, progress)
     return actions
 }
 
-nm_QuestPetal()
-{
+nm_QuestPetal() {
     global ActiveQuest, QuestGatherFieldSlot
     if !IsSet(ActiveQuest) || !ActiveQuest || !ActiveQuest.Bars.Has(QuestGatherFieldSlot)
         return false
@@ -295,8 +287,7 @@ nm_QuestPetal()
     return !!RegExMatch(ActiveQuest.Bars[QuestGatherFieldSlot].Text, "i)\b(?:bloom\s+)?petals?\b")
 }
 
-nm_QuestTextField(text)
-{
+nm_QuestTextField(text) {
     global fieldnamelist
     text := Trim(RegExReplace(text, "\s+", " "))
     for field in fieldnamelist {
@@ -312,8 +303,7 @@ nm_QuestTextField(text)
     return ""
 }
 
-nm_QuestField(target)
-{
+nm_QuestField(target) {
     global FieldName1, HiveBees, FieldDefault
     static choices := Map("Red", [[35,"Pepper"], [15,"Rose"], [5,"Strawberry"], [0,"Mushroom"]]
         , "Blue", [[15,"Pine Tree"], [5,"Bamboo"], [0,"Blue Flower"]]
@@ -331,8 +321,7 @@ nm_QuestField(target)
     return FieldDefault.Has(field) && HiveBees >= gates.Get(field, 0) ? field : ""
 }
 
-nm_QuestStatus(quest)
-{
+nm_QuestStatus(quest) {
     global MainGui
     static previous := Map()
     key := quest.Giver "QuestProgress"
@@ -348,8 +337,7 @@ nm_QuestStatus(quest)
 
 nm_QuestInterrupted() => nm_NightInterrupt() || nm_MondoInterrupt() || nm_GatherBoostInterrupt()
 
-nm_QuestMobs(giver := "", target := "")
-{
+nm_QuestMobs(giver := "", target := "") {
     global QuestLadybugs, QuestRhinoBeetles, QuestSpider, QuestMantis, QuestScorpions, QuestWerewolf
     global BuckoRhinoBeetles, BuckoMantis, RileyLadybugs, RileyScorpions, RileyAll
     global LastBugrunLadybugs, LastBugrunRhinoBeetles, LastBugrunSpider, LastBugrunMantis, LastBugrunScorpions, LastBugrunWerewolf
@@ -379,8 +367,7 @@ nm_QuestMobs(giver := "", target := "")
     return ready
 }
 
-nm_QuestBoosterReady(color)
-{
+nm_QuestBoosterReady(color) {
     global LastBlueBoost, LastRedBoost, LastMountainBoost, LastCoconutDis
     coconut := BoostChaserCheck && CoconutBoosterCheck && CoconutDisCheck ? LastCoconutDis : 0
     last := Max(LastBlueBoost, LastRedBoost, LastMountainBoost, coconut)
@@ -388,8 +375,7 @@ nm_QuestBoosterReady(color)
         && nowUnix()-last > FieldBoosterMins*60
 }
 
-nm_QuestExecute(task)
-{
+nm_QuestExecute(task) {
     global QuestAnt, QuestGatherField, QuestGatherFieldSlot, RotateQuest, ActiveQuest
     static retry := Map()
     target := task.Target
@@ -440,8 +426,7 @@ nm_QuestExecute(task)
     return true
 }
 
-nm_Quest(QuestGiver := "")
-{
+nm_Quest(QuestGiver := "") {
     global PolarQuestCheck, BlackQuestCheck, BrownQuestCheck, RileyQuestCheck, BuckoQuestCheck, HoneyQuestCheck
     global QuestGatherField, QuestGatherFieldSlot, ActiveQuest, RotateQuest
     static givers := ["Polar", "Black", "Bucko", "Riley", "Brown", "Honey"]
@@ -509,8 +494,7 @@ nm_Quest(QuestGiver := "")
     return acted
 }
 
-nm_QuestGatherCheck(refresh := false)
-{
+nm_QuestGatherCheck(refresh := false) {
     global ActiveQuest, QuestGatherFieldSlot
     static max_misses := 3
 
@@ -557,8 +541,7 @@ nm_QuestGatherCheck(refresh := false)
     return false
 }
 
-nm_QuestVisit(giver, &nextQuest, &nextProgress)
-{
+nm_QuestVisit(giver, &nextQuest, &nextProgress) {
     global LastBlackQuest, LastBrownQuest
     static retry := Map(), retry_seconds := 300, bear_cooldown := 3600
     now := nowUnix()
@@ -586,8 +569,7 @@ nm_QuestVisit(giver, &nextQuest, &nextProgress)
     return true
 }
 
-nm_QuestTurnIn(quest, &nextQuest?, &nextProgress?)
-{
+nm_QuestTurnIn(quest, &nextQuest?, &nextProgress?) {
 	global LastBlackQuest, LastBrownQuest, TotalQuestsComplete, SessionQuestsComplete
 
 	if !IsObject(quest) || !quest.HasOwnProp("Giver")
