@@ -53,7 +53,7 @@ ba_saveSlot(index, changes) {
 ba_fieldNectar(field) => PlanterData.Has(field) ? PlanterData[field].Nectar : "None"
 
 ba_inventoryAt(field, name) {
-    nm_setShiftLock(0)
+    nm_setShiftLock(false)
     nm_Reset()
     nm_OpenMenu("itemmenu")
     nm_setStatus("Traveling", name " (" field ")")
@@ -227,12 +227,12 @@ ba_incrementHarvest() {
     IniWrite SessionPlantersCollected, PlanterRules.Config, "Status", "SessionPlantersCollected"
 }
 
-nm_gotoPlanter(location, waitEnd := 1) {
-    global HiveConfirmed := 0
+nm_gotoPlanter(location, waitEnd := true) {
+    global HiveConfirmed := false
 
     path := paths["gtp"][StrReplace(location, " ")]
 
-    nm_setShiftLock(0)
+    nm_setShiftLock(false)
 
     nm_createPath(path)
 
@@ -252,10 +252,10 @@ nm_planterSS() {
 
     Loop 3 {
         If (PlanterSS%A_Index%) {
-            nm_setShiftLock(0)
+            nm_setShiftLock(false)
             nm_Reset(nm_Reset(1, ((PlanterField%A_Index% = "Rose") || (PlanterField%A_Index% = "Pine Tree") || (PlanterField%A_Index% = "Pumpkin") || (PlanterField%A_Index% = "Cactus") || (PlanterField%A_Index% = "Spider")) ? min(20000, (60-HiveBees)*1000) : 0))
             nm_setStatus("Traveling", PlanterName%A_Index% " (" PlanterField%A_Index% ")")
-            nm_gotoPlanter(PlanterField%A_Index%, 1)
+            nm_gotoPlanter(PlanterField%A_Index%, true)
 
             sendinput "{" ZoomIn " 2}"
 
@@ -275,8 +275,8 @@ nm_planterSS() {
             nm_setStatus("Screenshot", (PlanterName%A_Index% . " (" . PlanterField%A_Index% . ")"))
             Sleep 2000
 
-            PlanterSS%A_Index%:=0
-            IniWrite 0, "settings\nm_config.ini", "Planters", "PlanterSS" A_Index
+            PlanterSS%A_Index%:=false
+            IniWrite false, "settings\nm_config.ini", "Planters", "PlanterSS" A_Index
         }
     }
 }
@@ -316,9 +316,9 @@ nm_PlanterDetection() {
         return 0
 }
 
-nm_PlanterTimeUpdate(FieldName, SetStatus := 1) {
+nm_PlanterTimeUpdate(FieldName, SetStatus := true) {
     global
-    local i, field, k, v, r:=0, PlanterGrowTime, PlanterBarProgress, CurrentPlanterBarProgress, NewPlanterBarProgress, VerifiedPlanterBarProgress
+    local i, field, k, v, r:=false, PlanterGrowTime, PlanterBarProgress, CurrentPlanterBarProgress, NewPlanterBarProgress, VerifiedPlanterBarProgress
 
     Loop 3 {
         i := A_Index
@@ -375,10 +375,10 @@ nm_PlanterTimeUpdate(FieldName, SetStatus := 1) {
                 sendinput "{" ZoomOut "}"
                 if (A_Index = 10) {
                     sendinput "{" RotLeft " 2}"
-                    r := 1
+                    r := true
                 }
             }
-            sendinput "{" RotDown " 4}" ((r = 1) ? "{" RotRight " 2}" : "")
+            sendinput "{" RotDown " 4}" (r ? "{" RotRight " 2}" : "")
             Sleep 500
         }
     }

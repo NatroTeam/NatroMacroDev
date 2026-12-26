@@ -32,10 +32,10 @@ mp_Planter() {
 
             empty := PlanterField%i% = "None"
             if empty
-                ba_saveSlot(i, {PlanterHarvestNow: 0})
+                ba_saveSlot(i, {PlanterHarvestNow: false})
 
             if empty || !MPuffModeA || !MPuffMode%i% || PlanterHarvestNow%i%
-                ba_saveSlot(i, {MPlanterHold: 0, MPlanterSmoking: 0})
+                ba_saveSlot(i, {MPlanterHold: false, MPlanterSmoking: false})
 
             if PlanterHarvestTime%i% >= PlanterRules.EmptyTime {
                 if limit || failed.Has(i)
@@ -141,12 +141,12 @@ mp_UseGlitter(i, at_field := false) {
     static menu_top := 150, menu_width := 306, min_height := 480, item_strip := 6
     static drag_x := 30, drag_y := 190, drag_speed := 5, variation := 10, search_direction := 5
 
-    nm_setShiftLock(0)
+    nm_setShiftLock(false)
     if !at_field {
         nm_Reset()
         nm_OpenMenu("itemmenu")
         nm_setStatus("Traveling", "Glitter: " PlanterName%i% " (" PlanterField%i% ")")
-        nm_gotoPlanter(PlanterField%i%, 0)
+        nm_gotoPlanter(PlanterField%i%, false)
     }
 
     pos := nm_InventorySearch("glitter")
@@ -209,8 +209,8 @@ mp_FinishCycle(i) {
         mp_NextCycle(i)
 
     ba_saveSlot(i, {PlanterName: "None", PlanterField: "None", PlanterNectar: "None",
-        PlanterGlitterC: 0, PlanterGlitter: 0, PlanterHarvestFull: "", PlanterHarvestTime: PlanterRules.EmptyTime,
-        PlanterHarvestNow: 0, MPlanterSmoking: 0})
+        PlanterGlitterC: false, PlanterGlitter: 0, PlanterHarvestFull: "", PlanterHarvestTime: PlanterRules.EmptyTime,
+        PlanterHarvestNow: false, MPlanterSmoking: false})
 }
 
 mp_HarvestPlanter(PlanterIndex) {
@@ -227,7 +227,7 @@ mp_HarvestPlanter(PlanterIndex) {
     MFieldName := PlanterField%PlanterIndex%
     label := MPlanterName " (" MFieldName ")"
 
-    nm_setShiftLock(0)
+    nm_setShiftLock(false)
     nm_Reset(nm_Reset(1, danger_fields.Has(MFieldName) ? Min(max_wait, (safe_bees-HiveBees)*ms_per_bee) : 0))
     nm_setStatus("Traveling", label)
     nm_gotoPlanter(MFieldName)
@@ -250,7 +250,7 @@ mp_HarvestPlanter(PlanterIndex) {
         if nowUnix() >= PlanterHarvestTime%PlanterIndex% {
             nm_setStatus("Holding", label)
             Sleep 2000
-            ba_saveSlot(PlanterIndex, {MPlanterHold: 1})
+            ba_saveSlot(PlanterIndex, {MPlanterHold: true})
         }
         return 1
     }

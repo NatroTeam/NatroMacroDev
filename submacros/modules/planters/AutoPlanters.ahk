@@ -21,7 +21,7 @@ ba_planter() {
         return
 
     for slot in ba_getSlots()
-        ba_saveSlot(slot.Index, {MPlanterHold: 0, MPlanterSmoking: 0})
+        ba_saveSlot(slot.Index, {MPlanterHold: false, MPlanterSmoking: false})
 
     if PlanterSS1 || PlanterSS2 || PlanterSS3
         nm_planterSS()
@@ -49,8 +49,8 @@ ba_getSlots() {
 
 ba_clearPlanterSlot(index) {
     ba_saveSlot(index, {PlanterName: "None", PlanterField: "None", PlanterNectar: "None",
-        PlanterHarvestTime: PlanterRules.EmptyTime, PlanterEstPercent: 0, PlanterHarvestNow: 0,
-        PlanterGlitter: 0, PlanterGlitterC: 0, PlanterHarvestFull: "", MPlanterHold: 0, MPlanterSmoking: 0})
+        PlanterHarvestTime: PlanterRules.EmptyTime, PlanterEstPercent: 0, PlanterHarvestNow: false,
+        PlanterGlitter: 0, PlanterGlitterC: false, PlanterHarvestFull: "", MPlanterHold: false, MPlanterSmoking: false})
 }
 
 ba_savePlacedPlanter(index, task) {
@@ -68,8 +68,8 @@ ba_savePlacedPlanter(index, task) {
     }
 
     ba_saveSlot(index, {PlanterName: task.Name, PlanterField: task.Field, PlanterNectar: task.Nectar,
-        PlanterHarvestTime: due, PlanterEstPercent: estimate, PlanterHarvestNow: 0,
-        PlanterHarvestFull: "", PlanterGlitterC: 0, PlanterGlitter: 0, MPlanterHold: 0, MPlanterSmoking: 0})
+        PlanterHarvestTime: due, PlanterEstPercent: estimate, PlanterHarvestNow: false,
+        PlanterHarvestFull: "", PlanterGlitterC: false, PlanterGlitter: 0, MPlanterHold: false, MPlanterSmoking: false})
 
     if PlanterMode = PlanterRules.Automatic {
         key := "Last" task.Nectar "Field"
@@ -374,7 +374,7 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?) {
         ; Combine compatible choices across nectars, keeping only
         ; plans with the smallest deficit at this priority to prevent lower
         ; prios from overriding it.
-        best_deficit := cycle ? (PlanterRules.DaySeconds+1)*(cap+1) : cap
+        best_deficit := cycle > 0 ? (PlanterRules.DaySeconds+1)*(cap+1) : cap
         next_states := Map()
         for used, state in states {
             for mask, option in options {
@@ -504,7 +504,7 @@ ba_harvestPlanter(slot) {
     nm_updateAction("Planters")
     wait := GatherPlanterLoot && mob_fields.Has(slot.Field) ? Min(max_wait, Max(0, bee_target-HiveBees)*wait_per_bee) : 0
 
-    nm_setShiftLock(0)
+    nm_setShiftLock(false)
     nm_Reset(1, wait)
     nm_setStatus("Traveling", slot.Name " (" slot.Field ")")
     nm_gotoPlanter(slot.Field)

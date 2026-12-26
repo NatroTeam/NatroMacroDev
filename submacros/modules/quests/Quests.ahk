@@ -346,11 +346,11 @@ nm_QuestMobs(giver := "", target := "") {
 
     if !target {
         if !giver || giver = "Polar"
-            QuestLadybugs := QuestRhinoBeetles := QuestSpider := QuestMantis := QuestScorpions := QuestWerewolf := 0
+            QuestLadybugs := QuestRhinoBeetles := QuestSpider := QuestMantis := QuestScorpions := QuestWerewolf := false
         if !giver || giver = "Bucko"
-            BuckoRhinoBeetles := BuckoMantis := 0
+            BuckoRhinoBeetles := BuckoMantis := false
         if !giver || giver = "Riley"
-            RileyLadybugs := RileyScorpions := RileyAll := 0
+            RileyLadybugs := RileyScorpions := RileyAll := false
         return false
     }
 
@@ -359,7 +359,7 @@ nm_QuestMobs(giver := "", target := "") {
     for mob, timer in timers {
         if (target != "All" && target != mob) || HiveBees < timer[2]
             continue
-        %prefix%%target% := 1
+        %prefix%%target% := true
         delay := Floor(timer[1]*(1-(MonsterRespawnTime ? MonsterRespawnTime : 0)*0.01))
         if nowUnix()-LastBugrun%mob% > delay
             ready := true
@@ -410,9 +410,9 @@ nm_QuestExecute(task) {
                 if HiveBees < 20
                     return false
                 nm_OpenMenu()
-                QuestAnt := 1
+                QuestAnt := true
                 try return nm_Ant()
-                finally QuestAnt := 0
+                finally QuestAnt := false
             }
             color := StrReplace(target, "Boost")
             if !nm_QuestBoosterReady(color)
@@ -443,7 +443,7 @@ nm_Quest(QuestGiver := "") {
             continue
         if nm_QuestInterrupted()
             return false
-        nm_setShiftLock(0)
+        nm_setShiftLock(false)
         quest := nm_QuestSearch(giver, true, &missing)
         if missing && %giver%QuestCheck
             quest := nm_QuestSearch(giver, true, &missing)
@@ -503,7 +503,7 @@ nm_QuestGatherCheck(refresh := false) {
 
     giver := ActiveQuest.Giver
     if refresh {
-        nm_setShiftLock(0)
+        nm_setShiftLock(false)
         loop max_misses {
             quest := nm_QuestSearch(giver)
             if quest && quest.Title = ActiveQuest.Title
