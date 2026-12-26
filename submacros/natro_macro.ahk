@@ -19489,7 +19489,7 @@ nm_confirmNight()
 	pBMArea := Gdip_BitmapFromScreen(windowX+300 "|" windowY+windowHeight//2+50 "|" windowWidth-600 "|" windowHeight//2-50) ; searches bottom middle of the screen with offset
 
 	for key, bitmap in bitmaps["confirm_night"] 
-		if Gdip_ImageSearch(pBMArea, bitmap) = 1
+		if Gdip_ImageSearch(pBMArea, bitmap,,,,,, 4) = 1
 			isNight := 1
 
 	Gdip_DisposeImage(pBMArea)
