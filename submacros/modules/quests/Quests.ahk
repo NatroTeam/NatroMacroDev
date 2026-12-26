@@ -1,0 +1,626 @@
+nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
+    global OCREngine, windowX, windowY, windowWidth, windowHeight
+
+    missing := seen := false
+    giver := StrTitle(Trim(QuestGiver))
+    switch giver {
+        case "Black", "Brown", "Polar":
+            giverHeading := giver " Bear"
+        case "Bucko", "Riley", "Honey":
+            giverHeading := giver " Bee"
+        default:
+            return 0
+    }
+
+    if !(hwnd := GetRobloxHWND())
+        return 0
+
+    if !nm_OpenMenu("questlog")
+        return 0
+    ActivateRoblox()
+    origin := GetYOffset(hwnd) + 150
+    if !GetRobloxClientPos(hwnd) || windowHeight <= origin + 50
+        return 0
+
+    previous := screen := quest := 0
+    expanded := false
+    Loop {
+        if (interruptible && nm_QuestInterrupted()) || !GetRobloxClientPos(hwnd)
+            break
+
+        ; Expanding near the bottom can scroll the title out of view.
+        if !previous {
+            start := A_Index
+            MouseMove windowX + 30, windowY + origin + 50
+            Loop 50 {
+                SendInput "{WheelUp}"
+                Sleep 25
+            }
+            Sleep 200
+        }
+
+        width := Min(windowWidth, 512)
+        height := windowHeight - origin
+        if width < 100 || height <= 50
+            break
+
+        screen := Gdip_BitmapFromScreen(windowX "|" windowY + origin "|" width "|" height)
+        if screen <= 1
+            break
+
+        strip := Gdip_CloneBitmapArea(screen, 30, 30, 60, Min(400, height - 30))
+        if !strip
+            break
+
+        atEnd := previous && Gdip_ImageSearch(strip, previous, , , , , , 10) = 1
+        if previous
+            Gdip_DisposeImage(previous)
+        previous := strip
+
+        lines := OCREngine.ReadFromGpBitmap(screen).Lines
+
+        for line in lines {
+            title := Trim(line.Text)
+            if InStr(title, giverHeading) != 1
+                continue
+
+            seen := true
+            separator := InStr(title, ":")
+            if !(separator && Trim(SubStr(title, 1, separator - 1)) = giverHeading)
+                && !(giver = "Honey" && RegExMatch(title, "i)^Honey Bee['\x{2019}]s Honey Hunt$"))
+                continue
+
+            y := Ceil(line.Y + line.Height)
+            candidate := {Giver: giver, Title: title, X: line.X, Y: origin + y}
+            if FindQuestBounds(candidate, screen, y, line.Height, atEnd, &collapsed) {
+                quest := candidate
+                break 2
+            }
+            if collapsed && !expanded && WinActive("ahk_id " hwnd) {
+                MouseMove windowX + Round(line.X + line.Width / 2), windowY + origin + Round(line.Y + line.Height / 2)
+                Sleep 100
+                Click
+                Sleep 300
+                expanded := true
+                Gdip_DisposeImage(previous)
+                Gdip_DisposeImage(screen)
+                previous := screen := 0
+                continue 2
+            }
+        }
+
+        if A_Index - start >= 69 && !atEnd
+            break
+
+        if atEnd {
+            missing := !seen
+            break
+        }
+
+        Gdip_DisposeImage(screen)
+        screen := 0
+        MouseMove windowX + 30, windowY + origin + 50
+        SendInput "{WheelDown}"
+        Sleep 500
+    }
+
+    if screen > 1
+        Gdip_DisposeImage(screen)
+    if previous
+        Gdip_DisposeImage(previous)
+
+    return quest
+}
+
+FindQuestBounds(quest, screen, y, titleHeight, atEnd, &collapsed?) {
+    collapsed := false
+    Gdip_GetImageDimensions(screen, &width, &height)
+    margin := Max(1, Floor(titleHeight / 5))
+    if y < 0 || y >= height || margin >= width || titleHeight <= 0
+        return false
+    if Gdip_LockBits(screen, 0, 0, width, height, &stride, &scan0, &data, 1)
+        return false
+
+    edge := scan0 + margin * 4
+    top := y
+    limit := Min(height, y + Ceil(titleHeight * 2) + 1)
+
+    while top < limit && !nm_QuestBlue(edge + top * stride) {
+        rgb := NumGet(edge + top * stride, "UInt")
+        if Abs(((rgb >> 16) & 255) - 109) + Abs(((rgb >> 8) & 255) - 147) + Abs((rgb & 255) - 170) <= 36 {
+            mid := y - Ceil(titleHeight / 2)
+            collapsed := mid >= 0 && nm_QuestHeadingBelow(edge + mid * stride, stride, 1)
+            Gdip_UnlockBits(screen, &data)
+            return false
+        }
+        top++
+    }
+
+    if top = limit {
+        Gdip_UnlockBits(screen, &data)
+        return false
+    }
+
+    panelWidth := Max(margin, Floor(quest.X))
+    first := scan0 + top * stride
+    while panelWidth < width && nm_QuestBlue(first + panelWidth * 4)
+        panelWidth++
+
+    bottom := top
+    while bottom < height && nm_QuestBlue(edge + bottom * stride)
+        bottom++
+
+    valid := panelWidth > quest.X && panelWidth < width
+        && bottom - top >= titleHeight && bottom < height
+        && nm_QuestBlue(scan0 + (bottom - 1) * stride + (panelWidth // 2) * 4)
+        && (atEnd || nm_QuestHeadingBelow(edge + bottom * stride, stride, Min(height - bottom, Ceil(titleHeight * 2))))
+
+    Gdip_UnlockBits(screen, &data)
+    if !valid
+        return false
+
+    quest.Top := quest.Y + top - y
+    quest.Width := panelWidth
+    quest.Height := bottom - top
+    return true
+}
+
+nm_QuestBlue(ptr) {
+    argb := NumGet(ptr, "UInt")
+    return Abs(((argb >> 16) & 255) - 150) + Abs(((argb >> 8) & 255) - 195) + Abs((argb & 255) - 222) <= 36
+}
+
+nm_QuestHeadingBelow(ptr, stride, rows) {
+    Loop rows {
+        argb := NumGet(ptr, "UInt")
+        if ((argb >> 16) & 255) >= 215 && ((argb >> 8) & 255) >= 230 && (argb & 255) >= 235
+            return true
+        ptr += stride
+    }
+    return false
+}
+
+nm_QuestProgress(quest, copyToClipboard := false) {
+    global OCREngine, windowX, windowY, windowWidth, windowHeight
+
+    if !IsObject(quest)
+        return false
+
+    quest.Complete := false
+
+    if !GetRobloxClientPos()
+        return false
+
+    width := quest.Width
+    height := quest.Height
+
+    if width < 4 || height <= 0 || quest.Top < 0 || width > windowWidth || quest.Top + height > windowHeight
+        return false
+
+    crop := Gdip_BitmapFromScreen(windowX "|" windowY + quest.Top "|" width "|" height)
+    if crop <= 1
+        return false
+
+    bars := []
+    try {
+        if Gdip_LockBits(crop, 0, 0, width, height, &stride, &scan0, &data, 1)
+            return false
+
+        try {
+            middle := (width // 2) * 4
+            gap := NumGet(scan0 + middle, "UInt") & 0xFFFFFF
+            top := -1
+            Loop height {
+                y := A_Index - 1
+                pixel := NumGet(scan0 + y * stride + middle, "UInt") & 0xFFFFFF
+                if pixel != gap {
+                    if top < 0
+                        top := y
+                } else if top >= 0 {
+                    bars.Push({Top: top, Bottom: y, Text: ""})
+                    top := -1
+                }
+            }
+            if top >= 0 || !bars.Length
+                return false
+        } finally {
+            Gdip_UnlockBits(crop, &data)
+        }
+
+        result := OCREngine.ReadFromGpBitmap(crop)
+        for line in result.Lines {
+            center := line.Y + line.Height / 2
+            for bar in bars {
+                if center >= bar.Top && center < bar.Bottom {
+                    bar.Text .= " " line.Text
+                    break
+                }
+            }
+        }
+    } finally {
+        Gdip_DisposeImage(crop)
+    }
+
+    expected := nm_QuestRows(quest).Length
+    if expected && expected != bars.Length
+        return false
+
+    unfinished := []
+    for index, bar in bars {
+        if !Trim(bar.Text)
+            return false
+        bar.Done := !!RegExMatch(bar.Text, "i)\bComplete\s*!")
+        if !bar.Done
+            unfinished.Push(index)
+    }
+
+    quest.Bars := bars
+    quest.Complete := !unfinished.Length
+    return unfinished.Length ? unfinished : true
+}
+
+
+nm_QuestRows(quest) {
+    global PolarBear, BlackBear, BuckoBee, RileyBee
+    static maps := Map("Polar", PolarBear, "Black", BlackBear, "Bucko", BuckoBee, "Riley", RileyBee)
+
+    title := Trim(SubStr(quest.Title, InStr(quest.Title, ":") + 1))
+
+    if maps.Has(quest.Giver) {
+        for key, entries in maps[quest.Giver]
+            if key = title
+                return entries
+    }
+    return []
+}
+
+nm_QuestObjectives(quest, progress) {
+    actions := []
+    if !(progress is Array) || !quest.HasOwnProp("Bars")
+        return actions
+
+    pending := Map()
+    for slot in progress
+        pending[slot] := true
+
+    rows := nm_QuestRows(quest)
+    if !rows.Length {
+        for slot in progress {
+            target := nm_QuestTextField(quest.Bars[slot].Text)
+            if target
+                rows.Push([slot, "Collect", target])
+        }
+    }
+
+    for row in rows {
+        if pending.Has(row[1])
+            actions.Push({Slot: row[1], Action: row[2], Target: row[3]})
+    }
+    return actions
+}
+
+nm_QuestPetal() {
+    global ActiveQuest, QuestGatherFieldSlot
+    if !IsSet(ActiveQuest) || !ActiveQuest || !ActiveQuest.Bars.Has(QuestGatherFieldSlot)
+        return false
+    for row in nm_QuestRows(ActiveQuest)
+        if row[1] = QuestGatherFieldSlot && row.Length >= 4 && row[4] = "Petal"
+            return true
+    return !!RegExMatch(ActiveQuest.Bars[QuestGatherFieldSlot].Text, "i)\b(?:bloom\s+)?petals?\b")
+}
+
+nm_QuestTextField(text) {
+    global fieldnamelist
+    text := Trim(RegExReplace(text, "\s+", " "))
+    for field in fieldnamelist {
+        if RegExMatch(text, "i)\b" field "\s+(Field|Patch|Forest)\b")
+            return field
+    }
+    if RegExMatch(text, "i)\b(Red|Blue|White) Pollen\b", &color)
+        return StrTitle(color[1])
+    if RegExMatch(text, "i)\bbloom\s+petals?\b")
+        return "Any"
+    if RegExMatch(text, "i)\b(Pollen|Honey Tokens)\b") && !InStr(text, " from ")
+        return "Any"
+    return ""
+}
+
+nm_QuestField(target) {
+    global FieldName1, HiveBees, FieldDefault
+    static choices := Map("Red", [[35,"Pepper"], [15,"Rose"], [5,"Strawberry"], [0,"Mushroom"]]
+        , "Blue", [[15,"Pine Tree"], [5,"Bamboo"], [0,"Blue Flower"]]
+        , "White", [[10,"Pineapple"], [5,"Spider"], [0,"Sunflower"]])
+    static gates := Map("Spider",5, "Strawberry",5, "Bamboo",5, "Pineapple",10, "Stump",10
+        , "Cactus",15, "Pumpkin",15, "Pine Tree",15, "Rose",15, "Mountain Top",25, "Coconut",35, "Pepper",35)
+
+    field := target = "Any" ? FieldName1 : target
+    for option in choices.Get(target, []) {
+        if HiveBees >= option[1] {
+            field := option[2]
+            break
+        }
+    }
+    return FieldDefault.Has(field) && HiveBees >= gates.Get(field, 0) ? field : ""
+}
+
+nm_QuestStatus(quest) {
+    global MainGui
+    static previous := Map()
+    key := quest.Giver "QuestProgress"
+    message := quest.Title
+    for index, bar in quest.Bars
+        message .= "|" index ". " (bar.Done ? "Complete" : "Incomplete")
+    if previous.Get(key, "") = message
+        return
+    IniWrite message, "settings\nm_config.ini", "Quests", key
+    MainGui[key].Text := StrReplace(message, "|", chr(10))
+    previous[key] := message
+}
+
+nm_QuestInterrupted() => nm_NightInterrupt() || nm_MondoInterrupt() || nm_GatherBoostInterrupt()
+
+nm_QuestMobs(giver := "", target := "") {
+    global QuestLadybugs, QuestRhinoBeetles, QuestSpider, QuestMantis, QuestScorpions, QuestWerewolf
+    global BuckoRhinoBeetles, BuckoMantis, RileyLadybugs, RileyScorpions, RileyAll
+    global LastBugrunLadybugs, LastBugrunRhinoBeetles, LastBugrunSpider, LastBugrunMantis, LastBugrunScorpions, LastBugrunWerewolf
+    static timers := Map("Ladybugs", [330,0], "RhinoBeetles", [330,0], "Spider", [1830,5]
+        , "Mantis", [1230,10], "Scorpions", [1230,15], "Werewolf", [3630,15])
+
+    if !target {
+        if !giver || giver = "Polar"
+            QuestLadybugs := QuestRhinoBeetles := QuestSpider := QuestMantis := QuestScorpions := QuestWerewolf := false
+        if !giver || giver = "Bucko"
+            BuckoRhinoBeetles := BuckoMantis := false
+        if !giver || giver = "Riley"
+            RileyLadybugs := RileyScorpions := RileyAll := false
+        return false
+    }
+
+    prefix := giver = "Polar" ? "Quest" : giver
+    ready := false
+    for mob, timer in timers {
+        if (target != "All" && target != mob) || HiveBees < timer[2]
+            continue
+        %prefix%%target% := true
+        delay := Floor(timer[1] * (1 - (MonsterRespawnTime ? MonsterRespawnTime : 0) * 0.01))
+        if nowUnix() - LastBugrun%mob% > delay
+            ready := true
+    }
+    return ready
+}
+
+nm_QuestBoosterReady(color) {
+    global LastBlueBoost, LastRedBoost, LastMountainBoost, LastCoconutDis
+    coconut := BoostChaserCheck && CoconutBoosterCheck && CoconutDisCheck ? LastCoconutDis : 0
+    last := Max(LastBlueBoost, LastRedBoost, LastMountainBoost, coconut)
+    return HiveBees >= (color = "Blue" ? 4 : 5) && nowUnix() - Last%color%Boost > 2700
+        && nowUnix() - last > FieldBoosterMins * 60
+}
+
+nm_QuestExecute(task) {
+    global QuestAnt, QuestGatherField, QuestGatherFieldSlot, RotateQuest, ActiveQuest
+    static retry := Map()
+    target := task.Target
+    if nm_QuestInterrupted()
+        return false
+
+    switch task.Action {
+        case "Collect":
+            if task.Quest.Giver = "Honey"
+                return false
+            field := nm_QuestField(target)
+            if !field
+                return false
+            QuestGatherField := field
+            QuestGatherFieldSlot := task.Slot
+            RotateQuest := task.Quest.Giver
+            ActiveQuest := task.Quest
+
+        case "Kill":
+            nm_OpenMenu()
+            nm_Bugrun()
+
+        case "Feed":
+            if nowUnix() < retry.Get(target, 0)
+                return false
+            nm_OpenMenu()
+            nm_updateAction("Quest")
+            retry[target] := nowUnix() + 300
+            return nm_Feed(target)
+        case "Get":
+            if target = "Ant" {
+                if HiveBees < 20
+                    return false
+                nm_OpenMenu()
+                QuestAnt := true
+                try return nm_Ant()
+                finally QuestAnt := false
+            }
+            color := StrReplace(target, "Boost")
+            if !nm_QuestBoosterReady(color)
+                return false
+            nm_OpenMenu()
+            nm_updateAction("Booster")
+            nm_toBooster(color)
+        default:
+            return false
+    }
+    return true
+}
+
+nm_Quest(QuestGiver := "") {
+    global PolarQuestCheck, BlackQuestCheck, BrownQuestCheck, RileyQuestCheck, BuckoQuestCheck, HoneyQuestCheck
+    global QuestGatherField, QuestGatherFieldSlot, ActiveQuest, RotateQuest
+    static givers := ["Polar", "Black", "Bucko", "Riley", "Brown", "Honey"]
+
+    QuestGatherField := "None"
+    QuestGatherFieldSlot := ActiveQuest := 0
+    RotateQuest := ""
+    nm_QuestMobs()
+    queue := Map("Feed", [], "Get", [], "Kill", [], "Collect", [], "Any", [])
+    acted := false
+    requested := Trim(QuestGiver)
+    for giver in givers {
+        if (requested ? giver != requested : !%giver%QuestCheck)
+            continue
+        if nm_QuestInterrupted()
+            return false
+        nm_setShiftLock(false)
+        quest := nm_QuestSearch(giver, true, &missing)
+        if missing && %giver%QuestCheck
+            quest := nm_QuestSearch(giver, true, &missing)
+
+        if missing && %giver%QuestCheck {
+            if !nm_QuestVisit(giver, &quest, &progress)
+                continue
+            acted := true
+        } else if !quest || !(progress := nm_QuestProgress(quest))
+            continue
+
+        nm_QuestStatus(quest)
+        if nm_QuestInterrupted()
+            return false
+        if !(progress is Array) {
+            if !nm_QuestTurnIn(quest, &nextQuest, &nextProgress)
+                continue
+            acted := true
+            quest := nextQuest
+            progress := nextProgress
+            nm_QuestStatus(quest)
+        }
+
+        for task in nm_QuestObjectives(quest, progress) {
+            if task.Action = "Kill" && !nm_QuestMobs(giver, task.Target)
+                continue
+            task.Quest := quest
+            queue[task.Target = "Any" ? "Any" : task.Action].Push(task)
+        }
+    }
+
+    for priority in ["Feed", "Get", "Kill", "Collect", "Any"] {
+        tried := Map()
+        for task in queue[priority] {
+            if nm_QuestInterrupted()
+                return false
+            if tried.Has(task.Target)
+                continue
+            tried[task.Target] := true
+            if !nm_QuestExecute(task)
+                continue
+            if task.Action = "Collect"
+                return true
+            acted := true
+            break
+        }
+    }
+    return acted
+}
+
+nm_QuestGatherCheck(refresh := false) {
+    global ActiveQuest, QuestGatherFieldSlot
+    static max_misses := 3
+
+    if !ActiveQuest
+        return false
+
+    giver := ActiveQuest.Giver
+    if refresh {
+        nm_setShiftLock(false)
+        loop max_misses {
+            quest := nm_QuestSearch(giver)
+            if quest && quest.Title = ActiveQuest.Title
+                break
+            if A_Index = max_misses || nm_QuestInterrupted()
+                return false
+        }
+        quest.Bars := ActiveQuest.Bars
+        ActiveQuest := quest
+        ActiveQuest.Misses := 0
+    }
+
+    progress := nm_QuestProgress(ActiveQuest)
+    if !progress {
+        misses := ActiveQuest.HasOwnProp("Misses") ? ActiveQuest.Misses : 0
+        ActiveQuest.Misses := misses + 1
+        return ActiveQuest.Misses < max_misses
+    }
+
+    ActiveQuest.Misses := 0
+    nm_QuestMobs(giver)
+    nm_QuestStatus(ActiveQuest)
+    if !(progress is Array)
+        return false
+
+    for task in nm_QuestObjectives(ActiveQuest, progress) {
+        if task.Action = "Kill"
+            nm_QuestMobs(giver, task.Target)
+    }
+
+    for slot in progress {
+        if slot = QuestGatherFieldSlot
+            return true
+    }
+    return false
+}
+
+nm_QuestVisit(giver, &nextQuest, &nextProgress) {
+    global LastBlackQuest, LastBrownQuest
+    static retry := Map(), retry_seconds := 300, bear_cooldown := 3600
+    now := nowUnix()
+
+    if nm_QuestInterrupted() || now < retry.Get(giver, 0)
+        return false
+
+    if (giver = "Black" && now - LastBlackQuest <= bear_cooldown)
+        || (giver = "Brown" && now - LastBrownQuest <= bear_cooldown)
+        return false
+
+    nm_updateAction("Quest")
+    nm_OpenMenu()
+    nm_gotoQuestgiver(giver)
+
+    retry[giver] := nowUnix() + retry_seconds
+    nextQuest := nm_QuestSearch(giver, true)
+    if !nextQuest || !((nextProgress := nm_QuestProgress(nextQuest)) is Array)
+        return false
+
+    retry.Delete(giver)
+
+    nm_setStatus("Starting", nextQuest.Title)
+    
+    return true
+}
+
+nm_QuestTurnIn(quest, &nextQuest?, &nextProgress?) {
+	global LastBlackQuest, LastBrownQuest, TotalQuestsComplete, SessionQuestsComplete
+
+	if !IsObject(quest) || !quest.HasOwnProp("Giver")
+		return false
+
+	giver := quest.Giver
+	if !quest.HasOwnProp("Complete")
+		nm_QuestProgress(quest)
+
+	if !quest.Complete || !nm_QuestVisit(giver, &nextQuest, &nextProgress)
+		return false
+
+	quest.Complete := false
+	if giver = "Honey"
+		return true
+
+	if giver = "Black" {
+		LastBlackQuest := nowUnix()
+		IniWrite LastBlackQuest, "settings\nm_config.ini", "Quests", "LastBlackQuest"
+	} else if giver = "Brown" {
+		LastBrownQuest := nowUnix()
+		IniWrite LastBrownQuest, "settings\nm_config.ini", "Quests", "LastBrownQuest"
+	}
+
+	TotalQuestsComplete++
+	SessionQuestsComplete++
+
+	PostSubmacroMessage("StatMonitor", 0x5555, 5, 1)
+	IniWrite(TotalQuestsComplete, "settings\nm_config.ini", "Status", "TotalQuestsComplete")
+	IniWrite(SessionQuestsComplete, "settings\nm_config.ini", "Status", "SessionQuestsComplete")
+	return true
+}
