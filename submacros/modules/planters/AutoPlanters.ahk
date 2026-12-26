@@ -129,7 +129,7 @@ ba_harvestReady(queue) {
     return true
 }
 
-ba_occupied(slots) {
+ba_FieldPlanterInUseCheck(slots) {
     blocked := Map(), blocked.CaseSense := false
 
     for slot in slots {
@@ -145,7 +145,7 @@ ba_fillSlots(levels) {
     global MaxAllowedPlanters
     static skipped := Map()
 
-    slots := ba_getSlots(), blocked := ba_occupied(slots), free := []
+    slots := ba_getSlots(), blocked := ba_FieldPlanterInUseCheck(slots), free := []
 
     for slot in slots
         if slot.Name = "None"
