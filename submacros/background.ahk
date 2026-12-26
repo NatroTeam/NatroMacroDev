@@ -23,6 +23,8 @@ You should have received a copy of the license along with Natro Macro. If not, p
 #Include "DurationFromSeconds.ahk"
 #Include "nowUnix.ahk"
 #include "ErrorHandling.ahk"
+#Include "OCRInit.ahk"
+
 SetWorkingDir A_ScriptDir "\.."
 
 if (A_Args.Length = 0)
@@ -48,6 +50,7 @@ ConvertBalloon := A_Args[10]
 NightMemoryMatchCheck := A_Args[11]
 ;LastNightMemoryMatch := A_Args[12] not in use
 
+OCREngine := OCRInit()
 pToken := Gdip_Startup()
 bitmaps := Map(), bitmaps.CaseSense := 0
 #Include "%A_ScriptDir%\..\nm_image_assets\offset\bitmaps.ahk"
@@ -69,6 +72,7 @@ loop {
 	nm_deathCheck()
 	nm_guidCheck()
 	nm_popStarCheck()
+	nm_StickbugCheck()
 	nm_CheckNight()
 	nm_backpackPercentFilter()
 	nm_guidingStarDetect()
@@ -173,6 +177,42 @@ nm_popStarCheck(){
 				PostMessage 0x5556, 1, 1
 			}
 		}
+	}
+}
+
+nm_StickbugCheck() {
+	global windowX, windowY, windowWidth, windowHeight, offsetY, state, OCREngine
+	static lastStickDetected := false, amuletShown := false
+	if ((nowUnix() - lastStickDetected) < 5) {
+		return
+	}
+	; window for detecting the tier + amulet text
+	x := windowX + (4 * windowWidth) // 10
+	y := windowY + offsetY + (3 * windowHeight) // 10
+	w := (2 * windowWidth) // 10
+	h := (15 * windowHeight) // 100
+	pBMScreen := Gdip_BitmapFromScreen(x "|" y "|" w "|" h)
+	if !pBMScreen {
+		return
+	}
+	text := ""
+	try {
+		text := OCREngine.ReadFromGpBitmap(pBMScreen, 10, true)
+	} catch {
+		return
+	} finally {
+		Gdip_DisposeImage(pBMScreen)
+	}
+	if InStr(text, "stick bug amulet") {
+		if (!amuletShown) {
+			amuletShown := 1
+			lastStickDetected := nowUnix()
+			if WinExist("natro_macro ahk_class AutoHotkey") {
+				Send_WM_COPYDATA("Detected: Stick Bug Amulet", "natro_macro ahk_class AutoHotkey", 2)
+			}
+		}
+	} else {
+		amuletShown := 0
 	}
 }
 
