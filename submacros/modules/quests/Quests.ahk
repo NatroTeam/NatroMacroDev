@@ -141,14 +141,14 @@ FindQuestBounds(quest, screen, y, titleHeight, atEnd) {
 }
 
 nm_QuestBlue(ptr) {
-    rgb := NumGet(ptr, "UInt")
-    return Abs(((rgb>>16)&255)-150)+Abs(((rgb>>8)&255)-195)+Abs((rgb&255)-222) <= 36
+    argb := NumGet(ptr, "UInt")
+    return Abs(((argb>>16)&255)-150)+Abs(((argb>>8)&255)-195)+Abs((argb&255)-222) <= 36
 }
 
 nm_QuestHeadingBelow(ptr, stride, rows) {
     Loop rows {
-        rgb := NumGet(ptr, "UInt")
-        if ((rgb>>16)&255) >= 215 && ((rgb>>8)&255) >= 230 && (rgb&255) >= 235
+        argb := NumGet(ptr, "UInt")
+        if ((argb>>16)&255) >= 215 && ((argb>>8)&255) >= 230 && (argb&255) >= 235
             return true
         ptr += stride
     }
