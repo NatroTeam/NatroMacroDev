@@ -27,14 +27,17 @@ global PlanterSS1, PlanterSS2, PlanterSS3
 
 nm_planter() => (mp_Planter(), ba_planter())
 
-ba_interrupted() {
+ba_interrupted(placing := false) {
     global AutoFieldBoostActive, FieldLastBoosted, FieldLastBoostedBy
     if PlanterMode = PlanterRules.Automatic && AutoFieldBoostActive && FieldLastBoostedBy = "dice" {
         elapsed := nowUnix() - FieldLastBoosted
         if elapsed > PlanterRules.DiceWindowStart && elapsed < PlanterRules.DiceWindowEnd
             return true
     }
-    return nm_NightInterrupt() || nm_MondoInterrupt() || nm_GatherBoostInterrupt()
+    ; Finish the remaining manual slots after using glitter on a planter.
+    planterGlitter := placing && PlanterMode = PlanterRules.Manual
+        && (LastGlitter = PlanterGlitter1 || LastGlitter = PlanterGlitter2 || LastGlitter = PlanterGlitter3)
+    return nm_NightInterrupt() || nm_MondoInterrupt() || nm_GatherBoostInterrupt(planterGlitter)
 }
 
 ba_saveSlot(index, changes) {
@@ -136,7 +139,7 @@ ba_placePlanter(task) {
     global OCREngine, windowX, windowY
     static inventory_x := 1, inventory_y := 2
 
-    if ba_interrupted()
+    if ba_interrupted(true)
         return "Interrupted"
 
     nm_updateAction("Planters")
@@ -145,7 +148,7 @@ ba_placePlanter(task) {
     if !IsObject(pos)
         return pos
 
-    if ba_interrupted() || !ActivateRoblox() || !GetRobloxClientPos()
+    if ba_interrupted(true) || !ActivateRoblox() || !GetRobloxClientPos()
         return "Interrupted"
 
     nm_setStatus("Placing", task.Name)

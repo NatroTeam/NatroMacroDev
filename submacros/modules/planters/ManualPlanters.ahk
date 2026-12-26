@@ -136,63 +136,48 @@ mp_PlantPlanter(i) {
 
 mp_UseGlitter(i, at_field := false) {
     global
-    local pos, hwnd, offset_y, screen, area, found, row, now, due
-    static attempts := 10, ready_frames := 40, retry_ms := 50, remaining_factor := 0.75
-    static menu_top := 150, menu_width := 306, min_height := 480, item_strip := 6
-    static drag_x := 30, drag_y := 190, drag_speed := 5, variation := 10, search_direction := 5
+    local pos, arrived, now, due, field := PlanterField%i%
+    static remaining_factor := 0.75, drag_speed := 5, boost_checks := 10
+
+    if nm_fieldBoostCheck(field)
+        return 0
 
     nm_setShiftLock(false)
     if !at_field {
         nm_Reset()
         nm_OpenMenu("itemmenu")
-        nm_setStatus("Traveling", "Glitter: " PlanterName%i% " (" PlanterField%i% ")")
-        nm_gotoPlanter(PlanterField%i%, false)
+        nm_setStatus("Traveling", "Glitter: " PlanterName%i% " (" field ")")
+        if !nm_gotoPlanter(field, false) {
+            nm_endWalk()
+            return 0
+        }
     }
 
     pos := nm_InventorySearch("glitter")
+    if !at_field {
+        arrived := KeyWait("F14", PlanterRules.WalkTimeout)
+        nm_endWalk()
+        if !arrived
+            return 0
+    }
+
     if !pos {
         nm_setStatus("Missing", "Glitter")
         return 0
     }
 
-    GetRobloxClientPos()
-    MouseMove windowX+pos[1], windowY+pos[2]
-    KeyWait "F14", PlanterRules.WalkTimeout
-    nm_endWalk()
+    if !ActivateRoblox() || !GetRobloxClientPos()
+        return 0
 
-    hwnd := GetRobloxHWND()
-    offset_y := GetYOffset(hwnd)
-    loop attempts {
-        if !GetRobloxClientPos(hwnd)
-            return 0
-
-        area := windowX "|" windowY+offset_y+menu_top "|" menu_width "|" Max(min_height, windowHeight-offset_y-menu_top)
-        screen := Gdip_BitmapFromScreen(area)
-
-        if A_Index = 1 {
-            loop ready_frames {
-                if Gdip_ImageSearch(screen, bitmaps["item"], , , , item_strip, , 2) = 1
-                    break
-
-                Gdip_DisposeImage(screen)
-                if A_Index = ready_frames {
-                    nm_setStatus("Missing", "Glitter")
-                    return 0
-                }
-
-                Sleep retry_ms
-                screen := Gdip_BitmapFromScreen(area)
-            }
-        }
-
-        found := Gdip_ImageSearch(screen, bitmaps["glitter"], &pos, , , menu_width, , variation, , search_direction)
-        Gdip_DisposeImage(screen)
-        if found != 1
-            break
-
-        row := SubStr(pos, InStr(pos, ",")+1)
-        MouseClickDrag "Left", windowX+drag_x, windowY+row+drag_y, windowX+windowWidth//2, windowY+windowHeight//2, drag_speed
+    MouseClickDrag "Left", windowX + pos[1], windowY + pos[2], windowX + windowWidth // 2, windowY + windowHeight // 2, drag_speed
+    loop boost_checks {
         Sleep PlanterRules.FrameMs
+        if nm_fieldBoostCheck(field)
+            break
+        if A_Index = boost_checks {
+            nm_setStatus("Unconfirmed", "Glitter: " field)
+            return 0
+        }
     }
 
     nm_setStatus("Boosted", "Glitter: " PlanterName%i%)

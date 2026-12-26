@@ -11530,7 +11530,7 @@ nm_BugrunInterrupt() {
 			|| (RileyQuestCheck && RileyQuestGatherInterruptCheck && RileyAll))
 			&& ((now-LastBugrunWerewolf)>floor(3630*multiplier))))
 }
-nm_GatherBoostInterrupt() => (now := nowUnix(), ((now-GatherFieldBoostedStart<900) || (now-LastGlitter<900) || nm_boostBypassCheck()))
+nm_GatherBoostInterrupt(ignoreGlitter := false) => (now := nowUnix(), ((now - GatherFieldBoostedStart < 900) || (!ignoreGlitter && now - LastGlitter < 900) || nm_boostBypassCheck()))
 nm_MemoryMatchInterrupt() {
 	global MemoryMatchInterruptCheck
 	now := nowUnix()
