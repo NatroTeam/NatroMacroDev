@@ -27,8 +27,7 @@ global PlanterSS1, PlanterSS2, PlanterSS3
 
 nm_planter() => (mp_Planter(), ba_planter())
 
-ba_interrupted()
-{
+ba_interrupted() {
     global AutoFieldBoostActive, FieldLastBoosted, FieldLastBoostedBy
     if PlanterMode = PlanterRules.Automatic && AutoFieldBoostActive && FieldLastBoostedBy = "dice" {
         elapsed := nowUnix() - FieldLastBoosted
@@ -38,8 +37,7 @@ ba_interrupted()
     return nm_NightInterrupt() || nm_MondoInterrupt() || nm_GatherBoostInterrupt()
 }
 
-ba_saveSlot(index, changes)
-{
+ba_saveSlot(index, changes) {
     global
     local prefix, value, key
 
@@ -54,8 +52,7 @@ ba_saveSlot(index, changes)
 
 ba_fieldNectar(field) => PlanterData.Has(field) ? PlanterData[field].Nectar : "None"
 
-ba_inventoryAt(field, name)
-{
+ba_inventoryAt(field, name) {
     nm_setShiftLock(0)
     nm_Reset()
     nm_OpenMenu("itemmenu")
@@ -82,8 +79,7 @@ ba_inventoryAt(field, name)
     return pos
 }
 
-ba_PlanterPrompt(choice)
-{
+ba_PlanterPrompt(choice) {
     global windowX, windowY, windowWidth, windowHeight
     static prompt_width := 500, prompt_height := 200, top_offset := 75
     static prompt_timeout := 10000, clear_timeout := 15000, stable_frames := 2
@@ -101,11 +97,13 @@ ba_PlanterPrompt(choice)
         x := windowX + (windowWidth-prompt_width)//2
         y := windowY + windowHeight//2 - top_offset
         screen := Gdip_BitmapFromScreen(x "|" y "|" prompt_width "|" prompt_height)
+
         if screen <= 1 {
             clear := 0
             Sleep PlanterRules.PollMs
             continue
         }
+
         ocr_lines := 0
         found := nm_textPrompt(screen, choice, &dx, &dy, &ocr_lines)
         visible := found || (clicked && nm_textPrompt(screen, choice = "Yes" ? "No" : "Yes", , , &ocr_lines))
@@ -134,8 +132,7 @@ ba_PlanterPrompt(choice)
     return false
 }
 
-ba_placePlanter(task)
-{
+ba_placePlanter(task) {
     global OCREngine, windowX, windowY
     static inventory_x := 1, inventory_y := 2
 
@@ -166,8 +163,7 @@ ba_placePlanter(task)
     return ba_placementResult()
 }
 
-ba_placementResult()
-{
+ba_placementResult() {
     global OCREngine, windowX, windowY, windowWidth, windowHeight
     static message_frames := 10
     read_ok := false
@@ -178,6 +174,7 @@ ba_placementResult()
 
         width := windowWidth//2, height := windowHeight//2
         screen := Gdip_BitmapFromScreen((windowX+width) "|" (windowY+height) "|" width "|" height)
+
         if screen <= 1 {
             Sleep PlanterRules.PollMs
             continue
@@ -206,8 +203,7 @@ ba_placementResult()
     return read_ok ? "Placed" : "Unconfirmed"
 }
 
-ba_findPlanter(slot)
-{
+ba_findPlanter(slot) {
     static checks := 5, variation := 10, result_index := 1, found := 0
 
     loop checks {
@@ -221,8 +217,7 @@ ba_findPlanter(slot)
     return nm_searchForE()
 }
 
-ba_incrementHarvest()
-{
+ba_incrementHarvest() {
     global TotalPlantersCollected, SessionPlantersCollected
     static planter_counter := 4
     TotalPlantersCollected += 1
@@ -232,7 +227,7 @@ ba_incrementHarvest()
     IniWrite SessionPlantersCollected, PlanterRules.Config, "Status", "SessionPlantersCollected"
 }
 
-nm_gotoPlanter(location, waitEnd := 1){
+nm_gotoPlanter(location, waitEnd := 1) {
     global HiveConfirmed := 0
 
     path := paths["gtp"][StrReplace(location, " ")]
@@ -252,7 +247,7 @@ nm_gotoPlanter(location, waitEnd := 1){
     return started && arrived
 }
 
-nm_planterSS(){
+nm_planterSS() {
     Global
 
     Loop 3 {
@@ -286,13 +281,11 @@ nm_planterSS(){
     }
 }
 
-nm_PlanterDetection()
-{
+nm_PlanterDetection() {
     static pBMProgressStart, pBMProgressEnd, pBMRemain
 
     ;defines the bitmaps via hex color
-    if !(IsSet(pBMProgressStart) && IsSet(pBMProgressEnd) && IsSet(pBMRemain))
-    {
+    if !(IsSet(pBMProgressStart) && IsSet(pBMProgressEnd) && IsSet(pBMRemain)) {
         pBMProgressStart := Gdip_CreateBitmap(1,8)
         pGraphics := Gdip_GraphicsFromImage(pBMProgressStart), Gdip_GraphicsClear(pGraphics, 0xff86d570), Gdip_DeleteGraphics(pGraphics)
         pBMProgressEnd := Gdip_CreateBitmap(1,2)
@@ -313,8 +306,7 @@ nm_PlanterDetection()
 
     Gdip_DisposeImage(pBMScreen)
 
-    if !((sPlanterStart = 0) || (sPlanterEnd = 0) || (sPBarEnd = 0))
-    {
+    if !((sPlanterStart = 0) || (sPlanterEnd = 0) || (sPBarEnd = 0)) {
         cx2 := SubStr(PEnd, 1, InStr(PEnd, ",")-1)+1, dx2 := SubStr(PBarEnd, 1, InStr(PBarEnd, ",")-1)+1
         PlanterBarRemain := Round((dx2-cx2)/(dx2-x)*100, 2)
         PlanterBarProgress := (cx2-x)/(dx2-x)
@@ -324,21 +316,16 @@ nm_PlanterDetection()
         return 0
 }
 
-nm_PlanterTimeUpdate(FieldName, SetStatus := 1)
-{
+nm_PlanterTimeUpdate(FieldName, SetStatus := 1) {
     global
     local i, field, k, v, r:=0, PlanterGrowTime, PlanterBarProgress, CurrentPlanterBarProgress, NewPlanterBarProgress, VerifiedPlanterBarProgress
 
-    Loop 3
-    {
+    Loop 3 {
         i := A_Index
-        if ((((PlanterMode = 2) && HarvestFullGrown) || ((PlanterMode = 1) && (PlanterHarvestFull%i% = "Full"))) && (PlanterField%i% = FieldName))
-        {
+        if ((((PlanterMode = 2) && HarvestFullGrown) || ((PlanterMode = 1) && (PlanterHarvestFull%i% = "Full"))) && (PlanterField%i% = FieldName)) {
             field := StrReplace(FieldName, " ")
-            for k,v in %field%Planters
-            {
-                if (v[1] = PlanterName%i%)
-                {
+            for k,v in %field%Planters {
+                if (v[1] = PlanterName%i%) {
                     PlanterGrowTime := v[4]
                     break
                 }
@@ -350,21 +337,17 @@ nm_PlanterTimeUpdate(FieldName, SetStatus := 1)
             ; get prior PlanterBarProgress bounds for comparison
             CurrentPlanterBarProgress := 1 - ((PlanterHarvestTime%i% - nowUnix()) / 3600 / PlanterGrowTime)  ; PlanterBarProgress0
 
-            Loop 20
-            {
-                if (((PlanterBarProgress := nm_PlanterDetection()) > 0) && PlanterBarProgress <= 1)
-                {
+            Loop 20 {
+                if (((PlanterBarProgress := nm_PlanterDetection()) > 0) && PlanterBarProgress <= 1) {
                     ; if new estimate within +/-10%, update
-                    if (Abs(PlanterBarProgress - CurrentPlanterBarProgress) <= 0.10)
-                    {
+                    if (Abs(PlanterBarProgress - CurrentPlanterBarProgress) <= 0.10) {
                         PlanterHarvestTime%i% := nowUnix() + Round((1 - PlanterBarProgress) * PlanterGrowTime * 3600)
                         IniWrite PlanterHarvestTime%i%, "settings\nm_config.ini", "Planters", "PlanterHarvestTime" i
                         (SetStatus) && nm_setStatus("Detected", PlanterName%i% "`nField: " FieldName " - Est. Progress: " Round(PlanterBarProgress*100) "%")
                         ;NewPlanterBarProgress := PlanterBarProgress  ; variable only needed here for testing status update
                         break
                     }
-                    else ; if new estimate not within +/-10%, screenshot again
-                    {
+                    else { ; if new estimate not within +/-10%, screenshot again
                         NewPlanterBarProgress := PlanterBarProgress  ; PlanterBarProgress1
 
                         sleep 2000
@@ -376,8 +359,7 @@ nm_PlanterTimeUpdate(FieldName, SetStatus := 1)
                         sleep 100
 
                         ; if second screenshot within +/-10% of first, update
-                        if ((PlanterBarProgress > 0) && (PlanterBarProgress <= 1) && (Abs(PlanterBarProgress - NewPlanterBarProgress) <= 0.10))
-                        {
+                        if ((PlanterBarProgress > 0) && (PlanterBarProgress <= 1) && (Abs(PlanterBarProgress - NewPlanterBarProgress) <= 0.10)) {
                             VerifiedPlanterBarProgress := PlanterBarProgress  ; PlanterBarProgress2, variable only needed for testing status update
                             PlanterBarProgress := (NewPlanterBarProgress + PlanterBarProgress) / 2
 
@@ -391,8 +373,7 @@ nm_PlanterTimeUpdate(FieldName, SetStatus := 1)
 
                 Sleep 100
                 sendinput "{" ZoomOut "}"
-                if (A_Index = 10)
-                {
+                if (A_Index = 10) {
                     sendinput "{" RotLeft " 2}"
                     r := 1
                 }

@@ -12,8 +12,7 @@ Natro Macro is distributed in the hope that it will be useful. This does not giv
 You should have received a copy of the license along with Natro Macro. If not, please redownload from an official source.
 */
 
-mp_Planter()
-{
+mp_Planter() {
     global
     local i, empty, remaining, failed := Map(), limit := false
     static Manual := 1, passes := 2, glitter_cooldown := 900
@@ -69,8 +68,7 @@ mp_Planter()
     }
 }
 
-mp_GrowTime(field, name)
-{
+mp_GrowTime(field, name) {
     if !PlanterData.Has(field)
         return PlanterRules.EmptyTime
 
@@ -81,23 +79,20 @@ mp_GrowTime(field, name)
     return PlanterRules.EmptyTime
 }
 
-mp_Cycle(i)
-{
+mp_Cycle(i) {
     global
     local cycle := PlanterManualCycle%i%, name := MSlot%i%Cycle%cycle%Planter
     return {Field: MSlot%i%Cycle%cycle%Field, Name: StrReplace(name, " ") (name = "Planter Of Plenty" ? "" : "Planter"),
         Glitter: MSlot%i%Cycle%cycle%Glitter, Harvest: MSlot%i%Cycle%cycle%AutoFull}
 }
 
-mp_NextCycle(i)
-{
+mp_NextCycle(i) {
     global
     PlanterManualCycle%i% := Mod(PlanterManualCycle%i%, MSlot%i%MaxCycle) + 1
     mp_UpdateCycles()
 }
 
-mp_PlantPlanter(i)
-{
+mp_PlantPlanter(i) {
     global
     local task, due, grow_time, result
     static intervals := Map("30 mins", 0.5, "1 hour", 1, "2 hours", 2, "3 hours", 3, "4 hours", 4, "5 hours", 5, "6 hours", 6)
@@ -139,8 +134,7 @@ mp_PlantPlanter(i)
     return result
 }
 
-mp_UseGlitter(i, at_field := false)
-{
+mp_UseGlitter(i, at_field := false) {
     global
     local pos, hwnd, offset_y, screen, area, found, row, now, due
     static attempts := 10, ready_frames := 40, retry_ms := 50, remaining_factor := 0.75
@@ -208,8 +202,7 @@ mp_UseGlitter(i, at_field := false)
     ba_saveSlot(i, {PlanterGlitter: now, PlanterHarvestTime: due})
 }
 
-mp_FinishCycle(i)
-{
+mp_FinishCycle(i) {
     global
     local task := mp_Cycle(i)
     if task.Name = PlanterName%i% && task.Field = PlanterField%i%
@@ -220,8 +213,7 @@ mp_FinishCycle(i)
         PlanterHarvestNow: 0, MPlanterSmoking: 0})
 }
 
-mp_HarvestPlanter(PlanterIndex)
-{
+mp_HarvestPlanter(PlanterIndex) {
     global
     local MPlanterName, MFieldName, hold, pBMScreen, hwnd, outX, outY, offsetY
     local label, choice
@@ -269,6 +261,7 @@ mp_HarvestPlanter(PlanterIndex)
 
     hwnd := GetRobloxHWND()
     offsetY := GetYOffset(hwnd)
+
     loop button_frames {
         GetRobloxClientPos(hwnd)
         pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-200 "|" windowY+offsetY+36 "|200|120")
@@ -328,5 +321,6 @@ mp_HarvestPlanter(PlanterIndex)
     nm_walkFrom(MFieldName)
     DisconnectCheck()
     nm_findHiveSlot()
+
     return 1
 }
