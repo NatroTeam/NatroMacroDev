@@ -10997,7 +10997,8 @@ nm_ContributorsImage(page:=1, contributors:=""){
 			, ["mis.c",0xffa174fe,"https://github.com/misc-et"]
 			, ["ninju",0xffe6a157,"727937385274540046"]
 			, ["Dully176",0xff138718,"522940239904243712"]
-			, ["nooby", 0xff915dd5,"https://n-by.me"]
+			, ["nooby",0xff915dd5,"https://n-by.me"]
+			, ["Myurius",0xff9900ff,"398221420330614796"]
 		]
 
 		testers := [
