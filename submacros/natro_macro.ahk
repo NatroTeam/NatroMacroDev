@@ -109,6 +109,7 @@ OnMessage(0x5557, nm_ForceReconnect)
 OnMessage(0x5558, nm_AmuletPrompt)
 OnMessage(0x5559, nm_FindItem)
 OnMessage(0x5560, nm_copyDebugLog)
+OnMessage(0x5561, PresetHandler)
 OnMessage(0x0020, nm_WM_SETCURSOR)
 
 ; set version identifier
@@ -354,501 +355,522 @@ nm_importPaths()
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; IMPORT GLOBALS FROM CONFIG
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-nm_importConfig()
-{
-	global
-	local config := Map() ; store default values, these are loaded initially
+configTypes := {
+	blacklist: 0,
+	allow: 1
+}
+nm_importConfig() {
+    global
+    global config := Map()
+    
+    ; store default values, these are loaded initially
 
-	config["Settings"] := Map("GuiTheme", "MacLion3"
-		, "AlwaysOnTop", 0
-		, "MoveSpeedNum", 28
-		, "MoveMethod", "Cannon"
-		, "SprinklerType", "Supreme"
-		, "ConvertBalloon", "Gather"
-		, "ConvertMins", 30
-		, "LastConvertBalloon", 1
-		, "DisableToolUse", 0
-		, "AnnounceGuidingStar", 0
-		, "NewWalk", 1
-		, "HiveSlot", 6
-		, "HiveBees", 50
-		, "PrivServer", ""
-		, "FallbackServer1", ""
-		, "FallbackServer2", ""
-		, "FallbackServer3", ""
-		, "ReconnectMethod", "Deeplink"
-		, "ClaimMethod", "ToSlot"
-		, "ReconnectInterval", ""
-		, "ReconnectHour", ""
-		, "ReconnectMin", ""
-		, "PublicFallback", 1
-		, "GuiX", ""
-		, "GuiY", ""
-		, "GuiTransparency", 0
-		, "BuffDetectReset", 0
-		, "ClickCount", 1000
-		, "ClickDelay", 10
-		, "ClickMode", 1
-		, "ClickDuration", 50
-		, "KeyDelay", 20
-		, "StartHotkey", "F1"
-		, "PauseHotkey", "F2"
-		, "StopHotkey", "F3"
-		, "AutoClickerHotkey", "F4"
-		, "TimersHotkey", "F5"
-		, "ShowOnPause", 0
-		, "IgnoreUpdateVersion", ""
-		, "IgnoreIncorrectRobloxSettings", 0 
-		, "FDCWarn", 1
-		, "priorityListNumeric", 12345678
-		, "EnableBeesmasTime", 0
-		, "HideErrors", 1
-		, "DebugHotkey", "F6"
-		, "ReleaseChannel", "Stable"
-	)
+    /*
+	//todo: add the object to every setting
+    EXAMPLE of the structure
 
-	config["Status"] := Map("StatusLogReverse", 0
-		, "TotalRuntime", 0
-		, "SessionRuntime", 0
-		, "TotalGatherTime", 0
-		, "SessionGatherTime", 0
-		, "TotalConvertTime", 0
-		, "SessionConvertTime", 0
-		, "TotalViciousKills", 0
-		, "SessionViciousKills", 0
-		, "TotalBossKills", 0
-		, "SessionBossKills", 0
-		, "TotalBugKills", 0
-		, "SessionBugKills", 0
-		, "TotalPlantersCollected", 0
-		, "SessionPlantersCollected", 0
-		, "TotalQuestsComplete", 0
-		, "SessionQuestsComplete", 0
-		, "TotalDisconnects", 0
-		, "SessionDisconnects", 0
-		, "DiscordMode", 0
-		, "DiscordCheck", 0
-		, "Webhook", ""
-		, "BotToken", ""
-		, "MainChannelCheck", 1
-		, "MainChannelID", ""
-		, "ReportChannelCheck", 1
-		, "ReportChannelID", ""
-		, "WebhookEasterEgg", 0
-		, "ssCheck", 0
-		, "ssDebugging", 0
-		, "CriticalSSCheck", 1
-		, "AmuletSSCheck", 1
-		, "MachineSSCheck", 1
-		, "BalloonSSCheck", 1
-		, "ViciousSSCheck", 1
-		, "DeathSSCheck", 1
-		, "PlanterSSCheck", 1
-		, "HoneySSCheck", 0
-		, "criticalCheck", 0
-		, "discordUID", ""
-		, "discordUIDCommands", ""
-		, "CriticalErrorPingCheck", 1
-		, "DisconnectPingCheck", 1
-		, "GameFrozenPingCheck", 1
-		, "PhantomPingCheck", 1
-		, "UnexpectedDeathPingCheck", 0
-		, "EmergencyBalloonPingCheck", 0
-		, "commandPrefix", "?"
-		, "NightAnnouncementCheck", 0
-		, "NightAnnouncementName", ""
-		, "NightAnnouncementPingID", ""
-		, "NightAnnouncementWebhook", ""
-		, "DebugLogEnabled", 1
-		, "SessionTotalHoney", 0
-		, "HoneyAverage", 0
-		, "HoneyUpdateSSCheck", 1)
+    ; I would start with a simple blacklist, but this can be later expanded to more types to allow for finer control.
+    ideas: [
+        timers
+        bss stuff
+    ]
 
-	config["Gather"] := Map("FieldName1", "Sunflower"
-		, "FieldName2", "None"
-		, "FieldName3", "None"
-		, "FieldPattern1", "Squares"
-		, "FieldPattern2", "Lines"
-		, "FieldPattern3", "Lines"
-		, "FieldPatternSize1", "M"
-		, "FieldPatternSize2", "M"
-		, "FieldPatternSize3", "M"
-		, "FieldPatternReps1", 3
-		, "FieldPatternReps2", 3
-		, "FieldPatternReps3", 3
-		, "FieldPatternShift1", 0
-		, "FieldPatternShift2", 0
-		, "FieldPatternShift3", 0
-		, "FieldPatternInvertFB1", 0
-		, "FieldPatternInvertFB2", 0
-		, "FieldPatternInvertFB3", 0
-		, "FieldPatternInvertLR1", 0
-		, "FieldPatternInvertLR2", 0
-		, "FieldPatternInvertLR3", 0
-		, "FieldUntilMins1", 20
-		, "FieldUntilMins2", 15
-		, "FieldUntilMins3", 15
-		, "FieldUntilPack1", 95
-		, "FieldUntilPack2", 95
-		, "FieldUntilPack3", 95
-		, "FieldReturnType1", "Walk"
-		, "FieldReturnType2", "Walk"
-		, "FieldReturnType3", "Walk"
-		, "FieldSprinklerLoc1", "Center"
-		, "FieldSprinklerLoc2", "Center"
-		, "FieldSprinklerLoc3", "Center"
-		, "FieldSprinklerDist1", 10
-		, "FieldSprinklerDist2", 10
-		, "FieldSprinklerDist3", 10
-		, "FieldRotateDirection1", "None"
-		, "FieldRotateDirection2", "None"
-		, "FieldRotateDirection3", "None"
-		, "FieldRotateTimes1", 1
-		, "FieldRotateTimes2", 1
-		, "FieldRotateTimes3", 1
-		, "FieldDriftCheck1", 1
-		, "FieldDriftCheck2", 1
-		, "FieldDriftCheck3", 1
-		, "CurrentFieldNum", 1)
-
-	config["Collect"] := Map("ClockCheck", 1
-		, "LastClock", 1
-		, "MondoBuffCheck", 0
-		, "MondoAction", "Buff"
-		, "MondoLootDirection", "Random"
-		, "LastMondoBuff", 1
-		, "AntPassCheck", 0
-		, "AntPassBuyCheck", 0
-		, "AntPassAction", "Pass"
-		, "LastAntPass", 1
-		, "RoboPassCheck", 0
-		, "LastRoboPass", 1
-		, "HoneystormCheck", 0
-		, "LastHoneystorm", 1
-		, "HoneyDisCheck", 0
-		, "LastHoneyDis", 1
-		, "TreatDisCheck", 0
-		, "LastTreatDis", 1
-		, "BlueberryDisCheck", 0
-		, "LastBlueberryDis", 1
-		, "StrawberryDisCheck", 0
-		, "LastStrawberryDis", 1
-		, "CoconutDisCheck", 0
-		, "LastCoconutDis", 1
-		, "RoyalJellyDisCheck", 0
-		, "LastRoyalJellyDis", 1
-		, "GlueDisCheck", 0
-		, "LastGlueDis", 1
-		, "LastBlueBoost", 1
-		, "LastRedBoost", 1
-		, "LastMountainBoost", 1
-		, "BeesmasGatherInterruptCheck", 0
-		, "StockingsCheck", 0
-		, "LastStockings", 1
-		, "WreathCheck", 0
-		, "LastWreath", 1
-		, "FeastCheck", 0
-		, "LastFeast", 1
-		, "RBPDelevelCheck", 0
-		, "LastRBPDelevel", 1
-		, "GingerbreadCheck", 0
-		, "LastGingerbread", 1
-		, "SnowMachineCheck", 0
-		, "LastSnowMachine", 1
-		, "CandlesCheck", 0
-		, "LastCandles", 1
-		, "SamovarCheck", 0
-		, "LastSamovar", 1
-		, "LidArtCheck", 0
-		, "LastLidArt", 1
-		, "GummyBeaconCheck", 0
-		, "LastGummyBeacon", 1
-		, "MonsterRespawnTime", 0
-		, "BugrunInterruptCheck", 0
-		, "BugrunLadybugsCheck", 0
-		, "BugrunLadybugsLoot", 0
-		, "LastBugrunLadybugs", 1
-		, "BugrunRhinoBeetlesCheck", 0
-		, "BugrunRhinoBeetlesLoot", 0
-		, "LastBugrunRhinoBeetles", 1
-		, "BugrunSpiderCheck", 0
-		, "BugrunSpiderLoot", 0
-		, "LastBugrunSpider", 1
-		, "BugrunMantisCheck", 0
-		, "BugrunMantisLoot", 0
-		, "LastBugrunMantis", 1
-		, "BugrunScorpionsCheck", 0
-		, "BugrunScorpionsLoot", 0
-		, "LastBugrunScorpions", 1
-		, "BugrunWerewolfCheck", 0
-		, "BugrunWerewolfLoot", 0
-		, "LastBugrunWerewolf", 1
-		, "TunnelBearCheck", 0
-		, "TunnelBearBabyCheck", 0
-		, "LastTunnelBear", 1
-		, "KingBeetleCheck", 0
-		, "KingBeetleBabyCheck", 0
-		, "KingBeetleAmuletMode", 1
-		, "LastKingBeetle", 1
-		, "InputSnailHealth", 100.00
-		, "SnailTime", 15
-		, "InputChickHealth", 100.00
-		, "ChickLevel", 10
-		, "ChickTime", 15
-		, "StumpSnailCheck", 0
-		, "ShellAmuletMode", 1
-		, "LastStumpSnail", 1
-		, "CommandoCheck", 0
-		, "LastCommando", 1
-		, "CocoCrabCheck", 0
-		, "LastCocoCrab", 1
-		, "StingerCheck", 0
-		, "StingerPepperCheck", 1
-		, "StingerMountainTopCheck", 1
-		, "StingerRoseCheck", 1
-		, "StingerCactusCheck", 1
-		, "StingerSpiderCheck", 1
-		, "StingerCloverCheck", 1
-		, "StingerDailyBonusCheck", 0
-		, "VBLastKilled", 1
-		, "MondoSecs", 120
-		, "NormalMemoryMatchCheck", 0
-		, "LastNormalMemoryMatch", 1
-		, "MegaMemoryMatchCheck", 0
-		, "LastMegaMemoryMatch", 1
-		, "ExtremeMemoryMatchCheck", 0
-		, "LastExtremeMemoryMatch", 1
-		, "NightMemoryMatchCheck", 0
-		, "LastNightMemoryMatch", 1
-		, "WinterMemoryMatchCheck", 0
-		, "LastWinterMemoryMatch", 1
-		, "MicroConverterMatchIgnore", 0
-		, "SunflowerSeedMatchIgnore", 0
-		, "JellyBeanMatchIgnore", 0
-		, "RoyalJellyMatchIgnore", 0
-		, "TicketMatchIgnore", 0
-		, "CyanTrimMatchIgnore", 0
-		, "OilMatchIgnore", 0
-		, "StrawberryMatchIgnore", 0
-		, "CoconutMatchIgnore", 0
-		, "TropicalDrinkMatchIgnore", 0
-		, "RedExtractMatchIgnore", 0
-		, "MagicBeanMatchIgnore", 0
-		, "PineappleMatchIgnore", 0
-		, "StarJellyMatchIgnore", 0
-		, "EnzymeMatchIgnore", 0
-		, "BlueExtractMatchIgnore", 0
-		, "GumdropMatchIgnore", 0
-		, "FieldDiceMatchIgnore", 0
-		, "MoonCharmMatchIgnore", 0
-		, "BlueberryMatchIgnore", 0
-		, "GlitterMatchIgnore", 0
-		, "StingerMatchIgnore", 0
-		, "TreatMatchIgnore", 0
-		, "GlueMatchIgnore", 0
-		, "CloudVialMatchIgnore", 0
-		, "SoftWaxMatchIgnore", 0
-		, "HardWaxMatchIgnore", 0
-		, "SwirledWaxMatchIgnore", 0
-		, "NightBellMatchIgnore", 0
-		, "HoneysuckleMatchIgnore", 0
-		, "SuperSmoothieMatchIgnore", 0
-		, "SmoothDiceMatchIgnore", 0
-		, "NeonberryMatchIgnore", 0
-		, "GingerbreadMatchIgnore", 0
-		, "SilverEggMatchIgnore", 0
-		, "GoldEggMatchIgnore", 0
-		, "DiamondEggMatchIgnore", 0
-		, "MemoryMatchInterruptCheck", 0
-		, "StickerPrinterCheck", 0
-		, "LastStickerPrinter", 1
-		, "StickerPrinterEgg", "Basic")
-
-	config["Shrine"] := Map("ShrineCheck", 0
-		, "LastShrine", 1
-		, "ShrineAmount1", 0
-		, "ShrineAmount2", 0
-		, "ShrineItem1", "None"
-		, "ShrineItem2", "None"
-		, "ShrineIndex1", 1
-		, "ShrineIndex2", 1
-		, "ShrineRot", 1)
-
-	config["Blender"] := Map("BlenderRot", 1
-		, "BlenderCheck", 1
-		, "TimerInterval", 0
-		, "BlenderItem1", "None"
-		, "BlenderItem2", "None"
-		, "BlenderItem3", "None"
-		, "BlenderAmount1", 0
-		, "BlenderAmount2", 0
-		, "BlenderAmount3", 0
-		, "BlenderIndex1", 1
-		, "BlenderIndex2", 1
-		, "BlenderIndex3", 1
-		, "BlenderTime1", 0
-		, "BlenderTime2", 0
-		, "BlenderTime3", 0
-		, "BlenderEnd",  0
-		, "LastBlenderRot", 1
-		, "BlenderCount1", 0
-		, "BlenderCount2", 0
-		, "BlenderCount3", 0)
-
-	config["Boost"] := Map("FieldBoostStacks", 0
-		, "FieldBooster1", "None"
-		, "FieldBooster2", "None"
-		, "FieldBooster3", "None"
-		, "BoostChaserCheck", 0
-		, "HotbarWhile2", "Never"
-		, "HotbarWhile3", "Never"
-		, "HotbarWhile4", "Never"
-		, "HotbarWhile5", "Never"
-		, "HotbarWhile6", "Never"
-		, "HotbarWhile7", "Never"
-		, "FieldBoosterMins", 15
-		, "HotbarTime2", 900
-		, "HotbarTime3", 900
-		, "HotbarTime4", 900
-		, "HotbarTime5", 900
-		, "HotbarTime6", 900
-		, "HotbarTime7", 900
-		, "HotbarMax2", 0
-		, "HotbarMax3", 0
-		, "HotbarMax4", 0
-		, "HotbarMax5", 0
-		, "HotbarMax6", 0
-		, "HotbarMax7", 0
-		, "LastHotkey2", 1
-		, "LastHotkey3", 1
-		, "LastHotkey4", 1
-		, "LastHotkey5", 1
-		, "LastHotkey6", 1
-		, "LastHotkey7", 1
-		, "LastWhirligig", 1
-		, "LastEnzymes", 1
-		, "LastGlitter", 1
-		, "LastMicroConverter", 1
-		, "LastGuid", 1
-		, "AutoFieldBoostActive", 0
-		, "AutoFieldBoostRefresh", 12.5
-		, "AFBDiceEnable", 0
-		, "AFBGlitterEnable", 0
-		, "AFBFieldEnable", 0
-		, "AFBDiceHotbar", "None"
-		, "AFBGlitterHotbar", "None"
-		, "AFBDiceLimitEnable", 1
-		, "AFBGlitterLimitEnable", 1
-		, "AFBHoursLimitEnable", 0
-		, "AFBDiceLimit", 1
-		, "AFBGlitterLimit", 1
-		, "AFBHoursLimit", .01
-		, "FieldLastBoosted", 1
-		, "FieldLastBoostedBy", "None"
-		, "FieldNextBoostedBy", "None"
-		, "AFBdiceUsed", 0
-		, "AFBglitterUsed", 0
-		, "BlueFlowerBoosterCheck", 1
-		, "BambooBoosterCheck", 1
-		, "PineTreeBoosterCheck", 1
-		, "DandelionBoosterCheck", 1
-		, "SunflowerBoosterCheck", 1
-		, "CloverBoosterCheck", 1
-		, "SpiderBoosterCheck", 1
-		, "PineappleBoosterCheck", 1
-		, "CactusBoosterCheck", 1
-		, "PumpkinBoosterCheck", 1
-		, "MushroomBoosterCheck", 1
-		, "StrawberryBoosterCheck", 1
-		, "RoseBoosterCheck", 1
-		, "PepperBoosterCheck", 1
-		, "StumpBoosterCheck", 1
-		, "CoconutBoosterCheck", 0
-		, "StickerStackCheck", 0
-		, "LastStickerStack", 1
-		, "StickerStackItem", "Tickets"
-		, "StickerStackMode", 0
-		, "StickerStackTimer", 900
-		, "StickerStackHive", 0
-		, "StickerStackCub", 0
-		, "StickerStackVoucher", 0)
-
-	config["Quests"] := Map("QuestGatherMins", 5
-		, "QuestGatherReturnBy", "Walk"
-		, "QuestBoostCheck", 0
-		, "PolarQuestCheck", 0
-		, "PolarQuestGatherInterruptCheck", 1
-		, "PolarQuestProgress", "Unknown"
-		, "HoneyQuestCheck", 0
-		, "HoneyQuestProgress", "Unknown"
-		, "BlackQuestCheck", 0
-		, "BlackQuestProgress", "Unknown"
-		, "LastBlackQuest", 1
-		, "BrownQuestCheck", 0
-		, "BrownQuestProgress", "Unknown"
-		, "LastBrownQuest", 1
-		, "BuckoQuestCheck", 0
-		, "BuckoQuestGatherInterruptCheck", 1
-		, "BuckoQuestProgress", "Unknown"
-		, "RileyQuestCheck", 0
-		, "RileyQuestGatherInterruptCheck", 1
-		, "RileyQuestProgress", "Unknown")
-
-	config["Planters"] := Map("LastComfortingField", "None"
-		, "LastRefreshingField", "None"
-		, "LastSatisfyingField", "None"
-		, "LastMotivatingField", "None"
-		, "LastInvigoratingField", "None"
+    You could also filter a single section only later down the line too
+    
+    config["settings"] := Map("GuiTheme", {default: "MacLion3", type: configTypes.allow}
+    , "MoveMethod", {default: 0, type: configTypes.allow}
+    , "BotToken", {default: "", type: configTypes.blacklist}
+    )
+    */
+    config["Settings"] := Map("GuiTheme", "MacLion3"
+        , "AlwaysOnTop", 0
+        , "MoveSpeedNum", {default: 29, type: configTypes.blacklist}
+        , "MoveMethod", "Cannon"
+        , "SprinklerType", {default: "Supreme", type: configTypes.blacklist}
+        , "ConvertBalloon", "Gather"
+        , "ConvertMins", 30
+        , "LastConvertBalloon", {default: 1, type: configTypes.blacklist}
+        , "DisableToolUse", 0
+        , "AnnounceGuidingStar", 0
+        , "NewWalk", 1
+        , "HiveSlot", {default: 6, type: configTypes.blacklist}
+        , "HiveBees", {default: 50, type: configTypes.blacklist}
+        , "PrivServer", {default: "", type: configTypes.blacklist}
+        , "FallbackServer1", {default: "", type: configTypes.blacklist}
+        , "FallbackServer2", {default: "", type: configTypes.blacklist}
+        , "FallbackServer3", {default: "", type: configTypes.blacklist}
+        , "ReconnectMethod", "Deeplink"
+        , "ClaimMethod", "ToSlot"
+        , "ReconnectInterval", ""
+        , "ReconnectHour", ""
+        , "ReconnectMin", ""
+        , "PublicFallback", {default: 1, type: configTypes.blacklist}
+        , "GuiX", {default: "", type: configTypes.blacklist}
+        , "GuiY", {default: "", type: configTypes.blacklist}
+        , "GuiTransparency", 0
+        , "BuffDetectReset", 0
+        , "ClickCount", 1000
+        , "ClickDelay", 10
+        , "ClickMode", 1
+        , "ClickDuration", 50
+        , "KeyDelay", 20
+        , "StartHotkey", {default: "F1", type: configTypes.blacklist}
+        , "PauseHotkey", {default: "F2", type: configTypes.blacklist}
+        , "StopHotkey", {default: "F3", type: configTypes.blacklist}
+        , "AutoClickerHotkey", {default: "F4", type: configTypes.blacklist}
+        , "TimersHotkey", {default: "F5", type: configTypes.blacklist}
+        , "ShowOnPause", 0
+        , "IgnoreUpdateVersion", {default: "", type: configTypes.blacklist}
+        , "IgnoreIncorrectRobloxSettings", {default: 0, type: configTypes.blacklist}
+        , "FDCWarn", {default: 1, type: configTypes.blacklist}
+        , "priorityListNumeric", 12345678
+        , "EnableBeesmasTime", {default: 0, type: configTypes.blacklist}
+        , "HideErrors", 1
+        , "DebugHotkey", {default: "F6", type: configTypes.blacklist}
+        , "ReleaseChannel", {default: "Stable", type: configTypes.blacklist})
+    
+    config["Status"] := Map("StatusLogReverse", {default: 0, type: configTypes.blacklist}
+        , "TotalRuntime", {default: 0, type: configTypes.blacklist}
+        , "SessionRuntime", {default: 0, type: configTypes.blacklist}
+        , "TotalGatherTime", {default: 0, type: configTypes.blacklist}
+        , "SessionGatherTime", {default: 0, type: configTypes.blacklist}
+        , "TotalConvertTime", {default: 0, type: configTypes.blacklist}
+        , "SessionConvertTime", {default: 0, type: configTypes.blacklist}
+        , "TotalViciousKills", {default: 0, type: configTypes.blacklist}
+        , "SessionViciousKills", {default: 0, type: configTypes.blacklist}
+        , "TotalBossKills", {default: 0, type: configTypes.blacklist}
+        , "SessionBossKills", {default: 0, type: configTypes.blacklist}
+        , "TotalBugKills", {default: 0, type: configTypes.blacklist}
+        , "SessionBugKills", {default: 0, type: configTypes.blacklist}
+        , "TotalPlantersCollected", {default: 0, type: configTypes.blacklist}
+        , "SessionPlantersCollected", {default: 0, type: configTypes.blacklist}
+        , "TotalQuestsComplete", {default: 0, type: configTypes.blacklist}
+        , "SessionQuestsComplete", {default: 0, type: configTypes.blacklist}
+        , "TotalDisconnects", {default: 0, type: configTypes.blacklist}
+        , "SessionDisconnects", {default: 0, type: configTypes.blacklist}
+        , "DiscordMode", {default: 0, type: configTypes.blacklist}
+        , "DiscordCheck", {default: 0, type: configTypes.blacklist}
+        , "Webhook", {default: "", type: configTypes.blacklist}
+        , "BotToken", {default: "", type: configTypes.blacklist}
+        , "MainChannelCheck", {default: 1, type: configTypes.blacklist}
+        , "MainChannelID", {default: "", type: configTypes.blacklist}
+        , "ReportChannelCheck", {default: 1, type: configTypes.blacklist}
+        , "ReportChannelID", {default: "", type: configTypes.blacklist}
+        , "WebhookEasterEgg", 0
+        , "ssCheck", 0
+        , "ssDebugging", 0
+        , "CriticalSSCheck", 1
+        , "AmuletSSCheck", 1
+        , "MachineSSCheck", 1
+        , "BalloonSSCheck", 1
+        , "ViciousSSCheck", 1
+        , "DeathSSCheck", 1
+        , "PlanterSSCheck", 1
+        , "HoneySSCheck", 0
+        , "criticalCheck", 0
+        , "discordUID", {default: "", type: configTypes.blacklist}
+        , "discordUIDCommands", {default: "", type: configTypes.blacklist}
+        , "CriticalErrorPingCheck", 1
+        , "DisconnectPingCheck", 1
+        , "GameFrozenPingCheck", 1
+        , "PhantomPingCheck", 1
+        , "UnexpectedDeathPingCheck", 0
+        , "EmergencyBalloonPingCheck", 0
+        , "commandPrefix", {default: "?", type: configTypes.blacklist}
+        , "NightAnnouncementCheck", {default: 0, type: configTypes.blacklist}
+        , "NightAnnouncementName", {default: "", type: configTypes.blacklist}
+        , "NightAnnouncementPingID", {default: "", type: configTypes.blacklist}
+        , "NightAnnouncementWebhook", {default: "", type: configTypes.blacklist}
+        , "DebugLogEnabled", 1
+        , "SessionTotalHoney", {default: 0, type: configTypes.blacklist}
+        , "HoneyAverage", {default: 0, type: configTypes.blacklist}
+        , "HoneyUpdateSSCheck", 1)
+    
+    config["Gather"] := Map("FieldName1", "Sunflower"
+        , "FieldName2", "None"
+        , "FieldName3", "None"
+        , "FieldPattern1", "Squares"
+        , "FieldPattern2", "Lines"
+        , "FieldPattern3", "Lines"
+        , "FieldPatternSize1", "M"
+        , "FieldPatternSize2", "M"
+        , "FieldPatternSize3", "M"
+        , "FieldPatternReps1", 3
+        , "FieldPatternReps2", 3
+        , "FieldPatternReps3", 3
+        , "FieldPatternShift1", 0
+        , "FieldPatternShift2", 0
+        , "FieldPatternShift3", 0
+        , "FieldPatternInvertFB1", 0
+        , "FieldPatternInvertFB2", 0
+        , "FieldPatternInvertFB3", 0
+        , "FieldPatternInvertLR1", 0
+        , "FieldPatternInvertLR2", 0
+        , "FieldPatternInvertLR3", 0
+        , "FieldUntilMins1", 20
+        , "FieldUntilMins2", 15
+        , "FieldUntilMins3", 15
+        , "FieldUntilPack1", 95
+        , "FieldUntilPack2", 95
+        , "FieldUntilPack3", 95
+        , "FieldReturnType1", "Walk"
+        , "FieldReturnType2", "Walk"
+        , "FieldReturnType3", "Walk"
+        , "FieldSprinklerLoc1", "Center"
+        , "FieldSprinklerLoc2", "Center"
+        , "FieldSprinklerLoc3", "Center"
+        , "FieldSprinklerDist1", 10
+        , "FieldSprinklerDist2", 10
+        , "FieldSprinklerDist3", 10
+        , "FieldRotateDirection1", "None"
+        , "FieldRotateDirection2", "None"
+        , "FieldRotateDirection3", "None"
+        , "FieldRotateTimes1", 1
+        , "FieldRotateTimes2", 1
+        , "FieldRotateTimes3", 1
+        , "FieldDriftCheck1", 1
+        , "FieldDriftCheck2", 1
+        , "FieldDriftCheck3", 1
+        , "CurrentFieldNum", 1)
+    
+    config["Collect"] := Map("ClockCheck", 1
+        , "LastClock", {default: 1, type: configTypes.blacklist}
+        , "MondoBuffCheck", 0
+        , "MondoAction", "Buff"
+        , "MondoLootDirection", "Random"
+        , "LastMondoBuff", {default: 1, type: configTypes.blacklist}
+        , "AntPassCheck", 0
+        , "AntPassBuyCheck", 0
+        , "AntPassAction", "Pass"
+        , "LastAntPass", {default: 1, type: configTypes.blacklist}
+        , "RoboPassCheck", 0
+        , "LastRoboPass", {default: 1, type: configTypes.blacklist}
+        , "HoneystormCheck", 0
+        , "LastHoneystorm", {default: 1, type: configTypes.blacklist}
+        , "HoneyDisCheck", 0
+        , "LastHoneyDis", {default: 1, type: configTypes.blacklist}
+        , "TreatDisCheck", 0
+        , "LastTreatDis", {default: 1, type: configTypes.blacklist}
+        , "BlueberryDisCheck", 0
+        , "LastBlueberryDis", {default: 1, type: configTypes.blacklist}
+        , "StrawberryDisCheck", 0
+        , "LastStrawberryDis", {default: 1, type: configTypes.blacklist}
+        , "CoconutDisCheck", 0
+        , "LastCoconutDis", {default: 1, type: configTypes.blacklist}
+        , "RoyalJellyDisCheck", 0
+        , "LastRoyalJellyDis", {default: 1, type: configTypes.blacklist}
+        , "GlueDisCheck", 0
+        , "LastGlueDis", {default: 1, type: configTypes.blacklist}
+        , "LastBlueBoost", {default: 1, type: configTypes.blacklist}
+        , "LastRedBoost", {default: 1, type: configTypes.blacklist}
+        , "LastMountainBoost", {default: 1, type: configTypes.blacklist}
+        , "BeesmasGatherInterruptCheck", 0
+        , "StockingsCheck", 0
+        , "LastStockings", {default: 1, type: configTypes.blacklist}
+        , "WreathCheck", 0
+        , "LastWreath", {default: 1, type: configTypes.blacklist}
+        , "FeastCheck", 0
+        , "LastFeast", {default: 1, type: configTypes.blacklist}
+        , "RBPDelevelCheck", 0
+        , "LastRBPDelevel", {default: 1, type: configTypes.blacklist}
+        , "GingerbreadCheck", 0
+        , "LastGingerbread", {default: 1, type: configTypes.blacklist}
+        , "SnowMachineCheck", 0
+        , "LastSnowMachine", {default: 1, type: configTypes.blacklist}
+        , "CandlesCheck", 0
+        , "LastCandles", {default: 1, type: configTypes.blacklist}
+        , "SamovarCheck", 0
+        , "LastSamovar", {default: 1, type: configTypes.blacklist}
+        , "LidArtCheck", 0
+        , "LastLidArt", {default: 1, type: configTypes.blacklist}
+        , "GummyBeaconCheck", 0
+        , "LastGummyBeacon", {default: 1, type: configTypes.blacklist}
+        , "MonsterRespawnTime", 0
+        , "BugrunInterruptCheck", 0
+        , "BugrunLadybugsCheck", 0
+        , "BugrunLadybugsLoot", 0
+        , "LastBugrunLadybugs", {default: 1, type: configTypes.blacklist}
+        , "BugrunRhinoBeetlesCheck", 0
+        , "BugrunRhinoBeetlesLoot", 0
+        , "LastBugrunRhinoBeetles", {default: 1, type: configTypes.blacklist}
+        , "BugrunSpiderCheck", 0
+        , "BugrunSpiderLoot", 0
+        , "LastBugrunSpider", {default: 1, type: configTypes.blacklist}
+        , "BugrunMantisCheck", 0
+        , "BugrunMantisLoot", 0
+        , "LastBugrunMantis", {default: 1, type: configTypes.blacklist}
+        , "BugrunScorpionsCheck", 0
+        , "BugrunScorpionsLoot", 0
+        , "LastBugrunScorpions", {default: 1, type: configTypes.blacklist}
+        , "BugrunWerewolfCheck", 0
+        , "BugrunWerewolfLoot", 0
+        , "LastBugrunWerewolf", {default: 1, type: configTypes.blacklist}
+        , "TunnelBearCheck", 0
+        , "TunnelBearBabyCheck", 0
+        , "LastTunnelBear", {default: 1, type: configTypes.blacklist}
+        , "KingBeetleCheck", 0
+        , "KingBeetleBabyCheck", 0
+        , "KingBeetleAmuletMode", 1
+        , "LastKingBeetle", {default: 1, type: configTypes.blacklist}
+        , "InputSnailHealth", 100.00
+        , "SnailTime", 15
+        , "InputChickHealth", 100.00
+        , "ChickLevel", 10
+        , "ChickTime", 15
+        , "StumpSnailCheck", 0
+        , "ShellAmuletMode", 1
+        , "LastStumpSnail", {default: 1, type: configTypes.blacklist}
+        , "CommandoCheck", 0
+        , "LastCommando", {default: 1, type: configTypes.blacklist}
+        , "CocoCrabCheck", 0
+        , "LastCocoCrab", {default: 1, type: configTypes.blacklist}
+        , "StingerCheck", 0
+        , "StingerPepperCheck", 1
+        , "StingerMountainTopCheck", 1
+        , "StingerRoseCheck", 1
+        , "StingerCactusCheck", 1
+        , "StingerSpiderCheck", 1
+        , "StingerCloverCheck", 1
+        , "StingerDailyBonusCheck", 0
+        , "VBLastKilled", {default: 1, type: configTypes.blacklist}
+        , "MondoSecs", 120
+        , "NormalMemoryMatchCheck", 0
+        , "LastNormalMemoryMatch", {default: 1, type: configTypes.blacklist}
+        , "MegaMemoryMatchCheck", 0
+        , "LastMegaMemoryMatch", {default: 1, type: configTypes.blacklist}
+        , "ExtremeMemoryMatchCheck", 0
+        , "LastExtremeMemoryMatch", {default: 1, type: configTypes.blacklist}
+        , "NightMemoryMatchCheck", 0
+        , "LastNightMemoryMatch", {default: 1, type: configTypes.blacklist}
+        , "WinterMemoryMatchCheck", 0
+        , "LastWinterMemoryMatch", {default: 1, type: configTypes.blacklist}
+        , "MicroConverterMatchIgnore", 0
+        , "SunflowerSeedMatchIgnore", 0
+        , "JellyBeanMatchIgnore", 0
+        , "RoyalJellyMatchIgnore", 0
+        , "TicketMatchIgnore", 0
+        , "CyanTrimMatchIgnore", 0
+        , "OilMatchIgnore", 0
+        , "StrawberryMatchIgnore", 0
+        , "CoconutMatchIgnore", 0
+        , "TropicalDrinkMatchIgnore", 0
+        , "RedExtractMatchIgnore", 0
+        , "MagicBeanMatchIgnore", 0
+        , "PineappleMatchIgnore", 0
+        , "StarJellyMatchIgnore", 0
+        , "EnzymeMatchIgnore", 0
+        , "BlueExtractMatchIgnore", 0
+        , "GumdropMatchIgnore", 0
+        , "FieldDiceMatchIgnore", 0
+        , "MoonCharmMatchIgnore", 0
+        , "BlueberryMatchIgnore", 0
+        , "GlitterMatchIgnore", 0
+        , "StingerMatchIgnore", 0
+        , "TreatMatchIgnore", 0
+        , "GlueMatchIgnore", 0
+        , "CloudVialMatchIgnore", 0
+        , "SoftWaxMatchIgnore", 0
+        , "HardWaxMatchIgnore", 0
+        , "SwirledWaxMatchIgnore", 0
+        , "NightBellMatchIgnore", 0
+        , "HoneysuckleMatchIgnore", 0
+        , "SuperSmoothieMatchIgnore", 0
+        , "SmoothDiceMatchIgnore", 0
+        , "NeonberryMatchIgnore", 0
+        , "GingerbreadMatchIgnore", 0
+        , "SilverEggMatchIgnore", 0
+        , "GoldEggMatchIgnore", 0
+        , "DiamondEggMatchIgnore", 0
+        , "MemoryMatchInterruptCheck", 0
+        , "StickerPrinterCheck", 0
+        , "LastStickerPrinter", {default: 1, type: configTypes.blacklist}
+        , "StickerPrinterEgg", "Basic")
+    
+    config["Shrine"] := Map("ShrineCheck", 0
+        , "LastShrine", {default: 1, type: configTypes.blacklist}
+        , "ShrineAmount1", 0
+        , "ShrineAmount2", 0
+        , "ShrineItem1", "None"
+        , "ShrineItem2", "None"
+        , "ShrineIndex1", 1
+        , "ShrineIndex2", 1
+        , "ShrineRot", {default: 1, type: configTypes.blacklist})
+    
+    config["Blender"] := Map("BlenderRot", {default: 1, type: configTypes.blacklist}
+        , "BlenderCheck", {default: 1, type: configTypes.allow}
+        , "TimerInterval", {default: 0, type: configTypes.blacklist}
+        , "BlenderItem1", {default: "None", type: configTypes.allow}
+        , "BlenderItem2", {default: "None", type: configTypes.allow}
+        , "BlenderItem3", {default: "None", type: configTypes.allow}
+        , "BlenderAmount1", {default: 0, type: configTypes.allow}
+        , "BlenderAmount2", {default: 0, type: configTypes.allow}
+        , "BlenderAmount3", {default: 0, type: configTypes.allow}
+        , "BlenderIndex1", {default: 1, type: configTypes.allow}
+        , "BlenderIndex2", {default: 1, type: configTypes.allow}
+        , "BlenderIndex3", {default: 1, type: configTypes.allow}
+        , "BlenderTime1", {default: 0, type: configTypes.blacklist}
+        , "BlenderTime2", {default: 0, type: configTypes.blacklist}
+        , "BlenderTime3", {default: 0, type: configTypes.blacklist}
+        , "BlenderEnd", {default: 0, type: configTypes.blacklist}
+        , "LastBlenderRot", {default: 1, type: configTypes.blacklist}
+        , "BlenderCount1", {default: 0, type: configTypes.blacklist}
+        , "BlenderCount2", {default: 0, type: configTypes.blacklist}
+        , "BlenderCount3", {default: 0, type: configTypes.blacklist})
+    
+    config["Boost"] := Map("FieldBoostStacks", {default: 0, type: configTypes.blacklist}
+        , "FieldBooster1", "None"
+        , "FieldBooster2", "None"
+        , "FieldBooster3", "None"
+        , "BoostChaserCheck", 0
+        , "HotbarWhile2", "Never"
+        , "HotbarWhile3", "Never"
+        , "HotbarWhile4", "Never"
+        , "HotbarWhile5", "Never"
+        , "HotbarWhile6", "Never"
+        , "HotbarWhile7", "Never"
+        , "FieldBoosterMins", 15
+        , "HotbarTime2", 900
+        , "HotbarTime3", 900
+        , "HotbarTime4", 900
+        , "HotbarTime5", 900
+        , "HotbarTime6", 900
+        , "HotbarTime7", 900
+        , "HotbarMax2", 0
+        , "HotbarMax3", 0
+        , "HotbarMax4", 0
+        , "HotbarMax5", 0
+        , "HotbarMax6", 0
+        , "HotbarMax7", 0
+        , "LastHotkey2", {default: 1, type: configTypes.blacklist}
+        , "LastHotkey3", {default: 1, type: configTypes.blacklist}
+        , "LastHotkey4", {default: 1, type: configTypes.blacklist}
+        , "LastHotkey5", {default: 1, type: configTypes.blacklist}
+        , "LastHotkey6", {default: 1, type: configTypes.blacklist}
+        , "LastHotkey7", {default: 1, type: configTypes.blacklist}
+        , "LastWhirligig", {default: 1, type: configTypes.blacklist}
+        , "LastEnzymes", {default: 1, type: configTypes.blacklist}
+        , "LastGlitter", {default: 1, type: configTypes.blacklist}
+        , "LastMicroConverter", {default: 1, type: configTypes.blacklist}
+        , "LastGuid", {default: 1, type: configTypes.blacklist}
+        , "AutoFieldBoostActive", {default: 0, type: configTypes.blacklist}
+        , "AutoFieldBoostRefresh", 12.5
+        , "AFBDiceEnable", 0
+        , "AFBGlitterEnable", 0
+        , "AFBFieldEnable", 0
+        , "AFBDiceHotbar", "None"
+        , "AFBGlitterHotbar", "None"
+        , "AFBDiceLimitEnable", 1
+        , "AFBGlitterLimitEnable", 1
+        , "AFBHoursLimitEnable", 0
+        , "AFBDiceLimit", 1
+        , "AFBGlitterLimit", 1
+        , "AFBHoursLimit", .01
+        , "FieldLastBoosted", {default: 1, type: configTypes.blacklist}
+        , "FieldLastBoostedBy", {default: "None", type: configTypes.blacklist}
+        , "FieldNextBoostedBy", {default: "None", type: configTypes.blacklist}
+        , "AFBdiceUsed", {default: 0, type: configTypes.blacklist}
+        , "AFBglitterUsed", {default: 0, type: configTypes.blacklist}
+        , "BlueFlowerBoosterCheck", 1
+        , "BambooBoosterCheck", 1
+        , "PineTreeBoosterCheck", 1
+        , "DandelionBoosterCheck", 1
+        , "SunflowerBoosterCheck", 1
+        , "CloverBoosterCheck", 1
+        , "SpiderBoosterCheck", 1
+        , "PineappleBoosterCheck", 1
+        , "CactusBoosterCheck", 1
+        , "PumpkinBoosterCheck", 1
+        , "MushroomBoosterCheck", 1
+        , "StrawberryBoosterCheck", 1
+        , "RoseBoosterCheck", 1
+        , "PepperBoosterCheck", 1
+        , "StumpBoosterCheck", 1
+        , "CoconutBoosterCheck", 0
+        , "StickerStackCheck", 0
+        , "LastStickerStack", {default: 1, type: configTypes.blacklist}
+        , "StickerStackItem", "Tickets"
+        , "StickerStackMode", 0
+        , "StickerStackTimer", 900
+        , "StickerStackHive", 0
+        , "StickerStackCub", 0
+        , "StickerStackVoucher", 0)
+    
+    config["Quests"] := Map("QuestGatherMins", 5
+        , "QuestGatherReturnBy", "Walk"
+        , "QuestBoostCheck", 0
+        , "PolarQuestCheck", 0
+        , "PolarQuestGatherInterruptCheck", 1
+        , "PolarQuestProgress", {default: "Unknown", type: configTypes.blacklist}
+        , "HoneyQuestCheck", 0
+        , "HoneyQuestProgress", {default: "Unknown", type: configTypes.blacklist}
+        , "BlackQuestCheck", 0
+        , "BlackQuestProgress", {default: "Unknown", type: configTypes.blacklist}
+        , "LastBlackQuest", {default: 1, type: configTypes.blacklist}
+        , "BrownQuestCheck", 0
+        , "BrownQuestProgress", {default: "Unknown", type: configTypes.blacklist}
+        , "LastBrownQuest", {default: 1, type: configTypes.blacklist}
+        , "BuckoQuestCheck", 0
+        , "BuckoQuestGatherInterruptCheck", 1
+        , "BuckoQuestProgress", {default: "Unknown", type: configTypes.blacklist}
+        , "RileyQuestCheck", 0
+        , "RileyQuestGatherInterruptCheck", 1
+        , "RileyQuestProgress", {default: "Unknown", type: configTypes.blacklist})
+    
+	config["Planters"] := Map("LastComfortingField", {default: "None", type: configTypes.blacklist}
+		, "LastRefreshingField", {default: "None", type: configTypes.blacklist}
+		, "LastSatisfyingField", {default: "None", type: configTypes.blacklist}
+		, "LastMotivatingField", {default: "None", type: configTypes.blacklist}
+		, "LastInvigoratingField", {default: "None", type: configTypes.blacklist}
 		, "MPlanterGatherA", 0
 		, "MPlanterGather1", 0
 		, "MPlanterGather2", 0
 		, "MPlanterGather3", 0
-		, "MPlanterHold1", 0
-		, "MPlanterHold2", 0
-		, "MPlanterHold3", 0
-		, "MPlanterSmoking1", 0
-		, "MPlanterSmoking2", 0
-		, "MPlanterSmoking3", 0
+		, "MPlanterHold1", {default: 0, type: configTypes.blacklist}
+		, "MPlanterHold2", {default: 0, type: configTypes.blacklist}
+		, "MPlanterHold3", {default: 0, type: configTypes.blacklist}
+		, "MPlanterSmoking1", {default: 0, type: configTypes.blacklist}
+		, "MPlanterSmoking2", {default: 0, type: configTypes.blacklist}
+		, "MPlanterSmoking3", {default: 0, type: configTypes.blacklist}
 		, "MPuffModeA", 0
 		, "MPuffMode1", 0
 		, "MPuffMode2", 0
 		, "MPuffMode3", 0
 		, "MConvertFullBagHarvest", 0
 		, "MGatherPlanterLoot", 1
-		, "PlanterHarvestNow1", 0
-		, "PlanterHarvestNow2", 0
-		, "PlanterHarvestNow3", 0
-		, "PlanterSS1", 0
-		, "PlanterSS2", 0
-		, "PlanterSS3", 0
-		, "LastPlanterGatherSlot", 3
-		, "PlanterName1", "None"
-		, "PlanterName2", "None"
-		, "PlanterName3", "None"
-		, "PlanterField1", "None"
-		, "PlanterField2", "None"
-		, "PlanterField3", "None"
-		, "PlanterHarvestTime1", 2147483647
-		, "PlanterHarvestTime2", 2147483647
-		, "PlanterHarvestTime3", 2147483647
-		, "PlanterNectar1", "None"
-		, "PlanterNectar2", "None"
-		, "PlanterNectar3", "None"
-		, "PlanterEstPercent1", 0
-		, "PlanterEstPercent2", 0
-		, "PlanterEstPercent3", 0
-		, "PlanterGlitter1", 0
-		, "PlanterGlitter2", 0
-		, "PlanterGlitter3", 0
-		, "PlanterGlitterC1", 0
-		, "PlanterGlitterC2", 0
-		, "PlanterGlitterC3", 0
-		, "PlanterHarvestFull1", ""
-		, "PlanterHarvestFull2", ""
-		, "PlanterHarvestFull3", ""
-		, "PlanterManualCycle1", 1
-		, "PlanterManualCycle2", 1
-		, "PlanterManualCycle3", 1
+		, "PlanterHarvestNow1", {default: 0, type: configTypes.blacklist}
+		, "PlanterHarvestNow2", {default: 0, type: configTypes.blacklist}
+		, "PlanterHarvestNow3", {default: 0, type: configTypes.blacklist}
+		, "PlanterSS1", {default: 0, type: configTypes.blacklist}
+		, "PlanterSS2", {default: 0, type: configTypes.blacklist}
+		, "PlanterSS3", {default: 0, type: configTypes.blacklist}
+		, "LastPlanterGatherSlot", {default: 3, type: configTypes.blacklist}
+		, "PlanterName1", {default: "None", type: configTypes.blacklist}
+		, "PlanterName2", {default: "None", type: configTypes.blacklist}
+		, "PlanterName3", {default: "None", type: configTypes.blacklist}
+		, "PlanterField1", {default: "None", type: configTypes.blacklist}
+		, "PlanterField2", {default: "None", type: configTypes.blacklist}
+		, "PlanterField3", {default: "None", type: configTypes.blacklist}
+		, "PlanterHarvestTime1", {default: 2147483647, type: configTypes.blacklist}
+		, "PlanterHarvestTime2", {default: 2147483647, type: configTypes.blacklist}
+		, "PlanterHarvestTime3", {default: 2147483647, type: configTypes.blacklist}
+		, "PlanterNectar1", {default: "None", type: configTypes.blacklist}
+		, "PlanterNectar2", {default: "None", type: configTypes.blacklist}
+		, "PlanterNectar3", {default: "None", type: configTypes.blacklist}
+		, "PlanterEstPercent1", {default: 0, type: configTypes.blacklist}
+		, "PlanterEstPercent2", {default: 0, type: configTypes.blacklist}
+		, "PlanterEstPercent3", {default: 0, type: configTypes.blacklist}
+		, "PlanterGlitter1", {default: 0, type: configTypes.blacklist}
+		, "PlanterGlitter2", {default: 0, type: configTypes.blacklist}
+		, "PlanterGlitter3", {default: 0, type: configTypes.blacklist}
+		, "PlanterGlitterC1", {default: 0, type: configTypes.blacklist}
+		, "PlanterGlitterC2", {default: 0, type: configTypes.blacklist}
+		, "PlanterGlitterC3", {default: 0, type: configTypes.blacklist}
+		, "PlanterHarvestFull1", {default: "", type: configTypes.blacklist}
+		, "PlanterHarvestFull2", {default: "", type: configTypes.blacklist}
+		, "PlanterHarvestFull3", {default: "", type: configTypes.blacklist}
+		, "PlanterManualCycle1", {default: 1, type: configTypes.blacklist}
+		, "PlanterManualCycle2", {default: 1, type: configTypes.blacklist}
+		, "PlanterManualCycle3", {default: 1, type: configTypes.blacklist}
 		, "PlanterMode", 0
 		, "nPreset", "Blue"
 		, "MaxAllowedPlanters", 3
@@ -898,54 +920,107 @@ nm_importConfig()
 		, "StrawberryFieldCheck", 1
 		, "StumpFieldCheck", 0
 		, "SunflowerFieldCheck", 1
-		, "TimerGuiTransparency", 0
-		, "TimerX", 150
-		, "TimerY", 150
-		, "TimersOpen", 0)
+		, "TimerGuiTransparency", {default: 0, type: configTypes.blacklist}
+		, "TimerX", {default: 150, type: configTypes.blacklist}
+		, "TimerY", {default: 150, type: configTypes.blacklist}
+		, "TimersOpen", {default: 0, type: configTypes.blacklist})
 
 	local k, v, i, j
-	for k,v in config ; load the default values as globals, will be overwritten if a new value exists when reading
-		for i,j in v
-			%i% := j
-
-	local inipath := A_WorkingDir "\settings\nm_config.ini"
-
-	if FileExist(inipath) ; update default values with new ones read from any existing .ini
-		nm_ReadIni(inipath)
-
-	local ini := ""
-	for k,v in config ; overwrite any existing .ini with updated one with all new keys and old values
-	{
-		ini .= "[" k "]`r`n"
-		for i in v
-			ini .= i "=" %i% "`r`n"
-		ini .= "`r`n"
+	for k, v in config {
+		for i, j in v
+			%i% := IsObject(j) && j.HasOwnProp("default") ? j.default : j ; load the default values as globals
 	}
 
-	local file := FileOpen(inipath, "w-d")
-	file.Write(ini), file.Close()
+    local inipath := A_WorkingDir "\settings\nm_config.ini"
+    if FileExist(inipath) ; update default values with new ones read from any existing .ini
+        nm_LoadGlobalsFromIni(inipath)
+    
+    local ini := ""
+    for k, v in config ; overwrite any existing .ini with updated one with all new keys and old values
+    {
+		if k = "PresetBlacklist"
+            continue
+        ini .= "[" k "]`r`n"
+        for i in v
+            ini .= i "=" %i% "`r`n"
+        ini .= "`r`n"
+    }
+    local file := FileOpen(inipath, "w-d")
+    file.Write(ini), file.Close()
 }
 nm_importConfig()
 
+/**
+ * parse ini file to a map
+ * @returns Map()[section][key] = value
+ */
 nm_ReadIni(path)
 {
-	global
-	local ini, str, c, p, k, v
-
 	ini := FileOpen(path, "r"), str := ini.Read(), ini.Close()
+    config := Map()
+    config.CaseSense := 0
+
 	Loop Parse str, "`n", "`r" A_Space A_Tab
 	{
 		switch (c := SubStr(A_LoopField, 1, 1))
 		{
-			; ignore comments and section names
-			case "[",";":
-			continue
+			; ignore comments
+            case ";":
+			    continue
+            ; section names
+			case "[":
+                lastsection := Trim(A_LoopField, "[] ")
+                config[lastsection] := Map()
 
 			default:
-			if (p := InStr(A_LoopField, "="))
-				try k := SubStr(A_LoopField, 1, p-1), %k% := IsInteger(v := SubStr(A_LoopField, p+1)) ? Integer(v) : v
+                try {
+                    if (p := InStr(A_LoopField, "=")) {
+                        key := SubStr(A_LoopField, 1, p-1)
+                        value := IsInteger(v := SubStr(A_LoopField, p+1)) ? Integer(v) : v
+                        config[lastsection][key] := value
+                    }
+                }
 		}
 	}
+    return config
+}
+/**
+ * convert map to ini string
+ * @returns ini string
+ */
+nm_stringifyIni(map)
+{
+    ini := ""
+
+    for section, var in map {
+        ini .= "[" section "]`r`n"
+        for name, value in var {
+            ini .= name "=" value "`r`n"
+        }
+        ini .= "`r`n"
+    }
+    return ini
+}
+
+nm_LoadGlobalsFromIni(path)
+{
+    global
+    local ini, var, name, value
+
+    ini := nm_ReadIni(path)
+    for , var in ini {
+        for name, value in var {
+            try %name% := value
+        }
+    }
+}
+
+nm_saveIniFromMap(map, path)
+{
+    ini := nm_stringifyIni(map)
+    fs := FileOpen(path, "w-d")
+    fs.Write(ini)
+    fs.Close()
 }
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -1912,7 +1987,7 @@ ObjMinIndex(obj)
 nm_importManualPlanters()
 {
 	global
-	local ManualPlanters := Map()
+	global ManualPlanters := Map()
 
 	ManualPlanters["General"] := Map("MHarvestInterval", "2 hours")
 
@@ -2035,7 +2110,7 @@ nm_importManualPlanters()
 	local inipath := A_WorkingDir "\settings\manual_planters.ini"
 
 	if FileExist(inipath)
-		nm_ReadIni(inipath)
+		nm_LoadGlobalsFromIni(inipath)
 
 	local ini := ""
 	for k,v in ManualPlanters ; overwrite any existing .ini with updated one with all new keys and old values
@@ -2050,6 +2125,11 @@ nm_importManualPlanters()
 }
 nm_importManualPlanters()
 
+iniFiles := Map(
+	"config", {path: "settings\nm_config.ini", globalObj: config},
+	"manualplanters", {path: "settings\manual_planters.ini", globalObj: manualPlanters},
+	"fields", {path: "settings\field_config.ini", globalObj: FieldDefault}
+)
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; DECLARE GLOBALS AND PREPARE GUI
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -2794,8 +2874,8 @@ MainGui.Add("GroupBox", "x5 y168 w160 h62", "Other Tools")
 MainGui.Add("GroupBox", "x170 y24 w160 h62", "Calculators")
 MainGui.Add("GroupBox", "x170 y106 w160 h62", "Roblox FPS Editor")
 MainGui.Add("GroupBox", "x170 y168 w160 h62 vAutoClickerButton", "AutoClicker (" AutoClickerHotkey ")")
-MainGui.Add("GroupBox", "x335 y24 w160 h84", "Macro Tools")
-MainGui.Add("GroupBox", "x335 y108 w160 h60", "Discord Tools")
+MainGui.Add("GroupBox", "x335 y24 w160 h106", "Macro Tools")
+MainGui.Add("GroupBox", "x335 y130 w160 h38", "Discord Tools")
 MainGui.Add("GroupBox", "x335 y168 w160 h62", "Bugs and Suggestions")
 MainGui.SetFont("s9 cDefault Norm", "Tahoma")
 ;hive tools
@@ -2814,8 +2894,9 @@ MainGui.Add("Button", "x175 y184 w150 h42 vAutoClickerGUI Disabled", "AutoClicke
 MainGui.Add("Button", "x340 y40 w150 h20 vHotkeyGUI Disabled", "Change Hotkeys").OnEvent("Click", nm_HotkeyGUI)
 MainGui.Add("Button", "x340 y62 w150 h20 vDebugLogGUI Disabled", "Debug Options").OnEvent("Click", nm_DebugLogGUI)
 MainGui.Add("Button", "x340 y84 w150 h20 vAutoStartManagerGUI Disabled", "Auto-Start Manager").OnEvent("Click", nm_AutoStartManager)
+MainGui.Add("Button", "xp yp+22 w150 h20 vPresetManagerGUI Disabled", "Presets").OnEvent("Click", nm_PresetGUI)
 ;discord tools
-MainGui.Add("Button", "x340 y124 w150 h40 vNightAnnouncementGUI Disabled", "Night Detection`nAnnouncement").OnEvent("Click", nm_NightAnnouncementGUI)
+MainGui.Add("Button", "x340 y144 w150 h20 vNightAnnouncementGUI Disabled", "Night Announcement").OnEvent("Click", nm_NightAnnouncementGUI)
 ;reporting
 MainGui.Add("Button", "x340 y184 w150 h20 vReportBugButton Disabled", "Report Bugs").OnEvent("Click", nm_ReportBugButton)
 MainGui.Add("Button", "x340 y206 w150 h20 vMakeSuggestionButton Disabled", "Make Suggestions").OnEvent("Click", nm_MakeSuggestionButton)
@@ -4371,6 +4452,7 @@ nm_TabMiscLock(){
 	MainGui["ReportBugButton"].Enabled := 0
 	MainGui["MakeSuggestionButton"].Enabled := 0
 	MainGui["AutoMutatorButton"].Enabled := 0
+	MainGui["PresetManagerGUI"].Enabled := 0
 }
 nm_TabMiscUnLock(){
 	MainGui["BasicEggHatcherButton"].Enabled := 1
@@ -4386,6 +4468,7 @@ nm_TabMiscUnLock(){
 	MainGui["ReportBugButton"].Enabled := 1
 	MainGui["MakeSuggestionButton"].Enabled := 1
 	MainGui["AutoMutatorButton"].Enabled := 1
+	MainGui["PresetManagerGUI"].Enabled := 1
 }
 
 ;update config
@@ -5079,7 +5162,7 @@ nm_MondoAction(GuiCtrl?, *){
 		i := 4
 	}
 
-	MainGui["MondoAction"].Text := MondoAction := MondoActionList[(GuiCtrl.Name = "MARight") ? (Mod(i, l) + 1) : (GuiCtrl.Name = "MALeft") ? (Mod(l + i - 2, l) + 1) : i]
+	MainGui["MondoAction"].Text := MondoAction := MondoActionList[!IsSet(GuiCtrl) ? i : (GuiCtrl.Name = "MARight") ? (Mod(i, l) + 1) : (GuiCtrl.Name = "MALeft") ? (Mod(l + i - 2, l) + 1) : i]
 	MainGui["MondoPointText"].Visible := (MondoAction = "Buff") || (MondoAction = "Kill")
 	MainGui["MondoSecs"].Visible := MainGui["MondoSecsText"].Visible := (MondoAction = "Buff")
 	MainGui["MondoLootText"].Visible := MainGui["MondoLootDirection"].Visible := MainGui["MLDLeft"].Visible := MainGui["MLDRight"].Visible := (MondoAction = "Kill")
@@ -7719,6 +7802,7 @@ nm_ResetConfig(*){
 	(
 	Are you sure you want to reset ALL Natro settings?
 	This will set all settings (Gather, Planters, Boost, Quests, etc.) to the default AND reset all timers (Collect/Kill, Planters, etc.), as if you freshly started the macro.
+	Your saved presets are deleted too. Export the ones you want to keep first.
 
 	If you want to proceed, click 'Yes'. Backup your 'settings' folder if you're unsure.
 	)", "Reset Settings", 0x40034 " Owner" MainGui.Hwnd) = "Yes")
@@ -24217,23 +24301,6 @@ nm_UpdateGUIVar(var)
 		MainGui[k].Value := %k%
 		nm_HotbarWhile()
 
-		Case "SnailTime":
-		MainGui["SnailTimeUpDown"].Value := (SnailTime = "Kill") ? 4 : SnailTime//5
-		nm_SnailTime()
-
-		Case "ChickTime":
-		MainGui["ChickTimeUpDown"].Value := (ChickTime = "Kill") ? 4 : ChickTime//5
-		nm_ChickTime()
-
-		case "InputSnailHealth":
-		MainGui["SnailHealthEdit"].Value := Round(30000000*InputSnailHealth/100)
-		MainGui["SnailHealthText"].SetFont("c" Format("0x{1:02x}{2:02x}{3:02x}", Round(Min(3*(100-InputSnailHealth), 150)), Round(Min(3*InputSnailHealth, 150)), 0)), MainGui["SnailHealthText"].Redraw()
-		MainGui["SnailHealthText"].Text := InputSnailHealth "%"
-
-		case "InputChickHealth":
-		MainGui["ChickHealthText"].SetFont("c" Format("0x{1:02x}{2:02x}{3:02x}", Round(Min(3*(100-InputChickHealth), 150)), Round(Min(3*InputChickHealth, 150)), 0)), MainGui["ChickHealthText"].Redraw()
-		MainGui["ChickHealthText"].Text := InputChickHealth "%"
-
 		case "MondoAction":
 		MainGui[k].Text := %k%
 		nm_MondoAction()
@@ -24276,6 +24343,24 @@ nm_UpdateGUIVar(var)
 			ShrineData%Num% := MainGui["ShrineData" Num].Text
 			MainGui["ShrineData" Num].Text := StrReplace(ShrineData%Num%, SubStr(ShrineData%Num%, 1, InStr(ShrineData%Num%, " ") - 1), "(" %k% ")")
 
+			Case "SnailTime":
+			MainGui["SnailTimeUpDown"].Value := (SnailTime = "Kill") ? 4 : SnailTime//5
+			nm_SnailTime()
+
+			Case "ChickTime":
+			MainGui["ChickTimeUpDown"].Value := (ChickTime = "Kill") ? 4 : ChickTime//5
+			nm_ChickTime()
+
+			case "InputSnailHealth":
+			MainGui["SnailHealthEdit"].Value := Round(30000000*InputSnailHealth/100)
+			MainGui["SnailHealthText"].SetFont("c" Format("0x{1:02x}{2:02x}{3:02x}", Round(Min(3*(100-InputSnailHealth), 150)), Round(Min(3*InputSnailHealth, 150)), 0)), MainGui["SnailHealthText"].Redraw()
+			MainGui["SnailHealthText"].Text := InputSnailHealth "%"
+
+			case "InputChickHealth":
+			MainGui["ChickHealthEdit"].Value := Round(CommandoChickHealth[ChickLevel]*InputChickHealth/100)
+			MainGui["ChickHealthText"].SetFont("c" Format("0x{1:02x}{2:02x}{3:02x}", Round(Min(3*(100-InputChickHealth), 150)), Round(Min(3*InputChickHealth, 150)), 0)), MainGui["ChickHealthText"].Redraw()
+			MainGui["ChickHealthText"].Text := InputChickHealth "%"
+
 			case "StickerStackMode":
 			nm_StickerStackMode()
 		}
@@ -24289,4 +24374,336 @@ nm_UpdateGUIVar(var)
 			MainGui[k].Value := %k%
 		}
 	}
+}
+
+;//todo: fix once globalObj is all using new system with an object instead of just a value
+SavePresetToFile(presetname) {
+    settings := Map(), settings.CaseSense := 0
+
+	for iniName, iniData in iniFiles {
+		settings[iniName] := Map()
+		for section, itemData in nm_ReadIni(iniData.path) {
+			settings[iniName][section] := Map()
+			for key, value in itemData {
+				configItem := iniFiles[iniName].globalObj[section].Get(key, "") ; Only here to check for blacklist
+
+				if IsObject(configItem) && configItem.HasOwnProp("type") && configItem.type = configTypes.blacklist
+					continue
+				
+				settings[iniName][section][key] := value
+			}
+		}
+	}
+
+    try settings := JSON.stringify(settings)
+    
+   	if !DirExist("settings\presets")
+		DirCreate("settings\presets")
+
+	filepath := "settings\presets\" presetname ".nm"
+
+	while FileExist(filepath)
+		filepath := "settings\presets\" presetname " (" A_Index ").nm"
+
+	fs := FileOpen(filepath, "w")
+	fs.Write(settings)
+	fs.Close()
+}
+
+GetPresetFromFile(preset) {
+    if MacroState || !MainGui["StartButton"].Enabled
+        throw Error("Stop the macro before you load a preset!")
+
+    try parsed := JSON.parse(FileRead("settings\presets\" preset ".nm"))
+    catch
+        throw Error("This preset can't be read!")
+    
+    ApplyPresetSettings(parsed)
+}
+
+ApplyPresetSettings(presetData) {
+    global
+    local settings := Map(), iniName, iniData, section, itemData, key, value, configItem, defaultValue, index
+    #IncludeAgain "%A_ScriptDir%\..\lib\enum\EnumInt.ahk"
+
+    for iniName, iniData in presetData {
+        settings[iniName] := nm_ReadIni(iniFiles[iniName].path)
+        for section, itemData in iniData {
+            for key, value in itemData {
+				configItem := iniFiles[iniName].globalObj[section].Get(key, {type: configTypes.blacklist})
+
+				if IsObject(configItem) && configItem.HasOwnProp("type") && configItem.type = configTypes.blacklist
+					continue
+
+				defaultValue := IsObject(configItem) ? configItem.default : configItem
+				if IsNumber(defaultValue) && !IsNumber(value) && value != "Infinite" && value != "Kill"
+					continue
+				if RegExMatch(value, '[\\/:*?"<>|``\x00-\x1F]')
+					continue
+				if RegExMatch(key, "Pattern\d$|^pattern$") && !ObjHasValue(patternlist, value)
+					continue
+
+				settings[iniName][section][key] := value
+            }
+        }
+    }
+    loop 3 {
+        FieldName%A_Index% := settings["config"]["Gather"]["FieldName" A_Index]
+        nm_UpdateGUIVar("FieldName" A_Index)
+    }
+    MainGui["PlanterMode"].Value := 0, ba_planterSwitch()
+
+    for iniName, iniData in settings {
+        nm_saveIniFromMap(iniData, iniFiles[iniName].path)
+        if iniName = "fields"
+            nm_LoadFieldDefaults()
+        else
+            nm_LoadGlobalsFromIni(iniFiles[iniName].path)
+    }
+
+    for section, itemData in settings["config"]
+        for key in itemData
+            if !RegExMatch(key, "^FieldName\d$")
+                try nm_UpdateGUIVar(key)
+    loop 5
+        MainGui["N" A_Index "MinPercentUpDown"].Value := n%A_Index%minPercent // 10
+    MainGui["GuiTransparencyUpDown"].Value := GuiTransparency // 5
+    nm_guiTransparencySet()
+    nm_AlwaysOnTop()
+    nm_UpdateGUIVar("MHarvestInterval")
+    mp_UpdateControls()
+    ba_planterSwitch()
+
+    priorityList := []
+    for index in StrSplit(priorityListNumeric)
+        priorityList.Push(defaultPriorityList[index])
+
+    for index, key in arr
+        if settings["config"]["Status"].Has(key) || key = "MonsterRespawnTime"
+            PostSubmacroMessage("Status", 0x5552, index, %key%)
+}
+
+FileToClipboard(PathToCopy){
+	; @Author Myurial
+	; Leaving it in global scope incase needed for something else
+	Loop Files, PathToCopy
+		PathToCopy := A_LoopFileFullPath
+
+	GMEM_MOVEABLE := 0x2
+	GMEM_ZEROINIT := 0x40
+	CF_HDROP := 0xF
+
+	hDROPFILES := DllCall("GlobalAlloc", "uint", GMEM_MOVEABLE | GMEM_ZEROINIT, "uint", 20 + StrPut(PathToCopy) + 2, "ptr")
+	pDROPFILES := DllCall("GlobalLock", "ptr", hDROPFILES, "ptr")
+
+	NumPut("uint", 20, pDROPFILES) 
+	NumPut("uint", 1 , pDROPFILES, 16) 
+	StrPut(PathToCopy, pDROPFILES + 20)
+
+	DllCall("GlobalUnlock", "ptr", hDROPFILES)
+	DllCall("OpenClipboard", "ptr", A_ScriptHwnd)
+	DllCall("EmptyClipboard")
+	DllCall("SetClipboardData","uint", CF_HDROP, "ptr", hDROPFILES)
+	DllCall("CloseClipboard")
+}
+
+nm_PresetGUI(*){
+	global PresetGUI, ManagingPreset
+	GuiClose(*){
+		if (IsSet(PresetGUI) && IsObject(PresetGUI))
+			PresetGUI.Destroy(), PresetGUI := ""
+	}
+	GuiClose()
+	PresetGUI := Gui("+AlwaysOnTop -MinimizeBox +Owner" MainGui.Hwnd, "Presets")
+    PresetGUI.OnEvent("Close", GuiClose)
+
+	PresetGUI.SetFont("w700")
+	PresetGUI.Add("Groupbox", "x3 y3 w145 h195", "Create Preset")
+	PresetGUI.Add("Groupbox", "xp+150 y3 w145 h195", "Manage Presets")
+	PresetGUI.SetFont("w700 underline")
+	PresetGUI.Add("Text", "x40 y18 +Center", "Preset Name")
+	PresetGUI.Add("Text", "x185 y18 +Center", "Current Preset")
+	PresetGUI.SetFont("s8 cDefault Norm", "Tahoma")
+
+	; Create
+	PresetName := PresetGUI.Add("Edit", "x10 y38 w130 h20")
+	PresetGUI.Add("Button", "x10 y70 w130 h25", "Create").OnEvent("Click", CreatePreset)
+	PresetGUI.Add("Button", "x10 yp+30 w130 h25", "Import").OnEvent("Click", ImportPreset)
+	PresetGUI.Add("Text", "x20 yp+40 w100 h50 vStatsText", "")
+	
+	; Manage
+	PresetList := PresetGUI.Add("DropDownList", "x160 y38 w130 vPresetList", GetAllPresets())
+	PresetList.Text := IsSet(ManagingPreset) ? ManagingPreset : ""
+	PresetGUI.Add("Button", "x160 y70 w130 h25", "Load").OnEvent("Click", LoadPreset)
+	PresetGUI.Add("Button", "x160 y100 w130 h25", "Export").OnEvent("Click", ExportPresetBtn)
+	PresetGUI.Add("Button", "x160 y130 w130 h25", "Delete").OnEvent("Click", DeletePreset)
+	PresetGUI.Add("Button", "x160 y160 w130 h25", "Update").OnEvent("Click", UpdatePreset)
+
+	UpdateStats()
+
+    PresetGUI.Show("w300 h190")
+	
+	UpdateStats(){ 
+		presetCount := 0
+		totalSize := 0
+		Loop Files, "settings\presets\*.nm" {
+			presetCount++
+			totalSize += A_LoopFileSize
+		}
+		
+		; formatting :tongue:
+		sizeStr := ""
+		switch true {
+			case totalSize < 1024:
+				sizeStr := totalSize "B" ; literally wont happen but it might
+			case totalSize < 1048576:
+				sizeStr := Round(totalSize / 1024, 2) "KB"
+			default:
+				sizeStr := Round(totalSize / 1048576, 2) "MB"	
+		}
+
+		Message := 
+		(
+		"Preset Count: " presetCount "
+		Total Size: " sizeStr
+		)
+		
+		PresetGUI["StatsText"].Value := Message
+	}
+
+	UpdatePreset(*) {
+		PresetGUI.Opt("+OwnDialogs")
+		selected := PresetList.Text
+		if !selected
+			return MsgBox("Please select a preset!", "Error", 0x10)
+		
+		result := MsgBox("This will overwrite '" selected "' with your current settings. Continue?", "Confirm Update", 0x34)
+		
+        if result != "Yes"
+			return
+
+		presetPath := "settings\presets\" selected ".nm"
+		try {
+            FileDelete(presetPath)
+			SavePresetToFile(selected)
+			MsgBox("Preset updated successfully!", "Success", 0x40)
+			RefreshPresetList()
+			PresetList.Text := selected
+			UpdateStats()
+		}
+	}
+
+	RefreshPresetList() {
+		presets := GetAllPresets()
+		currentText := PresetList.Text
+		PresetList.Delete()
+		for preset in presets
+			PresetList.Add([preset])
+		try PresetList.Text := currentText
+		UpdateStats()
+	}
+
+	ImportPreset(*) {
+		PresetGUI.Opt("+OwnDialogs")
+		PresetFile := A_Clipboard
+		if !InStr(PresetFile, ".nm") || !FileExist(PresetFile)
+			|| MsgBox("Import this preset from your clipboard?`n" PresetFile, "Import Preset", 0x24) != "Yes"
+			PresetFile := FileSelect(, , "Select Preset", "NM File (*.nm)")
+		if !InStr(PresetFile, ".nm") {
+			MsgBox("This is not a valid preset!", "Error", 0x10)
+			return
+		}
+		DirCreate("settings\presets")
+		try FileCopy(PresetFile, "settings\presets")
+		catch
+			MsgBox("A preset may already exist with this name!", "Error", 0x10)
+		else
+			MsgBox("Preset Imported!", "Success", 0x40)
+		RefreshPresetList()
+	}
+
+	CreatePreset(*){
+		PresetGUI.Opt("+OwnDialogs")
+		name := PresetName.Value
+		if name = "" {
+			MsgBox("Please enter a preset name!", "Error", 0x10)
+			return
+		}
+		if RegExMatch(name, '[\\/:*?"<>|]') {
+			MsgBox('A preset name can`'t contain any of these characters:`n\ / : * ? " < > |', "Error", 0x10)
+			return
+		}
+		SavePresetToFile(name)
+		MsgBox("Preset created successfully!", "Success", 0x40)
+		RefreshPresetList()
+		PresetList.Text := name
+	}
+
+	LoadPreset(*){
+		PresetGUI.Opt("+OwnDialogs")
+		selected := PresetList.Text
+		if selected = "" {
+			MsgBox("Please select a preset!", "Error", 0x10)
+			return
+		}
+		question := "Load '" selected "'? This replaces your current settings."
+		if MsgBox(question, "Load Preset", 0x34) != "Yes"
+			return
+		try GetPresetFromFile(selected)
+		catch as e
+			return MsgBox(e.Message, "Error", 0x10)
+		MsgBox("Preset applied!", "Success", 0x40)
+	}
+
+	ExportPresetBtn(*){
+		PresetGUI.Opt("+OwnDialogs")
+		selected := PresetList.Text
+		if (selected = "")
+			MsgBox("Please select a preset!", "Error", 0x10)
+		else
+			ExportPreset(selected), MsgBox("Preset copied to clipboard!", "Success", 0x40)
+	}
+
+	DeletePreset(*){
+		PresetGUI.Opt("+OwnDialogs")
+		selected := PresetList.Text
+		if !selected
+			return MsgBox("Please select a preset!", "Error", 0x10)
+
+		result := MsgBox("Are you sure you want to delete '" selected "'?", "Confirm Delete", 0x34)
+		
+        if result = "Yes" {
+			FileDelete("settings\presets\" selected ".nm")
+			MsgBox("Preset deleted!", "Success", 0x40)
+			RefreshPresetList()
+		}
+	}
+
+	GetAllPresets(){
+		arr := []
+		Loop Files, "settings\presets\*.nm"
+			arr.Push(RemoveNMextension(A_LoopFileName))
+		return arr
+	}
+
+	ExportPreset(presetname) => FileToClipboard(A_WorkingDir "\settings\presets\" presetname ".nm")
+
+    RemoveNMextension(str){
+        name := Trim(str)
+        return SubStr(name, -3) = ".nm" ? SubStr(name, 1, -3) : name
+    }
+}
+PresetHandler(wParam, *){
+    Critical
+	loop files A_WorkingDir "\settings\presets\*.nm", 'F'
+	{
+		if A_Index = wParam
+		{
+			try GetPresetFromFile(SubStr(A_LoopFileName, 1, -3))
+			catch
+				return false
+			return true
+		}
+	}
+	return false
 }
