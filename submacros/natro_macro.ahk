@@ -12351,8 +12351,8 @@ nm_Reset(checkAll := 1, wait := 2000, convert := 1, force := 0)
 		; 	if n >= 4
 		; 		break
 		; }
-		
-		if nm_ConfirmAtHive() || nm_HiveCameraDirection() > 0
+
+		if nm_HiveCameraDirection() > 0 || nm_ConfirmAtHive()
 		{
 			HiveConfirmed := 1
 			break
@@ -12471,14 +12471,27 @@ nm_HealthBar()
 
     return grey > 20
 }
-nm_ConfirmAtHive(){
-	pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-200 "|" windowY+offsetY "|400|125")
-	if ((Gdip_ImageSearch(pBMScreen, bitmaps["makehoney"], , , , , , 2, , 2) = 1) || (Gdip_ImageSearch(pBMScreen, bitmaps["colhey"], , , , , , 2, , 2) = 1)){
-		Gdip_DisposeImage(pBMScreen)
-		return 1
+nm_ConfirmAtHive() {
+	global OCREngine, bitmaps, windowX, windowY, windowWidth
+	static prompt_width := 400, prompt_height := 125, variation := 2
+
+	offsetY := GetYOffset()
+	pBMScreen := Gdip_BitmapFromScreen(windowX + (windowWidth-prompt_width)//2 "|" (windowY+offsetY) "|" prompt_width "|" prompt_height)
+	confirmed := false
+
+	for key in ["makehoney", "colhey", "collectpollen"] {
+		if Gdip_ImageSearch(pBMScreen, bitmaps[key], , , , , , variation, , 2) = 1 {
+			confirmed := true
+			break
+		}
 	}
+
+	if !confirmed && OCREngine
+		try confirmed := !!RegExMatch(OCREngine.ReadFromGpBitmap(pBMScreen).Text, "i)\b(?:make\s+honey|honey\W+collect|collect\s+pollen\s+from\s+flowers?)\b")
+
 	Gdip_DisposeImage(pBMScreen)
-	return 0
+	
+	return confirmed
 }
 nm_DetectSpawn() { ; some of the code was from hive check, repurposing it here since it seems to reliably detect hive slots even when the stuff is really bad
     ActivateRoblox()
