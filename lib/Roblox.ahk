@@ -149,7 +149,7 @@ GetYOffset(hwnd?, &fail?)
                             break ; bottom white border
                         if dark_count >= 3
                         {
-                            y_off := text_row - 15, cached_offset := y_off, hR := hwnd, fail := 0
+                            y_off := text_row - 14, cached_offset := y_off, hR := hwnd, fail := 0
                             break
                         }
                     }
