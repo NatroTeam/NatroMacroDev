@@ -37,12 +37,11 @@ ba_planter() {
 
 ba_getSlots() {
     global
-    local slots := [], i
+    local slots := []
 
     loop PlanterRules.Slots {
-        i := A_Index
-        slots.Push({Index: i, Name: PlanterName%i%, Field: PlanterField%i%, Nectar: PlanterNectar%i%,
-            Due: PlanterHarvestTime%i%, Estimate: PlanterEstPercent%i%, Forced: PlanterHarvestNow%i%})
+        slots.Push({Index: A_Index, Name: PlanterName%A_Index%, Field: PlanterField%A_Index%, Nectar: PlanterNectar%A_Index%,
+            Due: PlanterHarvestTime%A_Index%, Estimate: PlanterEstPercent%A_Index%, Forced: PlanterHarvestNow%A_Index%})
     }
 
     return slots
