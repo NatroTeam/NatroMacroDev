@@ -136,9 +136,6 @@ ba_placePlanter(task) {
     global OCREngine, windowX, windowY
     static inventory_x := 1, inventory_y := 2
 
-    if !OCREngine
-        return "Unconfirmed"
-
     if ba_interrupted()
         return "Interrupted"
 
@@ -169,7 +166,7 @@ ba_placementResult() {
     read_ok := false
     loop message_frames {
 
-        if !GetRobloxClientPos() || !OCREngine
+        if !GetRobloxClientPos()
             return "Unconfirmed"
 
         width := windowWidth//2, height := windowHeight//2

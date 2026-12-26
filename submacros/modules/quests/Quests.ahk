@@ -12,7 +12,7 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
             return 0
     }
 
-    if !OCREngine || !(hwnd := GetRobloxHWND())
+    if !(hwnd := GetRobloxHWND())
         return 0
 
     if !nm_OpenMenu("questlog")
@@ -163,7 +163,7 @@ nm_QuestProgress(quest, copyToClipboard := false) {
 
     quest.Complete := false
 
-    if !OCREngine || !GetRobloxClientPos()
+    if !GetRobloxClientPos()
         return false
 
     width := quest.Width
