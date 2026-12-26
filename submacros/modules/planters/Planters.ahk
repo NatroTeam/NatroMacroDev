@@ -141,11 +141,13 @@ ba_placePlanter(task)
 
     if !OCREngine
         return "Unconfirmed"
+
     if ba_interrupted()
         return "Interrupted"
 
     nm_updateAction("Planters")
     pos := ba_inventoryAt(task.Field, task.Name)
+
     if !IsObject(pos)
         return pos
 
@@ -184,6 +186,7 @@ ba_placementResult()
         result := false
         try result := OCREngine.ReadFromGpBitmap(screen)
         Gdip_DisposeImage(screen)
+
         if result {
             read_ok := true
             switch {
@@ -239,6 +242,7 @@ nm_gotoPlanter(location, waitEnd := 1){
     nm_createPath(path)
 
     started := KeyWait("F14", PlanterRules.WalkStart)
+    
     if !waitEnd
         return started
 

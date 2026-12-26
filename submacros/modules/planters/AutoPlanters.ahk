@@ -457,9 +457,13 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?)
 ba_GetNectarPercent(nectar := "")
 {
     global windowX, windowY, windowWidth, windowHeight
-    static colors := Map(0x7E9EB3,"Comforting", 0x937DB3, "Motivating", 0xB398A7, "Satisfying", 0x78B375, "Refreshing", 0xB35951, "Invigorating")
     static bar_height := 38, rgb_mask := 0xFFFFFF, pixel_bytes := 4
     static bar_top := 30, strip_width := 861, strip_height := 121, read_only := 1
+    static colors := Map(0x7E9EB3, "Comforting"
+    , 0x937DB3, "Motivating"
+    , 0xB398A7, "Satisfying"
+    , 0x78B375, "Refreshing"
+    , 0xB35951, "Invigorating")
 
     if !(hwnd := GetRobloxHWND()) || !GetRobloxClientPos(hwnd)
         return false
