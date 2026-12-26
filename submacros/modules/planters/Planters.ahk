@@ -90,12 +90,12 @@ ba_PlanterPrompt(choice) {
 
     started := A_TickCount, clicked := false, clear := 0, retry_at := 0
     
-    while A_TickCount-started < (clicked ? clear_timeout : prompt_timeout) {
+    while A_TickCount - started < (clicked ? clear_timeout : prompt_timeout) {
         if !GetRobloxClientPos(hwnd)
             return false
 
-        x := windowX + (windowWidth-prompt_width)//2
-        y := windowY + windowHeight//2 - top_offset
+        x := windowX + (windowWidth - prompt_width) // 2
+        y := windowY + windowHeight // 2 - top_offset
         screen := Gdip_BitmapFromScreen(x "|" y "|" prompt_width "|" prompt_height)
 
         if screen <= 1 {
@@ -110,18 +110,18 @@ ba_PlanterPrompt(choice) {
         Gdip_DisposeImage(screen)
 
         if found && A_TickCount >= retry_at {
-            MouseMove x+dx, y+dy
+            MouseMove x + dx, y + dy
             Sleep hover_ms
             Click
-            MouseMove windowX+park_x, windowY+GetYOffset(hwnd)+park_y
+            MouseMove windowX + park_x, windowY + GetYOffset(hwnd) + park_y
             if !clicked
                 started := A_TickCount
             clicked := true
-            retry_at := A_TickCount+retry_ms
+            retry_at := A_TickCount + retry_ms
         }
 
         if clicked {
-            clear := visible ? 0 : clear+1
+            clear := visible ? 0 : clear + 1
             if clear >= stable_frames
                 return true
         }
@@ -149,7 +149,7 @@ ba_placePlanter(task) {
         return "Interrupted"
 
     nm_setStatus("Placing", task.Name)
-    MouseMove windowX+pos[inventory_x], windowY+pos[inventory_y]
+    MouseMove windowX + pos[inventory_x], windowY + pos[inventory_y]
     Click
 
     if !ba_PlanterPrompt("Yes") {
@@ -169,8 +169,8 @@ ba_placementResult() {
         if !GetRobloxClientPos()
             return "Unconfirmed"
 
-        width := windowWidth//2, height := windowHeight//2
-        screen := Gdip_BitmapFromScreen((windowX+width) "|" (windowY+height) "|" width "|" height)
+        width := windowWidth // 2, height := windowHeight // 2
+        screen := Gdip_BitmapFromScreen((windowX + width) "|" (windowY + height) "|" width "|" height)
 
         if screen <= 1 {
             Sleep PlanterRules.PollMs
@@ -250,7 +250,7 @@ nm_planterSS() {
     Loop 3 {
         If (PlanterSS%A_Index%) {
             nm_setShiftLock(false)
-            nm_Reset(nm_Reset(1, ((PlanterField%A_Index% = "Rose") || (PlanterField%A_Index% = "Pine Tree") || (PlanterField%A_Index% = "Pumpkin") || (PlanterField%A_Index% = "Cactus") || (PlanterField%A_Index% = "Spider")) ? min(20000, (60-HiveBees)*1000) : 0))
+            nm_Reset(nm_Reset(1, ((PlanterField%A_Index% = "Rose") || (PlanterField%A_Index% = "Pine Tree") || (PlanterField%A_Index% = "Pumpkin") || (PlanterField%A_Index% = "Cactus") || (PlanterField%A_Index% = "Spider")) ? min(20000, (60 - HiveBees) * 1000) : 0))
             nm_setStatus("Traveling", PlanterName%A_Index% " (" PlanterField%A_Index% ")")
             nm_gotoPlanter(PlanterField%A_Index%, true)
 
@@ -272,7 +272,7 @@ nm_planterSS() {
             nm_setStatus("Screenshot", (PlanterName%A_Index% . " (" . PlanterField%A_Index% . ")"))
             Sleep 2000
 
-            PlanterSS%A_Index%:=false
+            PlanterSS%A_Index% := false
             IniWrite false, "settings\nm_config.ini", "Planters", "PlanterSS" A_Index
         }
     }
@@ -296,17 +296,17 @@ nm_PlanterDetection() {
     pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY "|" windowWidth "|" windowHeight)
 
     if ((sPlanterStart := Gdip_ImageSearch(pBMScreen, pBMProgressStart, &PStart, , , , , , , 5)) = 1) {
-        x := SubStr(PStart, 1, InStr(PStart, ",")-1), y := SubStr(PStart, InStr(PStart, ",")+1)
-        sPlanterEnd := Gdip_ImageSearch(pBMScreen, pBMProgressEnd, &PEnd, x, y, , y+2, , , 8)
-        sPBarEnd := Gdip_ImageSearch(pBMScreen, pBMRemain, &PBarEnd, x, y, , y+8, , , 8)
+        x := SubStr(PStart, 1, InStr(PStart, ",") - 1), y := SubStr(PStart, InStr(PStart, ",") + 1)
+        sPlanterEnd := Gdip_ImageSearch(pBMScreen, pBMProgressEnd, &PEnd, x, y, , y + 2, , , 8)
+        sPBarEnd := Gdip_ImageSearch(pBMScreen, pBMRemain, &PBarEnd, x, y, , y + 8, , , 8)
     }
 
     Gdip_DisposeImage(pBMScreen)
 
     if !((sPlanterStart = 0) || (sPlanterEnd = 0) || (sPBarEnd = 0)) {
-        cx2 := SubStr(PEnd, 1, InStr(PEnd, ",")-1)+1, dx2 := SubStr(PBarEnd, 1, InStr(PBarEnd, ",")-1)+1
-        PlanterBarRemain := Round((dx2-cx2)/(dx2-x)*100, 2)
-        PlanterBarProgress := (cx2-x)/(dx2-x)
+        cx2 := SubStr(PEnd, 1, InStr(PEnd, ",") - 1) + 1, dx2 := SubStr(PBarEnd, 1, InStr(PBarEnd, ",") - 1) + 1
+        PlanterBarRemain := Round((dx2 - cx2) / (dx2 - x) * 100, 2)
+        PlanterBarProgress := (cx2 - x) / (dx2 - x)
         return PlanterBarProgress
     }
     else
@@ -315,7 +315,7 @@ nm_PlanterDetection() {
 
 nm_PlanterTimeUpdate(FieldName, SetStatus := true) {
     global
-    local i, field, k, v, r:=false, PlanterGrowTime, PlanterBarProgress, CurrentPlanterBarProgress, NewPlanterBarProgress, VerifiedPlanterBarProgress
+    local i, field, k, v, r := false, PlanterGrowTime, PlanterBarProgress, CurrentPlanterBarProgress, NewPlanterBarProgress, VerifiedPlanterBarProgress
 
     Loop 3 {
         i := A_Index
@@ -340,7 +340,7 @@ nm_PlanterTimeUpdate(FieldName, SetStatus := true) {
                     if (Abs(PlanterBarProgress - CurrentPlanterBarProgress) <= 0.10) {
                         PlanterHarvestTime%i% := nowUnix() + Round((1 - PlanterBarProgress) * PlanterGrowTime * 3600)
                         IniWrite PlanterHarvestTime%i%, "settings\nm_config.ini", "Planters", "PlanterHarvestTime" i
-                        (SetStatus) && nm_setStatus("Detected", PlanterName%i% "`nField: " FieldName " - Est. Progress: " Round(PlanterBarProgress*100) "%")
+                        (SetStatus) && nm_setStatus("Detected", PlanterName%i% "`nField: " FieldName " - Est. Progress: " Round(PlanterBarProgress * 100) "%")
                         ;NewPlanterBarProgress := PlanterBarProgress  ; variable only needed here for testing status update
                         break
                     }
@@ -362,7 +362,7 @@ nm_PlanterTimeUpdate(FieldName, SetStatus := true) {
 
                             PlanterHarvestTime%i% := nowUnix() + Round((1 - PlanterBarProgress) * PlanterGrowTime * 3600)
                             IniWrite PlanterHarvestTime%i%, "settings\nm_config.ini", "Planters", "PlanterHarvestTime" i
-                            (SetStatus) && nm_setStatus("Detected", PlanterName%i% "`nField: " FieldName " - Est. Progress: " Round(PlanterBarProgress*100) "%")
+                            (SetStatus) && nm_setStatus("Detected", PlanterName%i% "`nField: " FieldName " - Est. Progress: " Round(PlanterBarProgress * 100) "%")
                             break
                         }
                     }

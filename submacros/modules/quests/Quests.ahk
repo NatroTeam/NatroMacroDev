@@ -18,8 +18,8 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
     if !nm_OpenMenu("questlog")
         return 0
     ActivateRoblox()
-    origin := GetYOffset(hwnd)+150
-    if !GetRobloxClientPos(hwnd) || windowHeight <= origin+50
+    origin := GetYOffset(hwnd) + 150
+    if !GetRobloxClientPos(hwnd) || windowHeight <= origin + 50
         return 0
 
     previous := screen := quest := 0
@@ -31,7 +31,7 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
         ; Expanding near the bottom can scroll the title out of view.
         if !previous {
             start := A_Index
-            MouseMove windowX+30, windowY+origin+50
+            MouseMove windowX + 30, windowY + origin + 50
             Loop 50 {
                 SendInput "{WheelUp}"
                 Sleep 25
@@ -40,15 +40,15 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
         }
 
         width := Min(windowWidth, 512)
-        height := windowHeight-origin
+        height := windowHeight - origin
         if width < 100 || height <= 50
             break
 
-        screen := Gdip_BitmapFromScreen(windowX "|" windowY+origin "|" width "|" height)
+        screen := Gdip_BitmapFromScreen(windowX "|" windowY + origin "|" width "|" height)
         if screen <= 1
             break
 
-        strip := Gdip_CloneBitmapArea(screen, 30, 30, 60, Min(400, height-30))
+        strip := Gdip_CloneBitmapArea(screen, 30, 30, 60, Min(400, height - 30))
         if !strip
             break
 
@@ -57,11 +57,7 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
             Gdip_DisposeImage(previous)
         previous := strip
 
-        try lines := OCREngine.ReadFromGpBitmap(screen).Lines
-        catch as e {
-            nm_setStatus("Error", e.Message)
-            break
-        }
+        lines := OCREngine.ReadFromGpBitmap(screen).Lines
 
         for line in lines {
             title := Trim(line.Text)
@@ -70,18 +66,18 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
 
             seen := true
             separator := InStr(title, ":")
-            if !(separator && Trim(SubStr(title, 1, separator-1)) = giverHeading)
+            if !(separator && Trim(SubStr(title, 1, separator - 1)) = giverHeading)
                 && !(giver = "Honey" && RegExMatch(title, "i)^Honey Bee['\x{2019}]s Honey Hunt$"))
                 continue
 
-            y := Ceil(line.Y+line.Height)
-            candidate := {Giver: giver, Title: title, X: line.X, Y: origin+y}
+            y := Ceil(line.Y + line.Height)
+            candidate := {Giver: giver, Title: title, X: line.X, Y: origin + y}
             if FindQuestBounds(candidate, screen, y, line.Height, atEnd, &collapsed) {
                 quest := candidate
                 break 2
             }
             if collapsed && !expanded && WinActive("ahk_id " hwnd) {
-                MouseMove windowX+Round(line.X+line.Width/2), windowY+origin+Round(line.Y+line.Height/2)
+                MouseMove windowX + Round(line.X + line.Width / 2), windowY + origin + Round(line.Y + line.Height / 2)
                 Sleep 100
                 Click
                 Sleep 300
@@ -93,7 +89,7 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
             }
         }
 
-        if A_Index-start >= 69 && !atEnd
+        if A_Index - start >= 69 && !atEnd
             break
 
         if atEnd {
@@ -103,7 +99,7 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
 
         Gdip_DisposeImage(screen)
         screen := 0
-        MouseMove windowX+30, windowY+origin+50
+        MouseMove windowX + 30, windowY + origin + 50
         SendInput "{WheelDown}"
         Sleep 500
     }
@@ -119,21 +115,21 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
 FindQuestBounds(quest, screen, y, titleHeight, atEnd, &collapsed?) {
     collapsed := false
     Gdip_GetImageDimensions(screen, &width, &height)
-    margin := Max(1, Floor(titleHeight/5))
+    margin := Max(1, Floor(titleHeight / 5))
     if y < 0 || y >= height || margin >= width || titleHeight <= 0
         return false
     if Gdip_LockBits(screen, 0, 0, width, height, &stride, &scan0, &data, 1)
         return false
 
-    edge := scan0+margin*4
+    edge := scan0 + margin * 4
     top := y
-    limit := Min(height, y+Ceil(titleHeight*2)+1)
+    limit := Min(height, y + Ceil(titleHeight * 2) + 1)
 
-    while top < limit && !nm_QuestBlue(edge+top*stride) {
-        rgb := NumGet(edge+top*stride, "UInt")
-        if Abs(((rgb>>16)&255)-109)+Abs(((rgb>>8)&255)-147)+Abs((rgb&255)-170) <= 36 {
-            mid := y-Ceil(titleHeight/2)
-            collapsed := mid >= 0 && nm_QuestHeadingBelow(edge+mid*stride, stride, 1)
+    while top < limit && !nm_QuestBlue(edge + top * stride) {
+        rgb := NumGet(edge + top * stride, "UInt")
+        if Abs(((rgb >> 16) & 255) - 109) + Abs(((rgb >> 8) & 255) - 147) + Abs((rgb & 255) - 170) <= 36 {
+            mid := y - Ceil(titleHeight / 2)
+            collapsed := mid >= 0 && nm_QuestHeadingBelow(edge + mid * stride, stride, 1)
             Gdip_UnlockBits(screen, &data)
             return false
         }
@@ -145,40 +141,39 @@ FindQuestBounds(quest, screen, y, titleHeight, atEnd, &collapsed?) {
         return false
     }
 
-
     panelWidth := Max(margin, Floor(quest.X))
-    first := scan0+top*stride
-    while panelWidth < width && nm_QuestBlue(first+panelWidth*4)
+    first := scan0 + top * stride
+    while panelWidth < width && nm_QuestBlue(first + panelWidth * 4)
         panelWidth++
 
     bottom := top
-    while bottom < height && nm_QuestBlue(edge+bottom*stride)
+    while bottom < height && nm_QuestBlue(edge + bottom * stride)
         bottom++
 
     valid := panelWidth > quest.X && panelWidth < width
-        && bottom-top >= titleHeight && bottom < height
-        && nm_QuestBlue(scan0+(bottom-1)*stride+(panelWidth//2)*4)
-        && (atEnd || nm_QuestHeadingBelow(edge+bottom*stride, stride, Min(height-bottom, Ceil(titleHeight*2))))
+        && bottom - top >= titleHeight && bottom < height
+        && nm_QuestBlue(scan0 + (bottom - 1) * stride + (panelWidth // 2) * 4)
+        && (atEnd || nm_QuestHeadingBelow(edge + bottom * stride, stride, Min(height - bottom, Ceil(titleHeight * 2))))
 
     Gdip_UnlockBits(screen, &data)
     if !valid
         return false
 
-    quest.Top := quest.Y+top-y
+    quest.Top := quest.Y + top - y
     quest.Width := panelWidth
-    quest.Height := bottom-top
+    quest.Height := bottom - top
     return true
 }
 
 nm_QuestBlue(ptr) {
     argb := NumGet(ptr, "UInt")
-    return Abs(((argb>>16)&255)-150)+Abs(((argb>>8)&255)-195)+Abs((argb&255)-222) <= 36
+    return Abs(((argb >> 16) & 255) - 150) + Abs(((argb >> 8) & 255) - 195) + Abs((argb & 255) - 222) <= 36
 }
 
 nm_QuestHeadingBelow(ptr, stride, rows) {
     Loop rows {
         argb := NumGet(ptr, "UInt")
-        if ((argb>>16)&255) >= 215 && ((argb>>8)&255) >= 230 && (argb&255) >= 235
+        if ((argb >> 16) & 255) >= 215 && ((argb >> 8) & 255) >= 230 && (argb & 255) >= 235
             return true
         ptr += stride
     }
@@ -199,10 +194,10 @@ nm_QuestProgress(quest, copyToClipboard := false) {
     width := quest.Width
     height := quest.Height
 
-    if width < 4 || height <= 0 || quest.Top < 0 || width > windowWidth || quest.Top+height > windowHeight
+    if width < 4 || height <= 0 || quest.Top < 0 || width > windowWidth || quest.Top + height > windowHeight
         return false
 
-    crop := Gdip_BitmapFromScreen(windowX "|" windowY+quest.Top "|" width "|" height)
+    crop := Gdip_BitmapFromScreen(windowX "|" windowY + quest.Top "|" width "|" height)
     if crop <= 1
         return false
 
@@ -212,12 +207,12 @@ nm_QuestProgress(quest, copyToClipboard := false) {
             return false
 
         try {
-            middle := (width//2)*4
-            gap := NumGet(scan0+middle, "UInt") & 0xFFFFFF
+            middle := (width // 2) * 4
+            gap := NumGet(scan0 + middle, "UInt") & 0xFFFFFF
             top := -1
             Loop height {
-                y := A_Index-1
-                pixel := NumGet(scan0+y*stride+middle, "UInt") & 0xFFFFFF
+                y := A_Index - 1
+                pixel := NumGet(scan0 + y * stride + middle, "UInt") & 0xFFFFFF
                 if pixel != gap {
                     if top < 0
                         top := y
@@ -234,7 +229,7 @@ nm_QuestProgress(quest, copyToClipboard := false) {
 
         result := OCREngine.ReadFromGpBitmap(crop)
         for line in result.Lines {
-            center := line.Y+line.Height/2
+            center := line.Y + line.Height / 2
             for bar in bars {
                 if center >= bar.Top && center < bar.Bottom {
                     bar.Text .= " " line.Text
@@ -242,9 +237,6 @@ nm_QuestProgress(quest, copyToClipboard := false) {
                 }
             }
         }
-    } catch as err {
-        nm_setStatus("Error", err.Message)
-        return false
     } finally {
         Gdip_DisposeImage(crop)
     }
@@ -272,7 +264,7 @@ nm_QuestRows(quest) {
     global PolarBear, BlackBear, BuckoBee, RileyBee
     static maps := Map("Polar", PolarBear, "Black", BlackBear, "Bucko", BuckoBee, "Riley", RileyBee)
 
-    title := Trim(SubStr(quest.Title, InStr(quest.Title, ":")+1))
+    title := Trim(SubStr(quest.Title, InStr(quest.Title, ":") + 1))
 
     if maps.Has(quest.Giver) {
         for key, entries in maps[quest.Giver]
@@ -390,8 +382,8 @@ nm_QuestMobs(giver := "", target := "") {
         if (target != "All" && target != mob) || HiveBees < timer[2]
             continue
         %prefix%%target% := true
-        delay := Floor(timer[1]*(1-(MonsterRespawnTime ? MonsterRespawnTime : 0)*0.01))
-        if nowUnix()-LastBugrun%mob% > delay
+        delay := Floor(timer[1] * (1 - (MonsterRespawnTime ? MonsterRespawnTime : 0) * 0.01))
+        if nowUnix() - LastBugrun%mob% > delay
             ready := true
     }
     return ready
@@ -401,8 +393,8 @@ nm_QuestBoosterReady(color) {
     global LastBlueBoost, LastRedBoost, LastMountainBoost, LastCoconutDis
     coconut := BoostChaserCheck && CoconutBoosterCheck && CoconutDisCheck ? LastCoconutDis : 0
     last := Max(LastBlueBoost, LastRedBoost, LastMountainBoost, coconut)
-    return HiveBees >= (color = "Blue" ? 4 : 5) && nowUnix()-Last%color%Boost > 2700
-        && nowUnix()-last > FieldBoosterMins*60
+    return HiveBees >= (color = "Blue" ? 4 : 5) && nowUnix() - Last%color%Boost > 2700
+        && nowUnix() - last > FieldBoosterMins * 60
 }
 
 nm_QuestExecute(task) {
@@ -433,7 +425,7 @@ nm_QuestExecute(task) {
                 return false
             nm_OpenMenu()
             nm_updateAction("Quest")
-            retry[target] := nowUnix()+300
+            retry[target] := nowUnix() + 300
             return nm_Feed(target)
         case "Get":
             if target = "Ant" {
@@ -549,7 +541,7 @@ nm_QuestGatherCheck(refresh := false) {
     progress := nm_QuestProgress(ActiveQuest)
     if !progress {
         misses := ActiveQuest.HasOwnProp("Misses") ? ActiveQuest.Misses : 0
-        ActiveQuest.Misses := misses+1
+        ActiveQuest.Misses := misses + 1
         return ActiveQuest.Misses < max_misses
     }
 
@@ -579,15 +571,15 @@ nm_QuestVisit(giver, &nextQuest, &nextProgress) {
     if nm_QuestInterrupted() || now < retry.Get(giver, 0)
         return false
 
-    if (giver = "Black" && now-LastBlackQuest <= bear_cooldown)
-        || (giver = "Brown" && now-LastBrownQuest <= bear_cooldown)
+    if (giver = "Black" && now - LastBlackQuest <= bear_cooldown)
+        || (giver = "Brown" && now - LastBrownQuest <= bear_cooldown)
         return false
 
     nm_updateAction("Quest")
     nm_OpenMenu()
     nm_gotoQuestgiver(giver)
 
-    retry[giver] := nowUnix()+retry_seconds
+    retry[giver] := nowUnix() + retry_seconds
     nextQuest := nm_QuestSearch(giver, true)
     if !nextQuest || !((nextProgress := nm_QuestProgress(nextQuest)) is Array)
         return false
