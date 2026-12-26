@@ -225,7 +225,7 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?) {
         
     horizon := fixed ? Round(HarvestInterval*PlanterRules.Hour) : 0
 
-    if cycle
+    if cycle > 0 
         horizon := cycle + PlanterRules.CoverageSeconds
 
     if fixed {
@@ -275,7 +275,7 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?) {
 
                 seconds := fixed ? Min(horizon, item.GrowTime) : item.GrowTime
 
-                if cycle
+                if cycle > 0
                     seconds := Min(cycle, item.GrowTime)
 
                 estimate := Min(cap, seconds * item.Rate / unit)
@@ -352,7 +352,7 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?) {
                     break
 
                 span := event.Seconds-elapsed
-                if cycle && need.Minimum > 0
+                if cycle > 0 && need.Minimum > 0
                     missed += Max(0, span-Max(0, level-need.Minimum)*unit)
                 level := Min(cap, Max(0, level-span/unit)+event.Estimate)
                 elapsed := event.Seconds
@@ -360,7 +360,7 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?) {
 
             group.Deficit := Max(0, need.Minimum-level)
             ; Normalize downtime to seconds per day. The ending deficit is tiebreaker.
-            if cycle
+            if cycle > 0
                 group.Deficit += Round(missed/horizon*PlanterRules.DaySeconds)*(cap+1)
 
             ; Squaring the gap to the cap penalizes large shortfalls more heavily.
@@ -409,7 +409,7 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?) {
             }
         }
 
-        if cycle {
+        if cycle > 0 {
             ; A worse result at the first differing priority cannot be rescued by later ones.
             if tied && best_loss.Length {
                 if best_deficit > best_loss[rank]
@@ -421,7 +421,7 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?) {
         states := next_states
     }
 
-    if cycle {
+    if cycle > 0 {
         if tied && best_loss.Length
             return []
         best_loss.Length := 0
