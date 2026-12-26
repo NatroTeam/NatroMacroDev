@@ -22,6 +22,8 @@ bitmaps["pBMBearMother"] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAABAAA
 
 offsetY := 0
 
+DigitDetection.init()
+
 
 Walk(n, hasteCap:=0)
 {
@@ -85,7 +87,7 @@ DetectMovespeed(&s, &f, hasteCap:=0)
 	coconut_haste := (haste = 2) ? 1 : 0
 	if haste
 	{
-		haste := DigitDetection.ReadMultiplier(pBMArea, x1+2*y1-44, Max(0, y1-18), 30, 30)
+		haste := DigitDetection.ReadMultiplier(pBMArea, x1+2*y1-44, Max(0, y1-18), 30, 30 - Max(0, y1-18)) || 1
 		/*
 		Loop 9 ; look for each digit
 		{
