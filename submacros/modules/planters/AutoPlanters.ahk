@@ -210,8 +210,7 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?) {
     local types := Map(), needs := [], now := nowUnix(), cap := PlanterRules.Cap, unit := PlanterRules.SecondsPerPercent
     local name, rank, slot, need, field, data, key, item, seconds, estimate, horizon, fixed, missed, span, tied := true, boundary, loss := []
     local task, events, event, elapsed, level, options, group, groups, mask, used, states, next_states, state, option
-    local best_deficit, credit
-    local tasks, reserve, repeats, best, index, sipping, previous, count
+    local best_deficit, credit, tasks, reserve, repeats, best, index, sipping, previous, count
 
     if limit <= 0
         return []
