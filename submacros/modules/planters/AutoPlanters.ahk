@@ -501,8 +501,7 @@ ba_GetNectarPercent(nectar := "") {
 ba_harvestPlanter(slot) {
     global SC_E, HarvestFullGrown, GatherPlanterLoot, HiveBees
     static mob_fields := Map("Rose", true, "Pine Tree", true, "Pumpkin", true, "Cactus" ,true, "Spider", true)
-    static bee_target := 60, wait_per_bee := 1000, max_wait := 20000
-    static interact_ms := 100
+    static bee_target := 60, wait_per_bee := 1000, max_wait := 20000, interact_ms := 100
 
     nm_updateAction("Planters")
     wait := GatherPlanterLoot && mob_fields.Has(slot.Field) ? Min(max_wait, Max(0, bee_target-HiveBees)*wait_per_bee) : 0
