@@ -101,7 +101,7 @@ class OCR {
             }
 
             ComCall(Close, IAsyncInfo)
-            if result is OCR.OcrResult {
+            if status = OCR.IAsyncOperation.AsyncStatus.Completed {
                 return result
             } else {
                 throw result
