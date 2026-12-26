@@ -22,17 +22,22 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
     if !GetRobloxClientPos(hwnd) || windowHeight <= origin+50
         return 0
 
-    MouseMove windowX+30, windowY+origin+50
-    Loop 50 {
-        SendInput "{WheelUp}"
-        Sleep 25
-    }
-    Sleep 200
-
     previous := screen := quest := 0
-    Loop 70 {
+    expanded := false
+    Loop {
         if (interruptible && nm_QuestInterrupted()) || !GetRobloxClientPos(hwnd)
             break
+
+        ; Expanding near the bottom can scroll the title out of view.
+        if !previous {
+            start := A_Index
+            MouseMove windowX+30, windowY+origin+50
+            Loop 50 {
+                SendInput "{WheelUp}"
+                Sleep 25
+            }
+            Sleep 200
+        }
 
         width := Min(windowWidth, 512)
         height := windowHeight-origin
@@ -65,16 +70,31 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
 
             seen := true
             separator := InStr(title, ":")
-            if !separator || Trim(SubStr(title, 1, separator-1)) != giverHeading
+            if !(separator && Trim(SubStr(title, 1, separator-1)) = giverHeading)
+                && !(giver = "Honey" && RegExMatch(title, "i)^Honey Bee['\x{2019}]s Honey Hunt$"))
                 continue
 
             y := Ceil(line.Y+line.Height)
             candidate := {Giver: giver, Title: title, X: line.X, Y: origin+y}
-            if FindQuestBounds(candidate, screen, y, line.Height, atEnd) {
+            if FindQuestBounds(candidate, screen, y, line.Height, atEnd, &collapsed) {
                 quest := candidate
                 break 2
             }
+            if collapsed && !expanded && WinActive("ahk_id " hwnd) {
+                MouseMove windowX+Round(line.X+line.Width/2), windowY+origin+Round(line.Y+line.Height/2)
+                Sleep 100
+                Click
+                Sleep 300
+                expanded := true
+                Gdip_DisposeImage(previous)
+                Gdip_DisposeImage(screen)
+                previous := screen := 0
+                continue 2
+            }
         }
+
+        if A_Index-start >= 69 && !atEnd
+            break
 
         if atEnd {
             missing := !seen
@@ -96,7 +116,8 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
     return quest
 }
 
-FindQuestBounds(quest, screen, y, titleHeight, atEnd) {
+FindQuestBounds(quest, screen, y, titleHeight, atEnd, &collapsed?) {
+    collapsed := false
     Gdip_GetImageDimensions(screen, &width, &height)
     margin := Max(1, Floor(titleHeight/5))
     if y < 0 || y >= height || margin >= width || titleHeight <= 0
@@ -108,15 +129,24 @@ FindQuestBounds(quest, screen, y, titleHeight, atEnd) {
     top := y
     limit := Min(height, y+Ceil(titleHeight*2)+1)
 
-    while top < limit && !nm_QuestBlue(edge+top*stride)
+    while top < limit && !nm_QuestBlue(edge+top*stride) {
+        rgb := NumGet(edge+top*stride, "UInt")
+        if Abs(((rgb>>16)&255)-109)+Abs(((rgb>>8)&255)-147)+Abs((rgb&255)-170) <= 36 {
+            mid := y-Ceil(titleHeight/2)
+            collapsed := mid >= 0 && nm_QuestHeadingBelow(edge+mid*stride, stride, 1)
+            Gdip_UnlockBits(screen, &data)
+            return false
+        }
         top++
+    }
 
     if top = limit {
         Gdip_UnlockBits(screen, &data)
         return false
     }
 
-    panelWidth := margin
+
+    panelWidth := Max(margin, Floor(quest.X))
     first := scan0+top*stride
     while panelWidth < width && nm_QuestBlue(first+panelWidth*4)
         panelWidth++
