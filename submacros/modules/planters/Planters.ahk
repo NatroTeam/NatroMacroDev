@@ -322,7 +322,7 @@ nm_PlanterTimeUpdate(FieldName, SetStatus := 1) {
 
     Loop 3 {
         i := A_Index
-        if ((((PlanterMode = 2) && HarvestFullGrown) || ((PlanterMode = 1) && (PlanterHarvestFull%i% = "Full"))) && (PlanterField%i% = FieldName)) {
+        if ((((PlanterMode = PlanterRules.Automatic) && HarvestFullGrown) || ((PlanterMode = PlanterRules.Manual) && (PlanterHarvestFull%i% = "Full"))) && (PlanterField%i% = FieldName)) {
             field := StrReplace(FieldName, " ")
             for k,v in %field%Planters {
                 if (v[1] = PlanterName%i%) {

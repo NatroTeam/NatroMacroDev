@@ -15,9 +15,9 @@ You should have received a copy of the license along with Natro Macro. If not, p
 mp_Planter() {
     global
     local i, empty, remaining, failed := Map(), limit := false
-    static Manual := 1, passes := 2, glitter_cooldown := 900
+    static passes := 2, glitter_cooldown := 900
 
-    if PlanterMode != Manual || ba_interrupted()
+    if PlanterMode != PlanterRules.Manual || ba_interrupted()
         return
 
     if PlanterSS1 || PlanterSS2 || PlanterSS3

@@ -1,7 +1,8 @@
 PlanterRules := {
-    Slots: 3, Automatic: 2, EmptyTime: 2147483647,
+    Slots: 3, EmptyTime: 2147483647,
     Hour: 3600, NectarHours: 24, Cap: 100,
     AutoHours: [6, 4, 3, 2, 1.5],
+    Automatic: 2, Manual: 1, Off: 0,
     DiceWindowStart: 360, DiceWindowEnd: 900,
     PlacementAttempts: 10, HarvestAttempts: 5, InventoryScroll: 4,
     PollMs: 100, FrameMs: 200, WalkTimeout: "T120 L", WalkStart: "D T5 L",
