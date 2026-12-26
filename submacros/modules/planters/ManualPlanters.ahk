@@ -197,7 +197,7 @@ mp_UseGlitter(i, at_field := false) {
 
     nm_setStatus("Boosted", "Glitter: " PlanterName%i%)
     now := LastGlitter := nowUnix()
-    IniWrite LastGlitter, PlanterRules.Config, "Boost", "LastGlitter"
+    IniWrite LastGlitter, PlanterRules.AutoConfig, "Boost", "LastGlitter"
     due := now + Integer((PlanterHarvestTime%i% - now) * remaining_factor)
     ba_saveSlot(i, {PlanterGlitter: now, PlanterHarvestTime: due})
 }

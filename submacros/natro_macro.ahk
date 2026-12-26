@@ -1719,7 +1719,7 @@ nm_importManualPlanters()
 		for i,j in v
 			%i% := j
 
-	local inipath := A_WorkingDir "\settings\manual_planters.ini"
+	local inipath := PlanterRules.ManualConfig
 
 	if FileExist(inipath)
 		nm_ReadIni(inipath)
@@ -6181,10 +6181,10 @@ mp_SaveConfig(*) {
 	Loop 3 {
 		i := A_Index
 		Loop 9 {
-			IniWrite MSlot%i%Cycle%A_Index%Planter, "settings\manual_planters.ini", "Slot " i, "MSlot" i "Cycle" A_Index "Planter"
-			IniWrite MSlot%i%Cycle%A_Index%Field, "settings\manual_planters.ini", "Slot " i, "MSlot" i "Cycle" A_Index "Field"
-			IniWrite MSlot%i%Cycle%A_Index%Glitter, "settings\manual_planters.ini", "Slot " i, "MSlot" i "Cycle" A_Index "Glitter"
-			IniWrite MSlot%i%Cycle%A_Index%AutoFull, "settings\manual_planters.ini", "Slot " i, "MSlot" i "Cycle" A_Index "AutoFull"
+			IniWrite MSlot%i%Cycle%A_Index%Planter, PlanterRules.ManualConfig, "Slot " i, "MSlot" i "Cycle" A_Index "Planter"
+			IniWrite MSlot%i%Cycle%A_Index%Field, PlanterRules.ManualConfig, "Slot " i, "MSlot" i "Cycle" A_Index "Field"
+			IniWrite MSlot%i%Cycle%A_Index%Glitter, PlanterRules.ManualConfig, "Slot " i, "MSlot" i "Cycle" A_Index "Glitter"
+			IniWrite MSlot%i%Cycle%A_Index%AutoFull, PlanterRules.ManualConfig, "Slot " i, "MSlot" i "Cycle" A_Index "AutoFull"
 		}
 	}
 
@@ -6360,7 +6360,7 @@ nm_MHarvestInterval(GuiCtrl, *){
 	}
 
 	MainGui["MHarvestInterval"].Text := MHarvestInterval := val[(GuiCtrl.Name = "MHIRight") ? (Mod(i, l) + 1) : (Mod(l + i - 2, l) + 1)]
-	IniWrite MHarvestInterval, "settings\manual_planters.ini", "General", "MHarvestInterval"
+	IniWrite MHarvestInterval, PlanterRules.ManualConfig, "General", "MHarvestInterval"
 }
 ;Planters~
 nm_NectarPreset(GuiCtrl, *){

@@ -74,7 +74,7 @@ ba_savePlacedPlanter(index, task) {
     if PlanterMode = PlanterRules.Automatic {
         key := "Last" task.Nectar "Field"
         %key% := task.Field
-        IniWrite task.Field, PlanterRules.Config, "Planters", key
+        IniWrite task.Field, PlanterRules.AutoConfig, "Planters", key
     }
 
     if HarvestFullGrown

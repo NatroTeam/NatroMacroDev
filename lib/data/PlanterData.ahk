@@ -6,7 +6,7 @@ PlanterRules := {
     DiceWindowStart: 360, DiceWindowEnd: 900,
     PlacementAttempts: 10, HarvestAttempts: 5, InventoryScroll: 4,
     PollMs: 100, FrameMs: 200, WalkTimeout: "T120 L", WalkStart: "D T5 L",
-    Config: "settings\nm_config.ini"
+    AutoConfig: "settings\nm_config.ini", ManualConfig: "settings\manual_planters.ini"
 }
 
 PlanterRules.SecondsPerPercent := PlanterRules.Hour * PlanterRules.NectarHours / PlanterRules.Cap

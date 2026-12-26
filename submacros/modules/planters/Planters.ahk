@@ -46,7 +46,7 @@ ba_saveSlot(index, changes) {
         if %key% == value
             continue
         %key% := value
-        IniWrite value, PlanterRules.Config, "Planters", key
+        IniWrite value, PlanterRules.AutoConfig, "Planters", key
     }
 }
 
@@ -220,8 +220,8 @@ ba_incrementHarvest() {
     TotalPlantersCollected += 1
     SessionPlantersCollected += 1
     PostSubmacroMessage("StatMonitor", 0x5555, planter_counter, 1)
-    IniWrite TotalPlantersCollected, PlanterRules.Config, "Status", "TotalPlantersCollected"
-    IniWrite SessionPlantersCollected, PlanterRules.Config, "Status", "SessionPlantersCollected"
+    IniWrite TotalPlantersCollected, PlanterRules.AutoConfig, "Status", "TotalPlantersCollected"
+    IniWrite SessionPlantersCollected, PlanterRules.AutoConfig, "Status", "SessionPlantersCollected"
 }
 
 nm_gotoPlanter(location, waitEnd := true) {
@@ -273,7 +273,7 @@ nm_planterSS() {
             Sleep 2000
 
             PlanterSS%A_Index% := false
-            IniWrite false, "settings\nm_config.ini", "Planters", "PlanterSS" A_Index
+            IniWrite false, PlanterRules.AutoConfig, "Planters", "PlanterSS" A_Index
         }
     }
 }
@@ -339,7 +339,7 @@ nm_PlanterTimeUpdate(FieldName, SetStatus := true) {
                     ; if new estimate within +/-10%, update
                     if (Abs(PlanterBarProgress - CurrentPlanterBarProgress) <= 0.10) {
                         PlanterHarvestTime%i% := nowUnix() + Round((1 - PlanterBarProgress) * PlanterGrowTime * 3600)
-                        IniWrite PlanterHarvestTime%i%, "settings\nm_config.ini", "Planters", "PlanterHarvestTime" i
+                        IniWrite PlanterHarvestTime%i%, PlanterRules.AutoConfig, "Planters", "PlanterHarvestTime" i
                         (SetStatus) && nm_setStatus("Detected", PlanterName%i% "`nField: " FieldName " - Est. Progress: " Round(PlanterBarProgress * 100) "%")
                         ;NewPlanterBarProgress := PlanterBarProgress  ; variable only needed here for testing status update
                         break
@@ -361,7 +361,7 @@ nm_PlanterTimeUpdate(FieldName, SetStatus := true) {
                             PlanterBarProgress := (NewPlanterBarProgress + PlanterBarProgress) / 2
 
                             PlanterHarvestTime%i% := nowUnix() + Round((1 - PlanterBarProgress) * PlanterGrowTime * 3600)
-                            IniWrite PlanterHarvestTime%i%, "settings\nm_config.ini", "Planters", "PlanterHarvestTime" i
+                            IniWrite PlanterHarvestTime%i%, PlanterRules.AutoConfig, "Planters", "PlanterHarvestTime" i
                             (SetStatus) && nm_setStatus("Detected", PlanterName%i% "`nField: " FieldName " - Est. Progress: " Round(PlanterBarProgress * 100) "%")
                             break
                         }
