@@ -3,6 +3,7 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
 
     missing := seen := false
     giver := StrTitle(Trim(QuestGiver))
+
     switch giver {
         case "Black", "Brown", "Polar":
             giverHeading := giver " Bear"
@@ -17,18 +18,20 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
 
     if !nm_OpenMenu("questlog")
         return 0
+
     ActivateRoblox()
     origin := GetYOffset(hwnd) + 150
+
     if !GetRobloxClientPos(hwnd) || windowHeight <= origin + 50
         return 0
 
     previous := screen := quest := 0
     expanded := false
-    Loop {
+
+    loop {
         if (interruptible && nm_QuestInterrupted()) || !GetRobloxClientPos(hwnd)
             break
 
-        ; Expanding near the bottom can scroll the title out of view.
         if !previous {
             start := A_Index
             MouseMove windowX + 30, windowY + origin + 50
@@ -73,6 +76,7 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
             y := Ceil(line.Y + line.Height)
             candidate := {Giver: giver, Title: title, X: line.X, Y: origin + y}
             if FindQuestBounds(candidate, screen, y, line.Height, atEnd, &collapsed) {
+                candidate.Rows := nm_QuestRows(candidate)
                 quest := candidate
                 break 2
             }
@@ -114,8 +118,10 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
 
 FindQuestBounds(quest, screen, y, titleHeight, atEnd, &collapsed?) {
     collapsed := false
+
     Gdip_GetImageDimensions(screen, &width, &height)
     margin := Max(1, Floor(titleHeight / 5))
+    
     if y < 0 || y >= height || margin >= width || titleHeight <= 0
         return false
     if Gdip_LockBits(screen, 0, 0, width, height, &stride, &scan0, &data, 1)
@@ -241,18 +247,25 @@ nm_QuestProgress(quest, copyToClipboard := false) {
         Gdip_DisposeImage(crop)
     }
 
-    expected := nm_QuestRows(quest).Length
+    expected := quest.Rows.Length
     if expected && expected != bars.Length
         return false
 
     unfinished := []
+    readable := false
     for index, bar in bars {
-        if !Trim(bar.Text)
+        if Trim(bar.Text)
+            readable := true
+        else if !expected
             return false
+
         bar.Done := !!RegExMatch(bar.Text, "i)\bComplete\s*!")
         if !bar.Done
             unfinished.Push(index)
     }
+
+    if !readable
+        return false
 
     quest.Bars := bars
     quest.Complete := !unfinished.Length
@@ -279,22 +292,17 @@ nm_QuestObjectives(quest, progress) {
     if !(progress is Array) || !quest.HasOwnProp("Bars")
         return actions
 
-    pending := Map()
-    for slot in progress
-        pending[slot] := true
-
-    rows := nm_QuestRows(quest)
-    if !rows.Length {
+    if quest.Rows.Length {
+        for row in quest.Rows {
+            if !quest.Bars[row[1]].Done
+                actions.Push({Slot: row[1], Action: row[2], Target: row[3]})
+        }
+    } else {
         for slot in progress {
             target := nm_QuestTextField(quest.Bars[slot].Text)
             if target
-                rows.Push([slot, "Collect", target])
+                actions.Push({Slot: slot, Action: "Collect", Target: target})
         }
-    }
-
-    for row in rows {
-        if pending.Has(row[1])
-            actions.Push({Slot: row[1], Action: row[2], Target: row[3]})
     }
     return actions
 }
@@ -303,7 +311,7 @@ nm_QuestPetal() {
     global ActiveQuest, QuestGatherFieldSlot
     if !IsSet(ActiveQuest) || !ActiveQuest || !ActiveQuest.Bars.Has(QuestGatherFieldSlot)
         return false
-    for row in nm_QuestRows(ActiveQuest)
+    for row in ActiveQuest.Rows
         if row[1] = QuestGatherFieldSlot && row.Length >= 4 && row[4] = "Petal"
             return true
     return !!RegExMatch(ActiveQuest.Bars[QuestGatherFieldSlot].Text, "i)\b(?:bloom\s+)?petals?\b")
