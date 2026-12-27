@@ -7411,8 +7411,16 @@ nm_ResetConfig(*){
 	If you want to proceed, click 'Yes'. Backup your 'settings' folder if you're unsure.
 	)", "Reset Settings", 0x40034 " Owner" MainGui.Hwnd) = "Yes")
 	{
-		DirDelete A_WorkingDir "\settings"
-		return stop()
+		try
+			DirDelete A_WorkingDir "\settings", 1
+		catch {
+			MsgBox "Could not delete the whole settings folder!`n"
+				. "Close any program that is using a file in it, then try again."
+				, "Reset Settings", 0x40010 " Owner" MainGui.Hwnd
+			return
+		}
+		Reload
+		Sleep 10000
 	}
 }
 nm_ResetFieldDefaultGUI(*){
@@ -10687,7 +10695,8 @@ nm_ContributorsImage(page:=1, contributors:=""){
 			, ["mis.c",0xffa174fe,"https://github.com/misc-et"]
 			, ["ninju",0xffe6a157,"727937385274540046"]
 			, ["Dully176",0xff138718,"522940239904243712"]
-			, ["nooby", 0xff915dd5,"https://n-by.me"]
+			, ["nooby",0xff915dd5,"https://n-by.me"]
+			, ["Myurius",0xff9900ff,"398221420330614796"]
 		]
 
 		testers := [
@@ -11841,7 +11850,7 @@ nm_Reset(checkAll := 1, wait := 2000, convert := 1, force := 0)
 	offsetY := GetYOffset()
 
 	; High prio interrupts + Field boost + Did i get killed by mondo or crab
-	if youDied && currentField = "coconut" || currentField = "mountain top"
+	if youDied && (currentField = "Coconut" || currentField = "Mountain Top")
 		nm_currentFieldDown(currentField)
 
 	youDied := 0
@@ -11914,8 +11923,8 @@ nm_Reset(checkAll := 1, wait := 2000, convert := 1, force := 0)
 		; 	if n >= 4
 		; 		break
 		; }
-		
-		if nm_ConfirmAtHive() || nm_HiveCameraDirection()
+
+		if nm_HiveCameraDirection() > 0 || nm_ConfirmAtHive()
 		{
 			HiveConfirmed := 1
 			break
@@ -17392,7 +17401,7 @@ nm_GoGather(){
 	nm_OpenMenu()
 	;reset
 	if(fieldOverrideReason="None" || fieldOverrideReason="Boost") {
-		nm_Reset(2)
+		nm_Reset(1)
 		;check if gathering field is boosted
 		blueBoosterFields:=["Pine Tree", "Bamboo", "Blue Flower", "Stump"]
 		redBoosterFields:=["Rose", "Strawberry", "Mushroom", "Pepper"]
@@ -20144,6 +20153,8 @@ Background(){
  */
 start(*){
 	global
+	static DigitizerReady := 0x80, TouchscreenPresent := 0x03, SM_DIGITIZER := 94
+
 	UnlockStartButton() => (MainGui["StartButton"].Enabled := 1, Hotkey(StartHotkey, "On"), nm_LockTabs(0), nm_setStatus("Error", "Incorrect Roblox Configuration"))
 
 	SetKeyDelay 100+KeyDelay
@@ -20178,8 +20189,11 @@ start(*){
 				(MainGui["StartButton"].Enabled := 1, Hotkey(StartHotkey, "On"), nm_LockTabs(0))
 		}
 
-		;Touchscreen WARNING @ start
-		if ((DllCall("GetSystemMetrics", "int", 94)) & 0x40 && DllCall("GetSystemMetrics", "int", 95) >= 2) {
+		; Touchscreen WARNING @ start
+		; @src https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getsystemmetrics
+		Digitizer := DllCall("GetSystemMetrics", "Int", SM_DIGITIZER)
+
+		if (Digitizer & DigitizerReady) && (Digitizer & TouchscreenPresent) {
 			if RemoteStart {
 				nm_setStatus("Error", "Touchscreen enabled, please disable it for the macro to function correctly.")
 			} else {
