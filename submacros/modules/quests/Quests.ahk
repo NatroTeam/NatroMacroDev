@@ -695,7 +695,7 @@ nm_gotoQuestgiver(giver) {
 
 nm_Feed(food) {
     global windowX, windowY, windowWidth, windowHeight
-    static step := 50, FeedAttempts := 10
+    static step := "50", FeedAttempts := 10, hoverMs := 350
 
     nm_setShiftLock(false)
     nm_Reset(0, 0, 0, 1)
@@ -710,6 +710,7 @@ nm_Feed(food) {
 
     hwnd := GetRobloxHWND()
     fed := false
+    
     loop FeedAttempts {
         if !hwnd || !WinActive("ahk_id " hwnd) || !GetRobloxClientPos(hwnd)
             break
@@ -719,36 +720,47 @@ nm_Feed(food) {
         MouseClickDrag "Left", windowX + pos[1], windowY + pos[2], x, y, 5
         Sleep 500
 
-        found := nm_FeedPrompt(&feedX, &feedY, &inputX)
-        if found < 0
-            break
-        if !found
+        if !nm_FeedPrompt(&feedX, &feedY, &inputX)
             continue
 
         MouseMove inputX, feedY
-        Sleep 150
-        Click
-        Sleep 150
-        Send "^a"
-        Sleep 50
-        SendText step
+        Sleep hoverMs
+        MouseGetPos &mx, &my
 
-        MouseMove feedX, feedY
-        loop 5 {
-            Sleep 150
-            if nm_FeedPrompt(&feedX, &feedY, , &amount) = 1 && amount == String(step)
-                break
-        }
-        if !(amount == String(step))
+        if Abs(mx - inputX) > 3 || Abs(my - feedY) > 3
             break
 
-        Click feedX, feedY
+        Click
+        Sleep 200
+        loop parse step {
+            SendEvent "{Text}" A_LoopField
+            Sleep 200
+        }
+
+        loop 5 {
+            Sleep 200
+            if nm_FeedPrompt(&feedX, &feedY, , &amount) && amount == step
+                break
+        }
+        if !(amount == step)
+            break
+
+        MouseMove feedX, feedY
+        Sleep hoverMs
+        MouseGetPos &mx, &my
+        if !WinActive("ahk_id " hwnd) || Abs(mx - feedX) > 3 || Abs(my - feedY) > 3
+            break
+
+        Click
+        Sleep 250
         MouseMove windowX + 350, windowY + GetYOffset(hwnd) + 100
 
         clear := 0
         loop 30 {
             Sleep 100
-            clear := nm_FeedPrompt() = 0 ? clear + 1 : 0
+            if !WinActive("ahk_id " hwnd)
+                break
+            clear := nm_FeedPrompt() ? 0 : clear + 1
             if clear = 2 {
                 fed := true
                 break
@@ -766,15 +778,9 @@ nm_FeedPrompt(&feedX?, &feedY?, &inputX?, &amount?) {
     global OCREngine, windowX, windowY, windowWidth, windowHeight
 
     amount := ""
-    if !OCREngine || !(hwnd := GetRobloxHWND()) || !WinActive("ahk_id " hwnd) || !GetRobloxClientPos(hwnd)
-        return -1
-
     x := windowX + (windowWidth - 500) // 2
     y := windowY + windowHeight // 2 - 75
     pBM := Gdip_BitmapFromScreen(x "|" y "|500|200")
-    if pBM <= 1
-        return -1
-
     words := OCREngine.ReadFromGpBitmap(pBM).Words
     Gdip_DisposeImage(pBM)
 
