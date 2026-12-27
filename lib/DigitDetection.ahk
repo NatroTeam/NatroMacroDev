@@ -20,7 +20,7 @@ Class DigitDetection {
     static version() {
         return DllCall(this.dll "\version", "Cdecl Int")
     }
-    static get_template_width(ch) => DllCall(this.dll "\get_template_width", "Int", Ord(ch), "Cdecl Int")
+    static get_template_width(ch) => DllCall(this.dll "\get_template_width", "Int", ch, "Cdecl Int")
     static get_template_height(ch) => DllCall(this.dll "\get_template_height", "Int", Ord(ch), "Cdecl Int")
     static get_template_dimensions(ch, &width, &height) => DllCall(this.dll "\get_template_dimensions", "Int", Ord(ch), "Int*", &width:=0, "Int*", &height:=0, "Cdecl Int")
     static read_char(scan0, stride, width, height, x, y, maxShift, &outScore, &outX, &outY) => DllCall(this.dll "\read_char", "Ptr", scan0, "Int", stride, "Int", width, "Int", height
@@ -37,7 +37,7 @@ Class DigitDetection {
         return result
     }
     static _Read(scan0, stride, w, h, minScore) {
-        static x_template_width := this.get_template_width("x")
+        static x_template_width := this.get_template_width(Ord("x"))
         s := this.find_char("x", scan0, stride, w, h, 0, 0, w, h, &ax := 0, &ay := 0)
         if (s < minScore)
             return 
