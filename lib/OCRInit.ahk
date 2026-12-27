@@ -29,7 +29,9 @@ OCRInit(&windowsVersion?, &languageTag?) {
         index := A_Index - 1
         ptr := IVectorView[index]
         ILanguage := OCR.ILanguage.FromPtr(ptr)
-        languageTag := ILanguage.TagLanguage
+        isLatin := langIsLatin(tag := ILanguage.TagLanguage)
+        if isLatin || (!isLatin && !IsSet(languageTag))
+            languageTag := tag
         if InStr(languageTag, "en-") = 1
             break
     }
@@ -76,6 +78,17 @@ OCRInit(&windowsVersion?, &languageTag?) {
             break
         }
     }
-    
+
     return OCR(languageTag)
+
+    langIsLatin(languageTag) {
+        static nonLatin := [
+            "ar-SA", "bg-BG", "el-GR", "ja-JP", "ko-KR", "ru-RU", "sr-Cyrl-RS", "zh-CN", "zh-HK", "zh-TW"
+        ]
+        for tag in nonLatin {
+            if languageTag = tag
+                return false
+        }
+        return true
+    }
 }
