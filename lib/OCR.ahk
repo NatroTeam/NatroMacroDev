@@ -188,7 +188,8 @@ class OCR {
 
                     if index = 0 {
                         lineX := word.X, lineY := word.Y
-                        lineWidth := word.Width, lineHeight := word.Height
+                        lineRight := word.X + word.Width
+                        lineBottom := word.Y + word.Height
                     }
                     lineX := Min(lineX, word.X), lineY := Min(lineY, word.Y)
                     lineRight := Max(lineRight, word.X + word.Width)
