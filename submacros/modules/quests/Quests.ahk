@@ -35,7 +35,7 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
         if !previous {
             start := A_Index
             MouseMove windowX + 30, windowY + origin + 50
-            Loop 50 {
+            Loop 100 {
                 SendInput "{WheelUp}"
                 Sleep 25
             }
