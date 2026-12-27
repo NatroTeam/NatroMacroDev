@@ -589,6 +589,7 @@ nm_QuestVisit(giver, &nextQuest, &nextProgress) {
 
     retry[giver] := nowUnix() + retry_seconds
     nextQuest := nm_QuestSearch(giver, true)
+
     if !nextQuest || !((nextProgress := nm_QuestProgress(nextQuest)) is Array)
         return false
 
@@ -606,6 +607,7 @@ nm_QuestTurnIn(quest, &nextQuest?, &nextProgress?) {
 		return false
 
 	giver := quest.Giver
+
 	if !quest.HasOwnProp("Complete")
 		nm_QuestProgress(quest)
 
@@ -613,6 +615,7 @@ nm_QuestTurnIn(quest, &nextQuest?, &nextProgress?) {
 		return false
 
 	quest.Complete := false
+
 	if giver = "Honey"
 		return true
 
@@ -626,9 +629,154 @@ nm_QuestTurnIn(quest, &nextQuest?, &nextProgress?) {
 
 	TotalQuestsComplete++
 	SessionQuestsComplete++
-
 	PostSubmacroMessage("StatMonitor", 0x5555, 5, 1)
 	IniWrite(TotalQuestsComplete, "settings\nm_config.ini", "Status", "TotalQuestsComplete")
 	IniWrite(SessionQuestsComplete, "settings\nm_config.ini", "Status", "SessionQuestsComplete")
+
 	return true
+}
+
+nm_gotoQuestgiver(giver) {
+    global HiveConfirmed, QuestGatherField
+
+    HiveConfirmed := 0
+    QuestGatherField := "None"
+    path := paths["gtq"][giver]
+    nm_setShiftLock(false)
+
+    loop 2 {
+        nm_Reset()
+        nm_setStatus("Traveling", "Questgiver: " giver)
+
+        nm_createPath(path)
+        KeyWait "F14", "D T5 L"
+        KeyWait "F14", "T120 L"
+        nm_endWalk()
+
+        success := false
+        loop 2 {
+            Sleep 500
+            if nm_imgSearch("e_button.png", 30, "high")[1] != 0
+                continue
+
+            success := true
+            SendInput "{" SC_E " down}"
+            Sleep 100
+            SendInput "{" SC_E " up}"
+            Sleep 2000
+
+            hwnd := GetRobloxHWND()
+            offsetY := GetYOffset(hwnd)
+
+            loop 500 {
+                GetRobloxClientPos(hwnd)
+                x := windowX + windowWidth // 2
+                y := windowY + 2 * windowHeight // 3
+
+                screen := Gdip_BitmapFromScreen((x - 50) "|" y "|100|" windowHeight // 3)
+                found := Gdip_ImageSearch(screen, bitmaps["dialog"], &pos, , , , , 10, , 3)
+                Gdip_DisposeImage(screen)
+
+                if found != 1
+                    break
+
+                MouseMove x, y + StrSplit(pos, ",")[2] - 15
+                Click
+                Sleep 150
+            }
+
+            MouseMove windowX + 350, windowY + offsetY + 100
+        }
+
+        if success
+            return
+    }
+}
+
+nm_Feed(food) {
+    global windowX, windowY, windowWidth, windowHeight
+    static step := 50, FeedAttempts := 10
+
+    nm_setShiftLock(false)
+    nm_Reset(0, 0, 0, 1)
+    nm_setStatus("Feeding", food)
+
+    pos := nm_InventorySearch(food)
+    if !pos {
+        nm_setStatus("Missing", food)
+        nm_OpenMenu()
+        return false
+    }
+
+    hwnd := GetRobloxHWND()
+    fed := false
+    loop FeedAttempts {
+        if !hwnd || !WinActive("ahk_id " hwnd) || !GetRobloxClientPos(hwnd)
+            break
+
+        x := windowX + windowWidth // 2
+        y := windowY + 41 * windowHeight // 100 - 10 * (A_Index - 1)
+        MouseClickDrag "Left", windowX + pos[1], windowY + pos[2], x, y, 5
+        Sleep 500
+
+        found := nm_FeedPrompt(&feedX, &feedY, &inputX)
+        
+        if found < 0
+            break
+
+        if !found
+            continue
+
+        Click inputX, feedY
+        Sleep 100
+        Send "^a"
+        SendText step
+        Sleep 200
+
+        if nm_FeedPrompt(&feedX, &feedY) != 1
+            break
+
+        Click feedX, feedY
+        MouseMove windowX + 350, windowY + GetYOffset(hwnd) + 100
+
+        clear := 0
+        loop 30 {
+            Sleep 100
+            clear := nm_FeedPrompt() = 0 ? clear + 1 : 0
+            if clear = 2 {
+                fed := true
+                break
+            }
+        }
+        break
+    }
+
+    nm_OpenMenu()
+    nm_setStatus(fed ? "Completed" : "Failed", "Feed " food)
+    return fed
+}
+
+nm_FeedPrompt(&feedX?, &feedY?, &inputX?) {
+    global OCREngine, windowX, windowY, windowWidth, windowHeight
+
+    if !OCREngine || !(hwnd := GetRobloxHWND()) || !WinActive("ahk_id " hwnd) || !GetRobloxClientPos(hwnd)
+        return -1
+
+    x := windowX + (windowWidth - 500) // 2
+    y := windowY + windowHeight // 2 - 75
+    pBM := Gdip_BitmapFromScreen(x "|" y "|500|200")
+
+    words := OCREngine.ReadFromGpBitmap(pBM).Words
+    Gdip_DisposeImage(pBM)
+
+    for word in words {
+        if !RegExMatch(word.Text, "i)\bfeed\b")
+            continue
+
+        feedX := x + Round(word.X + word.Width / 2)
+        feedY := y + Round(word.Y + word.Height / 2)
+        inputX := x + Round(word.X + word.Width) + 20
+        return true
+    }
+    return false
 }

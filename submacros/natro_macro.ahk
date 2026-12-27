@@ -19572,92 +19572,6 @@ nm_hotbar(boost:=0){
 
 nm_QuestRotate() => nm_Quest()
 
-nm_Feed(food){
-	global bitmaps
-	fed := false
-	nm_setShiftLock(0)
-	nm_Reset(0,0,0,1)
-	nm_setStatus("Feeding", food)
-	;feed
-	pos := nm_InventorySearch(food)
-	if (pos = 0) {
-		nm_setStatus("Missing", food)
-		return 0
-	}
-	hwnd := GetRobloxHWND()
-	offsetY := GetYOffset(hwnd)
-	Loop 10
-	{
-		GetRobloxClientPos(hwnd)
-		pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+150 "|" (54*windowWidth)//100-50 "|" Max(480, windowHeight-offsetY-150))
-
-		if (A_Index = 1)
-		{
-			; wait for red vignette effect to disappear
-			Loop 40
-			{
-				if (Gdip_ImageSearch(pBMScreen, bitmaps["item"], , , , 6, , 2) = 1)
-					break
-				else
-				{
-					if (A_Index = 40)
-					{
-						Gdip_DisposeImage(pBMScreen)
-						nm_setStatus("Missing", food)
-						return 0
-					}
-					else
-					{
-						Sleep 50
-						Gdip_DisposeImage(pBMScreen)
-						pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+150 "|" (54*windowWidth)//100-50 "|" Max(480, windowHeight-offsetY-150))
-					}
-				}
-			}
-		}
-
-		; removed (Gdip_ImageSearch(pBMScreen, bitmaps[food], &pos, , , 306, , 10, , 5) != 1), should not be needed to work
-		if nm_textPrompt(pBMScreen, "Feed", &posX, &posY) {
-			Gdip_DisposeImage(pBMScreen)
-			break
-		}
-		Gdip_DisposeImage(pBMScreen)
-
-		MouseClickDrag "Left", windowX+pos[1], windowY+pos[2], windowX+windowWidth//2, windowY+41*windowHeight//100-10*(A_Index-1), 5
-		Sleep 500
-	}
-	Loop 20 {
-		Sleep 100
-		pBMScreen := Gdip_BitmapFromScreen(windowX+(54*windowWidth)//100-300 "|" windowY+offsetY+(46*windowHeight)//100-59 "|250|100")
-		if (nm_textPrompt(pBMScreen, "Feed", &posX, &posY)) {
-			Gdip_DisposeImage(pBMScreen)
-			MouseMove windowX+(54*windowWidth)//100-300+posX+140, windowY+offsetY+(46*windowHeight)//100-59+posY+5 ; Number
-			Sleep 100
-			Click
-			Sleep 100
-			Send "{Text}100"
-			Sleep 1000
-			MouseMove windowX+(54*windowWidth)//100-300+posX, windowY+offsetY+(46*windowHeight)//100-59+posY ; Feed
-			Sleep 100
-			Click
-			fed := true
-			nm_setStatus("Completed", "Feed " food)
-			break
-		} else {
-			Gdip_DisposeImage(pBMScreen)
-			if (A_Index = 20) {
-				MouseMove windowX+(54*windowWidth)//100-300+posX, windowY+offsetY+(46*windowHeight)//100-59+posY+64 ; Cancel
-				Sleep 100
-				Click
-				nm_setStatus("Failed", "Feed " food)
-			}
-		}
-	}
-	MouseMove windowX+350, windowY+offsetY+100
-	;close inventory
-	nm_OpenMenu()
-	return fed
-}
 nm_bugDeathCheck(){
 	global objective, TotalBugKills, SessionBugKills, LastBugrunLadybugs, LastBugrunRhinoBeetles, LastBugrunSpider, LastBugrunMantis, LastBugrunScorpions, LastBugrunWerewolf, BugDeathCheckLockout, BugrunLadybugsCheck, BugrunRhinoBeetlesCheck, BugrunMantisCheck, BugrunWerewolfCheck
 	if(BugDeathCheckLockout && (nowUnix() - BugDeathCheckLockout)>20)
@@ -20021,58 +19935,6 @@ nm_gotoBooster(booster){
 	KeyWait "F14", "T120 L"
 	nm_endWalk()
 }
-nm_gotoQuestgiver(giver){
-	path := paths["gtq"][giver]
-	nm_setShiftLock(0)
-	success:=0
-	Loop 2
-	{
-		nm_Reset()
-
-		global HiveConfirmed := 0
-
-		nm_setStatus("Traveling", "Questgiver: " giver)
-
-		nm_createPath(path)
-		KeyWait "F14", "D T5 L"
-		KeyWait "F14", "T120 L"
-		nm_endWalk()
-
-		Loop 2
-		{
-			Sleep 500
-			searchRet := nm_imgSearch("e_button.png",30,"high")
-			If (searchRet[1] = 0) {
-				success:=1
-				SendInput "{" SC_E " down}"
-				Sleep 100
-				SendInput "{" SC_E " up}"
-				Sleep 2000
-				hwnd := GetRobloxHWND()
-				offsetY := GetYOffset(hwnd)
-				Loop 500
-				{
-					GetRobloxClientPos(hwnd)
-					pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-50 "|" windowY+2*windowHeight//3 "|100|" windowHeight//3)
-					if (Gdip_ImageSearch(pBMScreen, bitmaps["dialog"], &pos, , , , , 10, , 3) != 1) {
-						Gdip_DisposeImage(pBMScreen)
-						break
-					}
-					Gdip_DisposeImage(pBMScreen)
-					MouseMove windowX+windowWidth//2, windowY+2*windowHeight//3+SubStr(pos, InStr(pos, ",")+1)-15
-					Click
-					Sleep 150
-				}
-				MouseMove windowX+350, windowY+offsetY+100
-			}
-		}
-
-		global QuestGatherField:="None"
-		if(success)
-			return
-	}
-}
-
 nm_textPrompt(pBitmap, searchText, &x?, &y?, &ocr_lines?) {
 	global bitmaps, OCREngine
 
@@ -20105,6 +19967,7 @@ nm_textPrompt(pBitmap, searchText, &x?, &y?, &ocr_lines?) {
 
 			x := Floor(word.X + word.Width/2)
 			y := Floor(word.Y + word.Height/2)
+			
 			return true
 		}
 	}
