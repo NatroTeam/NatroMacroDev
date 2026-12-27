@@ -50,6 +50,10 @@ class OCR {
         } else {
             ComCall(OCR.VTable.TryCreateFromUserProfileLanguages, OCR.Factory.Ptr, "ptr*", &engine := 0)
         }
+
+        if engine = 0
+            throw Error("Could not resolve OCR language", -1)
+
         return {Ptr: engine, Base: OCR.Engine.Prototype}
     }
 
@@ -89,10 +93,12 @@ class OCR {
                 Sleep(-1)
                 (pollInterval > 0 && Sleep(pollInterval))
             }
-        
+
             switch status {
             case OCR.IAsyncOperation.AsyncStatus.Completed:
-                result := IAsyncOperation.GetResult(returnText)
+                try result := IAsyncOperation.GetResult(returnText)
+                catch as e
+                    result := e
             case OCR.IAsyncOperation.AsyncStatus.Canceled:
                 result := Error("OCR operation was canceled")
             case OCR.IAsyncOperation.AsyncStatus.Error:
@@ -101,10 +107,10 @@ class OCR {
             }
 
             ComCall(Close, IAsyncInfo)
-            if status = OCR.IAsyncOperation.AsyncStatus.Completed {
-                return result
-            } else {
+            if result is Error {
                 throw result
+            } else {
+                return result
             } 
 
             ErrorNameFromCode(error) {
@@ -185,12 +191,13 @@ class OCR {
                         lineWidth := word.Width, lineHeight := word.Height
                     }
                     lineX := Min(lineX, word.X), lineY := Min(lineY, word.Y)
-                    lineWidth := Max(lineWidth, word.X + word.Width - lineX)
-                    lineHeight := Max(lineHeight, word.Y + word.Height - lineY)
+                    lineRight  := Max(lineWidth, word.X + word.Width - lineX)
+                    lineBottom  := Max(lineHeight, word.Y + word.Height - lineY)
                 }
 
                 this.X := lineX, this.Y := lineY
-                this.Width := lineWidth, this.Height := lineHeight
+                this.Width := lineRight - lineX
+                this.Height := lineBottom - lineY
                 this.Words := words, this.Text := text
                 this.Ptr := IOcrLine
             }
