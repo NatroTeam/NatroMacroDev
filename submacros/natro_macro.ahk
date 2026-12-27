@@ -23640,6 +23640,8 @@ Background(){
  */
 start(*){
 	global
+	static DigitizerReady := 0x80, TouchscreenPresent := 0x03
+
 	UnlockStartButton() => (MainGui["StartButton"].Enabled := 1, Hotkey(StartHotkey, "On"), nm_LockTabs(0), nm_setStatus("Error", "Incorrect Roblox Configuration"))
 
 	SetKeyDelay 100+KeyDelay
@@ -23676,12 +23678,9 @@ start(*){
 
 		; Touchscreen WARNING @ start
 		; @src https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getsystemmetrics
-		; @0x80 - digitizer is ready.
-		; @0x03 - External or integrated touchscreen.
+		Digitizer := DllCall("GetSystemMetrics", "Int", 94)
 
-		digitizer := DllCall("GetSystemMetrics", "Int", 94)
-
-		if (digitizer & 0x80) && (digitizer & 0x03) {
+		if (Digitizer & DigitizerReady) && (Digitizer & TouchscreenPresent) {
 			if RemoteStart {
 				nm_setStatus("Error", "Touchscreen enabled, please disable it for the macro to function correctly.")
 			} else {
