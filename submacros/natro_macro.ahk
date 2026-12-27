@@ -23674,8 +23674,14 @@ start(*){
 				(MainGui["StartButton"].Enabled := 1, Hotkey(StartHotkey, "On"), nm_LockTabs(0))
 		}
 
-		;Touchscreen WARNING @ start
-		if ((DllCall("GetSystemMetrics", "int", 94)) & 0x40 && DllCall("GetSystemMetrics", "int", 95) >= 2) {
+		; Touchscreen WARNING @ start
+		; @src https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getsystemmetrics
+		; @0x80 - digitizer is ready.
+		; @0x03 - External or integrated touchscreen.
+
+		digitizer := DllCall("GetSystemMetrics", "Int", 94)
+
+		if (digitizer & 0x80) && (digitizer & 0x03) {
 			if RemoteStart {
 				nm_setStatus("Error", "Touchscreen enabled, please disable it for the macro to function correctly.")
 			} else {
