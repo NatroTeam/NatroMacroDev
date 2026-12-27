@@ -720,20 +720,26 @@ nm_Feed(food) {
         Sleep 500
 
         found := nm_FeedPrompt(&feedX, &feedY, &inputX)
-        
         if found < 0
             break
-
         if !found
             continue
 
-        Click inputX, feedY
-        Sleep 100
+        MouseMove inputX, feedY
+        Sleep 150
+        Click
+        Sleep 150
         Send "^a"
+        Sleep 50
         SendText step
-        Sleep 200
 
-        if nm_FeedPrompt(&feedX, &feedY) != 1
+        MouseMove feedX, feedY
+        loop 5 {
+            Sleep 150
+            if nm_FeedPrompt(&feedX, &feedY, , &amount) = 1 && amount == String(step)
+                break
+        }
+        if !(amount == String(step))
             break
 
         Click feedX, feedY
@@ -756,15 +762,18 @@ nm_Feed(food) {
     return fed
 }
 
-nm_FeedPrompt(&feedX?, &feedY?, &inputX?) {
+nm_FeedPrompt(&feedX?, &feedY?, &inputX?, &amount?) {
     global OCREngine, windowX, windowY, windowWidth, windowHeight
 
+    amount := ""
     if !OCREngine || !(hwnd := GetRobloxHWND()) || !WinActive("ahk_id " hwnd) || !GetRobloxClientPos(hwnd)
         return -1
 
     x := windowX + (windowWidth - 500) // 2
     y := windowY + windowHeight // 2 - 75
     pBM := Gdip_BitmapFromScreen(x "|" y "|500|200")
+    if pBM <= 1
+        return -1
 
     words := OCREngine.ReadFromGpBitmap(pBM).Words
     Gdip_DisposeImage(pBM)
@@ -775,7 +784,18 @@ nm_FeedPrompt(&feedX?, &feedY?, &inputX?) {
 
         feedX := x + Round(word.X + word.Width / 2)
         feedY := y + Round(word.Y + word.Height / 2)
-        inputX := x + Round(word.X + word.Width) + 20
+        inputX := feedX + 140
+        for number in words {
+            if !RegExMatch(number.Text, "^\d+$")
+                continue
+            nx := x + Round(number.X + number.Width / 2)
+            ny := y + Round(number.Y + number.Height / 2)
+            if Abs(nx - inputX) > 50 || Abs(ny - feedY) > word.Height
+                continue
+            inputX := nx
+            amount := number.Text
+            break
+        }
         return true
     }
     return false
