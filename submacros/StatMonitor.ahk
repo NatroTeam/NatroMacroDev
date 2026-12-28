@@ -17,6 +17,7 @@ You should have received a copy of the license along with Natro Macro. If not, p
 #Include "%A_ScriptDir%\..\lib"
 #Include "Gdip_All.ahk"
 #Include "Gdip_ImageSearch.ahk"
+#Include "DigitDetection.ahk"
 #Include "Roblox.ahk"
 #Include "DurationFromSeconds.ahk"
 #Include "nowUnix.ahk"
@@ -47,7 +48,7 @@ Gdip_SetInterpolationMode(G, 7)
 ; store buff icons for drawing
 (buff_bitmaps := Map()).CaseSense := 0
 (bitmaps := Map()).CaseSense := 0
-buff_characters := Map()
+DigitDetection.init(A_ScriptDir "\..\lib\digit_detection64.dll")
 
 #Include "%A_ScriptDir%\..\nm_image_assets\offset\bitmaps.ahk"
 #Include "%A_ScriptDir%\..\nm_image_assets\statmonitor\bitmaps.ahk"
@@ -384,7 +385,7 @@ Loop
 ********************************************************************************************/
 DetectBuffs()
 {
-	global buff_values, buff_characters, buff_bitmaps
+	global buff_values, buff_bitmaps
 
 	; set time value
 	time_value := (60*A_Min+A_Sec)//6
@@ -432,16 +433,7 @@ DetectBuffs()
 
 		x := SubStr(list, 1, InStr(list, ",")-1)
 
-		Loop 9
-		{
-			if (Gdip_ImageSearch(pBMArea, buff_characters[10-A_Index], , x-20, 15, x, 50) = 1)
-			{
-				buff_values[v][i] := (A_Index = 9) ? 10 : 10 - A_Index
-				break
-			}
-			if (A_Index = 9)
-				buff_values[v][i] := 1
-		}
+		buff_values[v][i] := ReadBuffStacks(pBMArea, x)
 	}
 
 	; mondo
@@ -455,16 +447,7 @@ DetectBuffs()
 
 		x := SubStr(list, 1, InStr(list, ",")-1)
 
-		Loop 9
-		{
-			if (Gdip_ImageSearch(pBMArea, buff_characters[10-A_Index], , x+16, 20, x+36, 46) = 1)
-			{
-				buff_values[v][i] := (A_Index = 9) ? 10 : 10 - A_Index
-				break
-			}
-			if (A_Index = 9)
-				buff_values[v][i] := 1
-		}
+		buff_values[v][i] := ReadBuffStacks(pBMArea, x)
 	}
 
 	; melody / haste
@@ -479,23 +462,12 @@ DetectBuffs()
 		if ((s := Gdip_ImageSearch(pBMArea, buff_bitmaps["pBMMelody"], , x+2, 15, x+34, 40, 12)) != 1)
 		{
 			if !buff_values["haste"].Has(i)
-			{
-				Loop 9
-				{
-					if (Gdip_ImageSearch(pBMArea, buff_characters[10-A_Index], , x+6, 15, x+44, 50) = 1)
-					{
-						buff_values["haste"][i] := (A_Index = 9) ? 10 : 10 - A_Index
-						break
-					}
-					if (A_Index = 9)
-						buff_values["haste"][i] := 1
-				}
-			}
+				buff_values["haste"][i] := ReadBuffStacks(pBMArea, x)
 		}
 		else if (s = 1)
 			buff_values["melody"][i] := 1
 
-		x += 44
+		x += 38
 	}
 	for v in ["melody","haste"]
 		if !buff_values[v].Has(i)
@@ -522,16 +494,7 @@ DetectBuffs()
 		Gdip_DisposeImage(pBMPxRed), Gdip_DisposeImage(pBMPxBlue)
 
 		; find stack number
-		Loop 9
-		{
-			if Gdip_ImageSearch(pBMArea, buff_characters[10-A_Index], , x-20, 15, x, 50)
-			{
-				buff_values[v][i] := (A_Index = 9) ? 10 : 10 - A_Index
-				break
-			}
-			if (A_Index = 9)
-				buff_values[v][i] := 1
-		}
+		buff_values[v][i] := ReadBuffStacks(pBMArea, x)
 
 		x -= 2*y-53 ; take away width of buff square to prevent duplication
 	}
@@ -555,38 +518,7 @@ DetectBuffs()
 
 		x := SubStr(list, 1, InStr(list, ",")-1)
 
-		(digits := Map()).Default := ""
-
-		Loop 10
-		{
-			n := 10-A_Index
-			if ((n = 1) || (n = 3))
-				continue
-			Gdip_ImageSearch(pBMArea, buff_characters[n], &list:="", ((v = "blessing") ? x+8 : x-20), 15, ((v = "blessing") ? x+36 : x), 50, 1, , 5, 5, , "`n")
-			Loop Parse list, "`n"
-				if (A_Index & 1)
-					digits[Integer(A_LoopField)] := n
-		}
-
-		for m,n in [1,3]
-		{
-			Gdip_ImageSearch(pBMArea, buff_characters[n], &list:="", ((v = "blessing") ? x+8 : x-20), 15, ((v = "blessing") ? x+36 : x), 50, 1, , 5, 5, , "`n")
-			Loop Parse list, "`n"
-			{
-				if (A_Index & 1)
-				{
-					if (((n = 1) && (digits[A_LoopField - 5] = 4)) || ((n = 3) && (digits[A_LoopField - 1] = 8)))
-						continue
-					digits[Integer(A_LoopField)] := n
-				}
-			}
-		}
-
-		num := ""
-		for x,y in digits
-			num .= y
-
-		buff_values[v][i] := num ? Min(num, (v = "inspire" ? 50 : 100)) : 1
+		buff_values[v][i] := ReadBuffStacks(pBMArea, x, v = "inspire" ? 50 : 100)
 	}
 
 	; scaled
@@ -638,6 +570,23 @@ DetectBuffs()
 	; clean up and return
 	Gdip_DisposeImage(pBMArea)
 	return str
+}
+
+/**
+ *
+ * @description: returns the digit in the buffs stack.
+ * @param {Ptr} pBMArea pBitmap in which the digits are contained
+ * @param {Integer} cap the maximum allowed detection. 10 default, more allowed
+ * because combos allow for higher stacks for select buffs.
+ * @param {Integer} x buff bitmap found at
+ * @author ninjubaer
+ * @returns {Integer} stack
+ */
+ReadBuffStacks(pBMArea, x, cap := 10)
+{
+	x := x // 38 * 38
+	stacks := DigitDetection.ReadMultiplier(pBMArea, x, 18, Min(38, windowWidth - x), 26)
+	return stacks && stacks <= cap ? stacks : 1
 }
 
 /********************************************************************
