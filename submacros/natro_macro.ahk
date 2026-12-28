@@ -14114,10 +14114,25 @@ nm_SolveMemoryMatch(MemoryMatchGame:="") {
 	ClickNum:=0
 	Chances:=8
 	LastChance:=0
+	seenBoard := !MemoryMatchGame
 
 	Loop 10 { ; Numer of available Chances.
+		loop 2 {
+			pBMScreen := Gdip_BitmapFromScreen(middleX-250 "|" middleY-210 "|500|50")
+			visible := Gdip_ImageSearch(pBMScreen, bitmaps[Xoffset ? "MMTitleWide" : "MMTitle"], , , , , , 8) = 1
+			Gdip_DisposeImage(pBMScreen)
+			if visible {
+				seenBoard := true
+				break
+			}
+			if !seenBoard && (!ClickNum || MMItemOAC)
+				break
+			if A_Index = 2
+				break 2
+			Sleep 200
+		}
 		if(Chances=2) {
-			Loop 1000 {
+			Loop 20 {
 				pBMScreen := Gdip_BitmapFromScreen(middleX-275-Xoffset "|" middleY-146 "|100|100") ; Detect Number of Chances
 				if(Gdip_ImageSearch(pBMScreen, bitmaps["Chances1"], , , , , , 10, , 2) = 1)  {
 					LastChance := 1
@@ -14268,7 +14283,6 @@ nm_SolveMemoryMatch(MemoryMatchGame:="") {
 				if((Gdip_ImageSearch(StoreitemOAC[Click1Tile], StoreitemOAC[Tile], , , , , , 10, , 2) = 1) && PairFoundOAC!=1 && MatchFoundOAC!=1) {
 					Gdip_DisposeImage(StoreitemOAC[Click1Tile]), StoreitemOAC[Click1Tile]:=0 ;"claimed"
 					Gdip_DisposeImage(StoreitemOAC[Tile]), StoreitemOAC[Tile]:=0 ;"claimed"
-					Continue
 				}
 				if(PairFoundOAC || MatchFoundOAC) {
 					Tile:=LastTile
@@ -14295,7 +14309,7 @@ nm_SolveMemoryMatch(MemoryMatchGame:="") {
 	; wait for window to close
 	Loop 50 {
 		pBMScreen := Gdip_BitmapFromScreen(middleX-250 "|" middleY-210 "|500|50")
-		if (Gdip_ImageSearch(pBMScreen, bitmaps["MMTitle"], , , , , , 8) = 0) {
+		if (Gdip_ImageSearch(pBMScreen, bitmaps[Xoffset ? "MMTitleWide" : "MMTitle"], , , , , , 8) = 0) {
 			Gdip_DisposeImage(pBMScreen)
 			break
 		}
