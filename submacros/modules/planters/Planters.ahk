@@ -197,7 +197,7 @@ ba_placementResult() {
                     return "Limit"
                 case InStr(result.Text, "already in"):
                     return "Busy"
-                case InStr(result.Text, "planter in this field"):
+                case InStr(result.Text, "in this field"):
                     return "Busy"
                 case InStr(result.Text, "already have"):
                     return "Missing"
@@ -228,7 +228,7 @@ ba_planterProgressBarVisible(){
     }
 
     screen := Gdip_BitmapFromScreen(windowX "|" windowY "|" windowWidth "|" windowHeight)
-    found := Gdip_ImageSearch(screen, dark_bar) > 0
+    found := Gdip_ImageSearch(screen, ProgressBar) > 0
     Gdip_DisposeImage(screen)
 
     return found

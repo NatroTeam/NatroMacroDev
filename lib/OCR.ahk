@@ -50,6 +50,10 @@ class OCR {
         } else {
             ComCall(OCR.VTable.TryCreateFromUserProfileLanguages, OCR.Factory.Ptr, "ptr*", &engine := 0)
         }
+
+        if engine = 0
+            throw Error("Could not resolve OCR language", -1)
+
         return {Ptr: engine, Base: OCR.Engine.Prototype}
     }
 
@@ -89,17 +93,24 @@ class OCR {
                 Sleep(-1)
                 (pollInterval > 0 && Sleep(pollInterval))
             }
-        
+
             switch status {
                 case OCR.IAsyncOperation.AsyncStatus.Completed:
-                    result := IAsyncOperation.GetResult(returnText)
-                    ComCall(Close, IAsyncInfo)
-                    return result
+                    try result := IAsyncOperation.GetResult(returnText)
+                    catch as e
+                        result := e
                 case OCR.IAsyncOperation.AsyncStatus.Canceled:
-                    throw Error("OCR operation was canceled")
+                    result := Error("OCR operation was canceled")
                 case OCR.IAsyncOperation.AsyncStatus.Error:
-                    ComCall(get_ErrorCode, IAsyncInfo.Ptr, "uint*", &error)
-                    throw Error("Async operation error: " ErrorNameFromCode(error))
+                    ComCall(get_ErrorCode, IAsyncInfo.Ptr, "uint*", &error := 0)
+                    result := Error("Async operation error: " ErrorNameFromCode(error))
+            }
+
+            ComCall(Close, IAsyncInfo)
+            if result is Error {
+                throw result
+            } else {
+                return result
             }
 
             ErrorNameFromCode(error) {
@@ -175,18 +186,20 @@ class OCR {
                     word := OCR.OcrResult.Word(IOcrWord)
                     words.Push(word)
 
-                    if index = 0
+                    if index = 0 {
                         lineX := word.X, lineY := word.Y
-                    if A_Index = wordCount
-                        lineWidth := word.X + word.Width - lineX, lineHeight := word.Y + word.Height - lineY  
+                        lineRight := word.X + word.Width
+                        lineBottom := word.Y + word.Height
+                    }
+                    lineX := Min(lineX, word.X), lineY := Min(lineY, word.Y)
+                    lineRight := Max(lineRight, word.X + word.Width)
+                    lineBottom := Max(lineBottom, word.Y + word.Height)
                 }
 
-                this.X := lineX
-                this.Y := lineY
-                this.Width := lineWidth
-                this.Height := lineHeight
-                this.Words := words
-                this.Text := text
+                this.X := lineX, this.Y := lineY
+                this.Width := lineRight - lineX
+                this.Height := lineBottom - lineY
+                this.Words := words, this.Text := text
                 this.Ptr := IOcrLine
             }
             __Delete() => ObjRelease(this.Ptr)
