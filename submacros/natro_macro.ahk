@@ -11944,7 +11944,6 @@ nm_Reset(checkAll := 1, wait := 2000, convert := 1, force := 0)
 			KeyWait "F14", "T20 L"
 			nm_endWalk()
 			sleep 500
-			break
 		} 
 	}
 
@@ -12283,7 +12282,7 @@ nm_AmuletPrompt(decision:=0, type:=0, *){
 			Loop 25
 			{
 				pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-250 "|" windowY "|500|" windowHeight)
-				if nm_textPrompt(pBMScreen, "replace", &outX, &outY)
+				if nm_textPrompt(pBMScreen, "Yes", &outX, &outY)
 				{
 					MouseMove windowX+windowWidth//2-250+outX, windowY+outY, 5
 					Click
@@ -12350,15 +12349,15 @@ nm_FindItem(chosenItem, *) {
 					if InStr(line.Text, query) > 0 {
 						posY := line.Y
 						itemCoords := true
-						break 2
+						break 3
 					}
 				}
 			}
-			for item in items {
+			for i, item in items {
 				for line in result.Lines {
 					for query in InventoryQueries[item] {
 						if InStr(line.Text, query) > 0 {
-							Send "{Wheel" (A_Index > chosenItem ? "Up" : "Down") " 1}"
+							Send "{Wheel" (i > chosenItem ? "Up" : "Down") " 1}"
 							break 3
 						}
 					}
@@ -19946,7 +19945,19 @@ nm_textPrompt(pBitmap, searchText, &x?, &y?, &ocr_lines?) {
 	if needle && Gdip_ImageSearch(pBitmap, needle, &result, , , , , 2) > 0 {
 		pos := StrSplit(result, ",")
 		x := Integer(pos[1]) + 30, y := Integer(pos[2]) + 30
-		return true
+		if !OCREngine || searchText != "Yes" && searchText != "No"
+			return true
+
+		amulet := false
+		if !IsSet(ocr_lines) || !ocr_lines {
+			ocr_lines := []
+			try ocr_lines := OCREngine.ReadFromGpBitmap(pBitmap).Lines
+		}
+		for line in ocr_lines
+			if RegExMatch(line.Text, "i)^\W*(keep|replace)\b")
+				amulet := true
+		if !amulet
+			return true
 	}
 
 	if !OCREngine

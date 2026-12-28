@@ -34,7 +34,7 @@ ba_interrupted(placing := false) {
         if elapsed > PlanterRules.DiceWindowStart && elapsed < PlanterRules.DiceWindowEnd
             return true
     }
-    ; Finish the remaining manual slots after using glitter on a planter.
+
     planterGlitter := placing && PlanterMode = PlanterRules.Manual
         && (LastGlitter = PlanterGlitter1 || LastGlitter = PlanterGlitter2 || LastGlitter = PlanterGlitter3)
     return nm_NightInterrupt() || nm_MondoInterrupt() || nm_GatherBoostInterrupt(planterGlitter)
@@ -66,7 +66,7 @@ ba_inventoryAt(field, name) {
         return "Interrupted"
     }
 
-    pos := nm_InventorySearch(name, "up", PlanterRules.InventoryScroll)
+    pos := nm_InventorySearch(name, "up", PlanterRules.InventoryScroll, , , , &unread)
     arrived := KeyWait("F14", PlanterRules.WalkTimeout)
 
     nm_endWalk()
@@ -75,8 +75,8 @@ ba_inventoryAt(field, name) {
         return "Interrupted"
 
     if !pos {
-        nm_setStatus("Missing", name)
-        return "Missing"
+        nm_setStatus(unread ? "Error" : "Missing", unread ? "Unable to read inventory!" : name)
+        return unread ? "Limit" : "Missing"
     }
 
     return pos
@@ -140,6 +140,9 @@ ba_placePlanter(task) {
     global OCREngine, windowX, windowY
     static inventory_x := 1, inventory_y := 2
 
+    if !OCREngine
+        return "Limit"
+
     if ba_interrupted(true)
         return "Interrupted"
 
@@ -189,12 +192,13 @@ ba_placementResult() {
             read_ok := true
             switch {
                 case InStr(result.Text, PlanterRules.Slots " Planters"):
+                    nm_setStatus("Error", PlanterRules.Slots " Planters already placed!")
                     return "Limit"
                 case InStr(result.Text, "already in"):
                     return "Busy"
                 case InStr(result.Text, "already have"):
                     return "Missing"
-                case InStr(result.Text, "not in a field"):
+                case InStr(result.Text, "standing") || InStr(result.Text, "not in a field"):
                     return "Unconfirmed"
             }
         }

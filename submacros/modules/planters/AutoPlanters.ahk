@@ -113,11 +113,16 @@ ba_harvestReady(queue) {
             if ba_interrupted()
                 return false
 
-            if ba_harvestPlanter(slot)
+            if ba_harvestPlanter(slot, &unread)
                 break
 
             if ba_interrupted()
                 return false
+
+            if unread && OCREngine { ; Keep the planter and check again next time.
+                nm_setStatus("Error", "Unable to read inventory! Kept " slot.Name " in " slot.Field)
+                break
+            }
 
             if A_Index = PlanterRules.HarvestAttempts {
                 ba_clearPlanterSlot(slot.Index)
@@ -496,11 +501,12 @@ ba_GetNectarPercent(nectar := "") {
     return nectar = "" ? levels : levels.Get(nectar, 0)
 }
 
-ba_harvestPlanter(slot) {
+ba_harvestPlanter(slot, &unread) {
     global SC_E, HarvestFullGrown, GatherPlanterLoot, HiveBees
     static mob_fields := Map("Rose", true, "Pine Tree", true, "Pumpkin", true, "Cactus" ,true, "Spider", true)
     static bee_target := 60, wait_per_bee := 1000, max_wait := 20000, interact_ms := 100
 
+    unread := false
     nm_updateAction("Planters")
     wait := GatherPlanterLoot && mob_fields.Has(slot.Field) ? Min(max_wait, Max(0, bee_target-HiveBees)*wait_per_bee) : 0
 
@@ -509,7 +515,15 @@ ba_harvestPlanter(slot) {
     nm_setStatus("Traveling", slot.Name " (" slot.Field ")")
     nm_gotoPlanter(slot.Field)
 
-    if !ba_findPlanter(slot) || ba_interrupted()
+    if !ba_findPlanter(slot) {
+        nm_setStatus("Checking", "Phantom Planter: " slot.Name)
+        if !ba_returned(slot, &unread)
+            return false
+        ba_clearPlanterSlot(slot.Index)
+        return true
+    }
+
+    if ba_interrupted()
         return false
 
     nm_setStatus("Collecting", slot.Name " (" slot.Field ")")
@@ -527,7 +541,10 @@ ba_harvestPlanter(slot) {
 
     wait_full := !slot.Forced && HarvestFullGrown
     if !ba_PlanterPrompt(wait_full ? "No" : "Yes", &clicked) {
-        if clicked || !ba_planterEButton(false)
+        ; a lost connection or an unread prompt hides the E button too, so check that the planter is back.
+        ; paper and ticket get used up so they dont return/
+        used := slot.Name = "PaperPlanter" || slot.Name = "TicketPlanter"
+        if clicked || !ba_planterEButton(false) || (!used && !ba_returned(slot, &unread))
             return false
     } else if wait_full {
         nm_PlanterTimeUpdate(slot.Field)
@@ -539,6 +556,13 @@ ba_harvestPlanter(slot) {
     ba_collectLoot(slot.Field, GatherPlanterLoot)
     return true
 }
+
+; check to see if we got the planter back.
+ba_returned(slot, &unread) {
+    ActivateRoblox()
+    return nm_InventorySearch(slot.Name, "up", PlanterRules.InventoryScroll, , , , &unread)
+}
+
 
 ba_collectLoot(field, loot) {
     global ConvertFullBagHarvest, BackpackPercent

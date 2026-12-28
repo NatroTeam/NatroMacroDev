@@ -28,7 +28,7 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
             return 0
     }
 
-    if !(hwnd := GetRobloxHWND())
+    if !OCREngine || !(hwnd := GetRobloxHWND())
         return 0
 
     if !nm_OpenMenu("questlog")
@@ -49,7 +49,7 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
 
         if !previous {
             start := A_Index
-            MouseMove windowX + 30, windowY + origin + 50
+            MouseMove windowX + 30, windowY + origin + 20 ; not on "Always Pin", its tooltip covers the quests
             Loop 100 {
                 SendInput "{WheelUp}"
                 Sleep 25
@@ -70,24 +70,29 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
         if !strip
             break
 
-        atEnd := previous && Gdip_ImageSearch(strip, previous, , , , , , 10) = 1
+        atEnd := previous && Gdip_ImageSearch(strip, previous, , , , , , 60) = 1 ; quests that are ready to turn in blink so more variation .
         if previous
             Gdip_DisposeImage(previous)
         previous := strip
 
-        lines := OCREngine.ReadFromGpBitmap(screen).Lines
+        try lines := OCREngine.ReadFromGpBitmap(screen).Lines
+        catch as e {
+            nm_setStatus("Error", e.Message)
+            break
+        }
 
         for line in lines {
             title := Trim(line.Text)
             if InStr(title, giverHeading) != 1
                 continue
 
-            seen := true
             separator := InStr(title, ":")
             if !(separator && Trim(SubStr(title, 1, separator - 1)) = giverHeading)
                 && !(giver = "Honey" && RegExMatch(title, "i)^Honey Bee['\x{2019}]s Honey Hunt$"))
                 continue
 
+            if !RegExMatch(title, "i)^\w+ (Bear|Bee).?s\b") 
+                seen := true
             y := Ceil(line.Y + line.Height)
             candidate := {Giver: giver, Title: title, X: line.X, Y: origin + y}
             if FindQuestBounds(candidate, screen, y, line.Height, atEnd, &collapsed) {
@@ -118,7 +123,7 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
 
         Gdip_DisposeImage(screen)
         screen := 0
-        MouseMove windowX + 30, windowY + origin + 50
+        MouseMove windowX + 30, windowY + origin + 20 
         SendInput "{WheelDown}"
         Sleep 500
     }
@@ -196,6 +201,8 @@ nm_QuestHeadingBelow(ptr, stride, rows) {
         argb := NumGet(ptr, "UInt")
         if ((argb >> 16) & 255) >= 215 && ((argb >> 8) & 255) >= 230 && (argb & 255) >= 235
             return true
+        if Abs(((argb >> 16) & 255) - 66) + Abs(((argb >> 8) & 255) - 194) + Abs((argb & 255) - 98) <= 48 ; Beesmas quest, two shades of green
+            return true
         ptr += stride
     }
     return false
@@ -209,7 +216,7 @@ nm_QuestProgress(quest, copyToClipboard := false) {
 
     quest.Complete := false
 
-    if !GetRobloxClientPos()
+    if !OCREngine || !GetRobloxClientPos()
         return false
 
     width := quest.Width
@@ -258,6 +265,9 @@ nm_QuestProgress(quest, copyToClipboard := false) {
                 }
             }
         }
+    } catch as err {
+        nm_setStatus("Error", err.Message)
+        return false
     } finally {
         Gdip_DisposeImage(crop)
     }
@@ -274,7 +284,7 @@ nm_QuestProgress(quest, copyToClipboard := false) {
         else if !expected
             return false
 
-        bar.Done := !!RegExMatch(bar.Text, "i)\bComplete\s*!")
+        bar.Done := !!RegExMatch(bar.Text, "i)\bComplete(\s*!|\w?\W*($|Talk\b))")
         if !bar.Done
             unfinished.Push(index)
     }
@@ -296,7 +306,7 @@ nm_QuestRows(quest) {
 
     if maps.Has(quest.Giver) {
         for key, entries in maps[quest.Giver]
-            if key = title
+            if InStr(title, key) = 1 ; "High Protein" has another word after it
                 return entries
     }
     return []
@@ -315,6 +325,8 @@ nm_QuestObjectives(quest, progress) {
     } else {
         for slot in progress {
             target := nm_QuestTextField(quest.Bars[slot].Text)
+            if quest.Giver = "Brown" && (!target || target = "Any") ; the edge of the bar can cover the field name
+                target := nm_QuestTitleField(quest, slot) || target
             if target
                 actions.Push({Slot: slot, Action: "Collect", Target: target})
         }
@@ -345,6 +357,26 @@ nm_QuestTextField(text) {
         return "Any"
     if RegExMatch(text, "i)\b(Pollen|Honey Tokens)\b") && !InStr(text, " from ")
         return "Any"
+    return ""
+}
+
+nm_QuestTitleField(quest, slot) {
+    ; This function should almost never run, it is a complete doomsday switch.
+    ; This runs if ocr fails on brown.
+    global fieldnamelist
+    static short := Map("Red","Red", "Blue","Blue", "White","White", "Bluf","Blue Flower", "Pinap","Pineapple")
+
+    names := StrSplit(RegExReplace(quest.Title, "i)^.*?:\s*(Solo\W+)?"), "-", " ")
+    if names.Length != quest.Bars.Length || StrLen(names[slot]) < 3
+        return ""
+
+    if short.Has(names[slot])
+        return short[names[slot]]
+
+    for field in fieldnamelist
+        if InStr(field, names[slot]) = 1
+            return field
+
     return ""
 }
 
@@ -429,7 +461,7 @@ nm_QuestExecute(task) {
 
     switch task.Action {
         case "Collect":
-            if task.Quest.Giver = "Honey"
+            if task.Quest.Giver = "Honey" || target = "Any"
                 return false
             field := nm_QuestField(target)
             if !field
@@ -654,13 +686,13 @@ nm_QuestTurnIn(quest, &nextQuest?, &nextProgress?) {
 nm_gotoQuestgiver(giver) {
     global HiveConfirmed, QuestGatherField
 
-    HiveConfirmed := 0
     QuestGatherField := "None"
     path := paths["gtq"][giver]
     nm_setShiftLock(false)
 
     loop 2 {
         nm_Reset()
+        HiveConfirmed := 0
         nm_setStatus("Traveling", "Questgiver: " giver)
 
         nm_createPath(path)
