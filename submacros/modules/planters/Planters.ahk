@@ -173,7 +173,6 @@ ba_placePlanter(task) {
 ba_placementResult() {
     global OCREngine, windowX, windowY, windowWidth, windowHeight
     static message_frames := 10
-    read_ok := false
     loop message_frames {
 
         if !GetRobloxClientPos()
@@ -192,7 +191,6 @@ ba_placementResult() {
         Gdip_DisposeImage(screen)
 
         if result {
-            read_ok := true
             switch {
                 case InStr(result.Text, PlanterRules.Slots " Planters"):
                     nm_setStatus("Error", PlanterRules.Slots " Planters already placed!")
@@ -210,15 +208,30 @@ ba_placementResult() {
         Sleep PlanterRules.PollMs
     }
 
-    if !read_ok
-        return "Unconfirmed"
-
-    loop 5 {
-        if ba_planterEButton(true)
+    loop 20 {
+        if ba_planterProgressBarVisible()
             return "Placed"
-        Sleep PlanterRules.FrameMs
+        Sleep 1000
     }
     return "Unconfirmed"
+}
+
+ba_planterProgressBarVisible(){
+    global windowX, windowY, windowWidth, windowHeight
+    static ProgressBar
+
+    if !IsSet(ProgressBar){
+        ProgressBar := Gdip_CreateBitmap(5, 5)
+        G := Gdip_GraphicsFromImage(ProgressBar)
+        Gdip_GraphicsClear(G, 0xFF567848)
+        Gdip_DeleteGraphics(G)
+    }
+
+    screen := Gdip_BitmapFromScreen(windowX "|" windowY "|" windowWidth "|" windowHeight)
+    found := Gdip_ImageSearch(screen, dark_bar) > 0
+    Gdip_DisposeImage(screen)
+
+    return found
 }
 
 ba_planterEButton(visible) {
