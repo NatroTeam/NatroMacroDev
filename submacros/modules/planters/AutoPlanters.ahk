@@ -509,15 +509,7 @@ ba_harvestPlanter(slot) {
     nm_setStatus("Traveling", slot.Name " (" slot.Field ")")
     nm_gotoPlanter(slot.Field)
 
-    if !ba_findPlanter(slot) {
-        nm_setStatus("Checking", "Phantom Planter: " slot.Name)
-        if !ba_returned(slot)
-            return false
-        ba_clearPlanterSlot(slot.Index)
-        return true
-    }
-    
-    if ba_interrupted()
+    if !ba_findPlanter(slot) || ba_interrupted()
         return false
 
     nm_setStatus("Collecting", slot.Name " (" slot.Field ")")
@@ -525,12 +517,18 @@ ba_harvestPlanter(slot) {
     Sleep interact_ms
     SendInput "{" SC_E " up}"
 
-    wait_full := !slot.Forced && HarvestFullGrown
-
-    if !ba_PlanterPrompt(wait_full ? "No" : "Yes") {
-        if !ba_returned(slot)
+    loop 50 {
+        Sleep PlanterRules.PollMs
+        if ba_planterEButton(false)
+            break
+        if A_Index = 50
             return false
+    }
 
+    wait_full := !slot.Forced && HarvestFullGrown
+    if !ba_PlanterPrompt(wait_full ? "No" : "Yes", &clicked) {
+        if clicked || !ba_planterEButton(false)
+            return false
     } else if wait_full {
         nm_PlanterTimeUpdate(slot.Field)
         return true
@@ -541,13 +539,6 @@ ba_harvestPlanter(slot) {
     ba_collectLoot(slot.Field, GatherPlanterLoot)
     return true
 }
-
-; check to see if we got the planter back.
-ba_returned(slot) {
-    ActivateRoblox()
-    return nm_InventorySearch(slot.Name, "up", PlanterRules.InventoryScroll)
-}
-
 
 ba_collectLoot(field, loot) {
     global ConvertFullBagHarvest, BackpackPercent

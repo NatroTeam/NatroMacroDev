@@ -82,16 +82,17 @@ ba_inventoryAt(field, name) {
     return pos
 }
 
-ba_PlanterPrompt(choice) {
+ba_PlanterPrompt(choice, &clicked?) {
     global windowX, windowY, windowWidth, windowHeight
     static prompt_width := 500, prompt_height := 200, top_offset := 75
     static prompt_timeout := 10000, clear_timeout := 15000, stable_frames := 2
     static retry_ms := 750, hover_ms := 150, park_x := 350, park_y := 100
 
+    clicked := false
     if !(hwnd := GetRobloxHWND())
         return false
 
-    started := A_TickCount, clicked := false, clear := 0, retry_at := 0
+    started := A_TickCount, clear := 0, retry_at := 0
     
     while A_TickCount - started < (clicked ? clear_timeout : prompt_timeout) {
         if !GetRobloxClientPos(hwnd)
@@ -203,11 +204,23 @@ ba_placementResult() {
     return read_ok ? "Placed" : "Unconfirmed"
 }
 
-ba_findPlanter(slot) {
-    static checks := 5, variation := 10, result_index := 1, found := 0
+ba_planterEButton(visible) {
+    global bitmaps, windowX, windowY, windowWidth
 
-    loop checks {
-        if nm_imgSearch("e_button.png", variation)[result_index] = found
+    if !(hwnd := GetRobloxHWND()) || !GetRobloxClientPos(hwnd)
+        return false
+
+    x := windowX + windowWidth // 2 - 200
+    y := windowY + GetYOffset(hwnd) + 36
+    screen := Gdip_BitmapFromScreen(x "|" y "|200|120")
+    found := Gdip_ImageSearch(screen, bitmaps["e_button"], , , , , , 2, , 6)
+    Gdip_DisposeImage(screen)
+    return found = visible
+}
+
+ba_findPlanter(slot) {
+    loop 5 {
+        if ba_planterEButton(true)
             return true
         Sleep PlanterRules.FrameMs
     }
