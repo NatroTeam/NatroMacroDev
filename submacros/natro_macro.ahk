@@ -19809,33 +19809,27 @@ nm_killVB(field) {
  * @returns {{result: found/dead/0}}
  */
 nm_VBCheck() {
-	static LastRan := 0
+	; static LastRan := 0
 	GetRobloxClientPos()
-	offsetY := GetYOffset()
-	if (nowUnix()-LastRan>=40) { ; chat translucent after 3 seconds, text dissapears after 40 seconds
-		if !GetKeyState("F14")
-			nm_OpenChat()
-		else
-			MouseMove(windowX + windowWidth - 22, windowY + offsetY + 60), MouseMove(windowX+350, windowY+offsetY+100)
-		sleep 50
-		LastRan := nowUnix()
+	; offsetY := GetYOffset()
+	; if (nowUnix()-LastRan>=40) { ; chat translucent after 3 seconds, text dissapears after 40 seconds
+	; 	if !GetKeyState("F14")
+	; 		nm_OpenChat()
+	; 	else
+	; 		MouseMove(windowX + windowWidth - 22, windowY + offsetY + 60), MouseMove(windowX+350, windowY+offsetY+100)
+	; 	sleep 50
+	; 	LastRan := nowUnix()
+	; }
+
+	; pBMScreen := Gdip_BitmapFromScreen(windowX + windowWidth - 8 - (windowWidth>=1195 ? 475 : windowWidth/2.5) "|" windowY+offsetY+40 "|" (windowWidth>=1195 ? 475 : windowWidth/2.5) "|" (windowHeight>=1156 ? 334 : windowHeight/3.464))
+    lines := nm_cornerPrompt()
+	for line in lines {
+		if InStr(line.Text, "Bee") && InStr(line.Text, "defeated")
+			return { result: VBResults.dead }
+		if InStr(line.Text, "Bee") && InStr(StrReplace(line.Text, "H", "tt"), "attack")
+			return { result: VBResults.found }
 	}
 
-	pBMScreen := Gdip_BitmapFromScreen(windowX + windowWidth - 8 - (windowWidth>=1195 ? 475 : windowWidth/2.5) "|" windowY+offsetY+40 "|" (windowWidth>=1195 ? 475 : windowWidth/2.5) "|" (windowHeight>=1156 ? 334 : windowHeight/3.464))
-    
-	for , bitmap in bitmaps["viciousbee"]["dead"] {
-        if Gdip_ImageSearch(pBMScreen, bitmap,,,,,, 5) {
-            Gdip_DisposeImage(pBMScreen)
-            return { result: VBResults.dead }
-        }
-    }
-    for , bitmap in bitmaps["viciousbee"]["found"] {
-        if Gdip_ImageSearch(pBMScreen, bitmap,,,,,, 5) {
-            Gdip_DisposeImage(pBMScreen)
-            return { result: VBResults.found }
-        }
-    }
-    Gdip_DisposeImage(pBMScreen)
     return { result: 0 }
 }
 ; open roblox chat
@@ -19860,6 +19854,15 @@ nm_openChat(){
         coords := StrSplit(out, ",")
         Click(windowX + 120 + coords[1], windowY + yOffset - 20 + coords[2])
     }
+}
+nm_cornerPrompt() {
+	global OCREngine
+	GetRobloxClientPos()
+	pBMScreen := Gdip_BitmapFromScreen(windowX + (windowWidth - 400) "|" windowHeight * 2 // 3  "|400|" windowHeight // 3)
+	lines := []
+	try lines := OCREngine.ReadFromGpBitmap(pBMScreen).Lines
+	Gdip_DisposeImage(pBMScreen)
+	return lines
 }
 nm_IncrementStat(stat, amount:=1){ ; //todo: add to Quests/Bugrun when they are rewritten
 	global TotalBossKills, SessionBossKills
