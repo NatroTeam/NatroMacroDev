@@ -155,6 +155,9 @@ ba_placePlanter(task) {
     if ba_interrupted(true) || !ActivateRoblox() || !GetRobloxClientPos()
         return "Interrupted"
 
+    if ba_planterEButton(true)
+        return "Busy"
+
     nm_setStatus("Placing", task.Name)
     MouseMove windowX + pos[inventory_x], windowY + pos[inventory_y]
     Click
@@ -196,6 +199,8 @@ ba_placementResult() {
                     return "Limit"
                 case InStr(result.Text, "already in"):
                     return "Busy"
+                case InStr(result.Text, "planter in this field"):
+                    return "Busy"
                 case InStr(result.Text, "already have"):
                     return "Missing"
                 case InStr(result.Text, "standing") || InStr(result.Text, "not in a field"):
@@ -205,7 +210,15 @@ ba_placementResult() {
         Sleep PlanterRules.PollMs
     }
 
-    return read_ok ? "Placed" : "Unconfirmed"
+    if !read_ok
+        return "Unconfirmed"
+
+    loop 5 {
+        if ba_planterEButton(true)
+            return "Placed"
+        Sleep PlanterRules.FrameMs
+    }
+    return "Unconfirmed"
 }
 
 ba_planterEButton(visible) {
