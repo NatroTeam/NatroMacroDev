@@ -102,8 +102,8 @@ class OCR {
             case OCR.IAsyncOperation.AsyncStatus.Canceled:
                 result := Error("OCR operation was canceled")
             case OCR.IAsyncOperation.AsyncStatus.Error:
-                ComCall(get_ErrorCode, IAsyncInfo.Ptr, "uint*", &error := 0)
-                result := Error("Async operation error: " ErrorNameFromCode(error))
+                ComCall(get_ErrorCode, IAsyncInfo.Ptr, "uint*", &errorCode := 0)
+                result := Error("Async operation error: " ErrorNameFromCode(errorCode))
             }
 
             ComCall(Close, IAsyncInfo)
@@ -113,7 +113,7 @@ class OCR {
                 return result
             } 
 
-            ErrorNameFromCode(error) {
+            ErrorNameFromCode(errorCode) {
                 static errors := Map(
                     0x80004005, "E_FAIL",
                     0x8007000E, "E_OUTOFMEMORY",
@@ -127,7 +127,7 @@ class OCR {
                     0x8007000D, "ERROR_INVALID_DATA",
                     0x800700AA, "ERROR_BUSY"
                 )
-                return errors.Get(error, "Unknown error code (" error ")")
+                return errors.Get(errorCode, "Unknown error code (" errorCode ")")
             }
         }
         __Delete() => ObjRelease(this.Ptr)
