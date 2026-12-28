@@ -32,13 +32,15 @@ Walk(18)
 send "{space down}"
 HyperSleep(200)
 send "{space up}"
-Walk(26)
+Walk(15)
 Send "{" FwdKey " up}"
+nm_Walk(6, RightKey)
+nm_Walk(6, FwdKey)
 Send "{" RightKey " down}"
 send "{space down}"
 HyperSleep(200)
 send "{space up}"
 Walk(15)
 Send "{" RightKey " up}"
-nm_Walk(2, FwdKey)
+nm_Walk(3, FwdKey)
 Sleep 1000
