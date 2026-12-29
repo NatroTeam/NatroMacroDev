@@ -160,7 +160,7 @@ ba_fillSlots(levels) {
     if available <= 0
         return
 
-    pending := []
+    pending := [], unconfirmed := 0
     loop PlanterRules.PlacementAttempts {
         if available <= 0 || ba_interrupted()
             return
@@ -185,10 +185,13 @@ ba_fillSlots(levels) {
             continue
         }
 
-        if result != "Busy" && result != "Missing"
+        if result = "Interrupted" || result = "Limit" || (result = "Unconfirmed" && ++unconfirmed >= PlanterRules.Slots)
             return
 
-        blocked[result = "Busy" ? task.Field : task.Name] := true
+        if result != "Missing"
+            blocked[task.Field] := true
+        if result != "Busy"
+            blocked[task.Name] := true
         pending := []
     }
 }
@@ -540,7 +543,7 @@ ba_harvestPlanter(slot, &unread) {
     }
 
     wait_full := !slot.Forced && HarvestFullGrown
-    if !ba_PlanterPrompt(wait_full ? "No" : "Yes", &clicked) {
+    if !ba_PlanterPrompt(wait_full ? "No" : "Yes", &clicked, PlanterRules.HarvestPromptMs) {
         ; a lost connection or an unread prompt hides the E button too, so check that the planter is back.
         ; paper and ticket get used up so they dont return/
         used := slot.Name = "PaperPlanter" || slot.Name = "TicketPlanter"

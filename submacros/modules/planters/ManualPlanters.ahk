@@ -42,11 +42,11 @@ mp_Planter() {
                     continue
 
                 switch mp_PlantPlanter(i) {
-                    case "Interrupted", "Unconfirmed":
+                    case "Interrupted":
                         return
                     case "Limit":
                         limit := true
-                    case "Busy", "Missing":
+                    case "Busy", "Missing", "Unconfirmed":
                         failed[i] := true
                 }
                 continue
@@ -200,11 +200,12 @@ mp_FinishCycle(i) {
 
 mp_HarvestPlanter(PlanterIndex) {
     global
-    local MPlanterName, MFieldName, hold, pBMScreen, hwnd, outX, outY, offsetY
-    local label, choice
+    local MPlanterName, MFieldName, hold, pBMScreen, hwnd, offsetY
+    local label, choice, prompted, clicked, used, unread, key
     static danger_fields := Map("Rose", true, "Pine Tree", true, "Pumpkin", true, "Cactus", true, "Spider", true)
     static full_bag := 95, drop_delay := 1000, sidestep_ms := 1500, base_speed := 18
-    static loot_width := 9, passes := 5, button_frames := 50, prompt_frames := 3
+    static loot_width := 9, passes := 5, button_frames := 50
+    static misses := [0, 0, 0], missed := ["", "", ""]
     static max_wait := 20000, safe_bees := 60, ms_per_bee := 1000
 
     nm_updateAction("Planters")
@@ -219,14 +220,24 @@ mp_HarvestPlanter(PlanterIndex) {
 
     hold := MPuffModeA && MPuffMode%PlanterIndex% && !PlanterHarvestNow%PlanterIndex%
     nm_setStatus(hold ? "Checking" : "Collecting", label)
+    key := label PlanterHarvestTime%PlanterIndex%
+    if missed[PlanterIndex] != key
+        missed[PlanterIndex] := key, misses[PlanterIndex] := 0
+
     if !ba_findPlanter({Name: MPlanterName, Field: MFieldName}) {
         nm_setStatus("Checking", "Phantom Planter: " MPlanterName)
-        if nm_InventorySearch(MPlanterName, "up", PlanterRules.InventoryScroll) {
+        if ba_returned({Name: MPlanterName}, &unread) {
             nm_setStatus("Found", MPlanterName ". Clearing Data.")
+            misses[PlanterIndex] := 0
+            mp_FinishCycle(PlanterIndex)
+        } else if !unread && ++misses[PlanterIndex] >= PlanterRules.HarvestAttempts {
+            nm_setStatus("Error", "Cleared " label " after " misses[PlanterIndex] " unconfirmed harvest attempts")
+            misses[PlanterIndex] := 0
             mp_FinishCycle(PlanterIndex)
         }
         return 1
     }
+    misses[PlanterIndex] := 0
 
     if hold {
         Sleep PlanterRules.FrameMs
@@ -262,36 +273,34 @@ mp_HarvestPlanter(PlanterIndex) {
             return 0
     }
 
-    Sleep 50 ; wait for game to update frame
-    GetRobloxClientPos(hwnd)
     choice := PlanterHarvestFull%PlanterIndex% == "Full" && !PlanterHarvestNow%PlanterIndex% ? "No" : "Yes"
-    loop prompt_frames {
-        pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-250 "|" windowY+windowHeight//2-52 "|500|150")
-        if nm_textPrompt(pBMScreen, choice, &outX, &outY) {
-            Gdip_DisposeImage(pBMScreen)
-            MouseMove windowX+windowWidth//2-250+outX, windowY+windowHeight//2-52+outY
-            Sleep 150
-            Click
-            Sleep PlanterRules.PollMs
-            MouseMove windowX+350, windowY+offsetY+100
-            if choice = "No" {
-                nm_PlanterTimeUpdate(MFieldName)
-                return 2
-            }
-            break
-        }
-        Gdip_DisposeImage(pBMScreen)
-        Sleep 50
+    prompted := ba_PlanterPrompt(choice, &clicked, PlanterRules.HarvestPromptMs)
+    if prompted && choice = "No" {
+        nm_PlanterTimeUpdate(MFieldName)
+        return 2
     }
 
-    mp_FinishCycle(PlanterIndex)
-    ba_incrementHarvest()
+    if !prompted && (clicked || !ba_planterEButton(false))
+        return 0
+
+    if prompted {
+        mp_FinishCycle(PlanterIndex)
+        ba_incrementHarvest()
+    }
 
     if MGatherPlanterLoot {
         nm_setStatus("Looting", MPlanterName " Loot")
         Sleep drop_delay
         nm_Move(sidestep_ms * Round(base_speed/MoveSpeedNum, 2), BackKey, RightKey)
         nm_loot(loot_width, passes, "left")
+    }
+
+    if !prompted {
+        used := MPlanterName = "PaperPlanter" || MPlanterName = "TicketPlanter"
+        if !used && !ba_returned({Name: MPlanterName}, &unread)
+            return 0
+        mp_FinishCycle(PlanterIndex)
+        ba_incrementHarvest()
     }
 
     if !MConvertFullBagHarvest || BackpackPercent < full_bag

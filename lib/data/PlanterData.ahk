@@ -5,7 +5,7 @@ PlanterRules := {
     Automatic: 2, Manual: 1, Off: 0,
     DiceWindowStart: 360, DiceWindowEnd: 900,
     PlacementAttempts: 10, HarvestAttempts: 5, InventoryScroll: 4,
-    PollMs: 100, FrameMs: 200, WalkTimeout: "T120 L", WalkStart: "D T5 L",
+    PollMs: 100, FrameMs: 200, HarvestPromptMs: 3000, WalkTimeout: "T120 L", WalkStart: "D T5 L",
     AutoConfig: "settings\nm_config.ini", ManualConfig: "settings\manual_planters.ini"
 }
 

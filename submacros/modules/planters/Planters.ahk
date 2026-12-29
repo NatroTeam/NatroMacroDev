@@ -82,10 +82,10 @@ ba_inventoryAt(field, name) {
     return pos
 }
 
-ba_PlanterPrompt(choice, &clicked?) {
+ba_PlanterPrompt(choice, &clicked?, prompt_timeout := 10000) {
     global windowX, windowY, windowWidth, windowHeight
     static prompt_width := 500, prompt_height := 200, top_offset := 75
-    static prompt_timeout := 10000, clear_timeout := 15000, stable_frames := 2
+    static clear_timeout := 15000, stable_frames := 2
     static retry_ms := 750, hover_ms := 150, park_x := 350, park_y := 100
 
     clicked := false
@@ -155,8 +155,10 @@ ba_placePlanter(task) {
     if ba_interrupted(true) || !ActivateRoblox() || !GetRobloxClientPos()
         return "Interrupted"
 
-    if ba_planterEButton(true)
+    if ba_planterEButton(true) {
+        nm_setStatus("Failed", task.Field " already has a planter")
         return "Busy"
+    }
 
     nm_setStatus("Placing", task.Name)
     MouseMove windowX + pos[inventory_x], windowY + pos[inventory_y]
@@ -195,13 +197,14 @@ ba_placementResult() {
                 case InStr(result.Text, PlanterRules.Slots " Planters"):
                     nm_setStatus("Error", PlanterRules.Slots " Planters already placed!")
                     return "Limit"
-                case InStr(result.Text, "already in"):
-                    return "Busy"
-                case InStr(result.Text, "in this field"):
+                case InStr(result.Text, "already in"), InStr(result.Text, "in this field"):
+                    nm_setStatus("Failed", "This field already has a planter")
                     return "Busy"
                 case InStr(result.Text, "already have"):
+                    nm_setStatus("Failed", "This planter is already placed")
                     return "Missing"
                 case InStr(result.Text, "standing") || InStr(result.Text, "not in a field"):
+                    nm_setStatus("Failed", "Not standing in a field")
                     return "Unconfirmed"
             }
         }
