@@ -2343,7 +2343,7 @@ nm_DisplayWarning(device, message, setting) {
 
 	Accept(*) {
 		if remember.Value {
-			if MsgBox("Stop showing the " device " warning on future starts?", "Are you sure?", 0x1034) != "Yes"
+			if MsgBox("Stop showing the " device " warning on future starts?", "Are you sure?", 0x1034 " T60") != "Yes"
 				return
 			IniWrite(1, "settings\nm_config.ini", "Settings", setting)
 		}
