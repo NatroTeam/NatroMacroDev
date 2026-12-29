@@ -413,6 +413,8 @@ nm_importConfig()
 		, "ShowOnPause", 0
 		, "IgnoreUpdateVersion", ""
 		, "IgnoreIncorrectRobloxSettings", 0 
+		, "IgnoreTouchscreen", 0
+		, "IgnoreHDR", 0
 		, "FDCWarn", 1
 		, "priorityListNumeric", 12345678
 		, "EnableBeesmasTime", 0
@@ -1970,6 +1972,75 @@ nm_LocateRobloxSettingsXML(robloxtype)
 				return A_LoopFileFullPath
 	}
 }
+nm_isHDREnabled(){
+    static QDC_ONLY_ACTIVE_PATHS := 0x02, GET_ADVANCED_COLOR_INFO := 9, ADVANCED_COLOR_ENABLED := 0x02
+    static PATH_INFO_SIZE := 72, MODE_INFO_SIZE := 64, COLOR_INFO_SIZE := 32
+	static TARGET_ID_OFFSET := 28, COLOR_FLAGS_OFFSET := 20, TARGET_ADAPTER_OFFSET := 20
+
+    if DllCall("user32\GetDisplayConfigBufferSizes",
+        "UInt", QDC_ONLY_ACTIVE_PATHS,
+        "UInt*", &pathCount := 0,
+        "UInt*", &modeCount := 0)
+        return false
+
+    paths := Buffer(pathCount * PATH_INFO_SIZE)
+    modes := Buffer(modeCount * MODE_INFO_SIZE)
+
+    if DllCall("user32\QueryDisplayConfig",
+        "UInt", QDC_ONLY_ACTIVE_PATHS,
+        "UInt*", &pathCount, "Ptr", paths,
+        "UInt*", &modeCount, "Ptr", modes,
+        "Ptr", 0)
+        return false
+
+    colorInfo := Buffer(COLOR_INFO_SIZE, 0)
+
+    loop pathCount {
+        offset := (A_Index - 1) * PATH_INFO_SIZE
+
+        NumPut(
+            "UInt", GET_ADVANCED_COLOR_INFO,
+            "UInt", COLOR_INFO_SIZE,
+            "Int64", NumGet(paths, offset + TARGET_ADAPTER_OFFSET, "Int64"),
+            "UInt", NumGet(paths, offset + TARGET_ID_OFFSET, "UInt"),
+            colorInfo
+        )
+
+        if DllCall("user32\DisplayConfigGetDeviceInfo", "Ptr", colorInfo)
+            continue
+
+        if NumGet(colorInfo, COLOR_FLAGS_OFFSET, "UInt") & ADVANCED_COLOR_ENABLED
+            return true
+    }
+
+    return false
+}
+nm_DisplayWarning(device, message, setting) {
+	ignored := 0
+	dialog := Gui("+AlwaysOnTop +Owner" MainGui.Hwnd, device " Warning")
+	dialog.SetFont("s9", "Tahoma")
+	dialog.Add("Text", "w400", message)
+	remember := dialog.Add("CheckBox", "xm y+16 w280 h28", "Do not show again")
+	dialog.Add("Button", "x+30 yp w90 h28 Default", "OK").OnEvent("Click", Accept)
+	dialog.OnEvent("Close", (*) => dialog.Destroy())
+	dialog.OnEvent("Escape", (*) => dialog.Destroy())
+	hwnd := dialog.Hwnd
+	dialog.Show("AutoSize Center")
+	if !WinWaitClose(hwnd,, 60)
+		dialog.Destroy()
+	return ignored
+
+	Accept(*) {
+		if remember.Value {
+			if MsgBox("Stop showing the " device " warning on future starts?", "Are you sure?", 0x1034 " T60") != "Yes"
+				return
+			IniWrite(1, "settings\nm_config.ini", "Settings", setting)
+		}
+		ignored := 1
+		dialog.Destroy()
+	}
+}
+
 ;//todo: add checkProblem() conditions from debug log
 nm_MsgBoxIncorrectRobloxSettings()
 {
@@ -11252,6 +11323,7 @@ nm_copyDebugLog(param:="", *) {
 	, robloxtype:="", robloxpath:=""
 
 	fromRC := (param is number && param = 1)
+	hdrEnabled := nm_isHDREnabled()
 
 	SetCursor("IDC_APPSTARTING")
 
@@ -11261,6 +11333,7 @@ nm_copyDebugLog(param:="", *) {
 	<NM Debug>'
 	header("PC Info", "`n")
 	PcInfo()
+	point("HDR", hdrEnabled ? "Enabled" : "Disabled")
 
 	header("Macro Info")
 	MacroInfo()
@@ -11354,6 +11427,7 @@ nm_copyDebugLog(param:="", *) {
 		problems := 0
 		return (
 			checkProblem((A_ScreenDPI != 96), 'Display scale is not set to 100%')
+			checkProblem(hdrEnabled, 'HDR is enabled and may interfere with image detection')
 			checkProblem((robloxtype = RobloxTypes.NotFound || robloxtype = RobloxTypes.Custom), 'Roblox not found or using a custom install')
 			checkProblem((robloxtype = RobloxTypes.Bootstrapper), 'Using custom bootstrapper (e.g. Bloxstrap), check config')
 			checkProblem((A_ScreenHeight <= 600) || (A_ScreenWidth <= 1300), 'Low screen resolution')
@@ -20068,23 +20142,27 @@ start(*){
 
 		; Touchscreen WARNING @ start
 		; @src https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getsystemmetrics
-		Digitizer := DllCall("GetSystemMetrics", "Int", SM_DIGITIZER)
-
-		if (Digitizer & DigitizerReady) && (Digitizer & TouchscreenPresent) {
-			if RemoteStart {
-				nm_setStatus("Error", "Touchscreen enabled, please disable it for the macro to function correctly.")
-			} else {
-				MsgBox "
-				(
-				It seems like you have Touchscreen enabled. This means the macro will NOT reset your character properly!
-
-				To fix this:
-				Press Win+S and type in 'Device Manager' -> Right-click 'HID-compliant touch screen' -> Under 'Human Interface Devices', select 'Disable Device' -> Restart your PC.
-				)", "WARNING!!", 0x1030 " T60"
+		if !IgnoreTouchscreen {
+			Digitizer := DllCall("GetSystemMetrics", "Int", SM_DIGITIZER)
+			if (Digitizer & DigitizerReady) && (Digitizer & TouchscreenPresent) {
+				if RemoteStart
+					nm_setStatus("Error", "Touchscreen enabled, please disable it for the macro to function correctly.")
+				else
+					IgnoreTouchscreen := nm_DisplayWarning("Touchscreen",
+						"Touchscreen is enabled. This can prevent the macro from resetting your character.`n`n"
+						. "Open Device Manager, expand Human Interface Devices, right-click HID-compliant touch screen, select Disable device, then restart your PC.",
+						"IgnoreTouchscreen")
 			}
 		}
 
-		
+		if !IgnoreHDR && nm_isHDREnabled() {
+			local hdrWarning := "HDR is enabled and may interfere with image detection. Turn off HDR in Windows Settings > System > Display."
+			if RemoteStart
+				nm_setStatus("Warning", hdrWarning)
+			else
+				IgnoreHDR := nm_DisplayWarning("HDR", hdrWarning, "IgnoreHDR")
+		}
+
 		;Auto Field Boost WARNING @ start
 		;nm_SetStatus("Debug", "AFB" AutoFieldBoostActive " RC" RemoteStart " Force" ForceStart) 
 		if AutoFieldBoostActive {
