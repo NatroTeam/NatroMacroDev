@@ -399,6 +399,8 @@ nm_importConfig()
 		, "ShowOnPause", 0
 		, "IgnoreUpdateVersion", ""
 		, "IgnoreIncorrectRobloxSettings", 0 
+		, "IgnoreTouchscreen", 0
+		, "IgnoreHDR", 0
 		, "FDCWarn", 1
 		, "priorityListNumeric", 12345678
 		, "EnableBeesmasTime", 0
@@ -2324,6 +2326,32 @@ nm_isHDREnabled(){
 
     return false
 }
+nm_DisplayWarning(device, message, setting) {
+	ignored := 0
+	dialog := Gui("+AlwaysOnTop +Owner" MainGui.Hwnd, device " Warning")
+	dialog.SetFont("s9", "Tahoma")
+	dialog.Add("Text", "w400", message)
+	remember := dialog.Add("CheckBox", "xm y+16 w280 h28", "Do not show again")
+	dialog.Add("Button", "x+30 yp w90 h28 Default", "OK").OnEvent("Click", Accept)
+	dialog.OnEvent("Close", (*) => dialog.Destroy())
+	dialog.OnEvent("Escape", (*) => dialog.Destroy())
+	hwnd := dialog.Hwnd
+	dialog.Show("AutoSize Center")
+	if !WinWaitClose(hwnd,, 60)
+		dialog.Destroy()
+	return ignored
+
+	Accept(*) {
+		if remember.Value {
+			if MsgBox("Stop showing the " device " warning on future starts?", "Are you sure?", 0x1034) != "Yes"
+				return
+			IniWrite(1, "settings\nm_config.ini", "Settings", setting)
+		}
+		ignored := 1
+		dialog.Destroy()
+	}
+}
+
 ;//todo: add checkProblem() conditions from debug log
 nm_MsgBoxIncorrectRobloxSettings()
 {
@@ -23724,28 +23752,25 @@ start(*){
 
 		; Touchscreen WARNING @ start
 		; @src https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getsystemmetrics
-		Digitizer := DllCall("GetSystemMetrics", "Int", SM_DIGITIZER)
-
-		if (Digitizer & DigitizerReady) && (Digitizer & TouchscreenPresent) {
-			if RemoteStart {
-				nm_setStatus("Error", "Touchscreen enabled, please disable it for the macro to function correctly.")
-			} else {
-				MsgBox "
-				(
-				It seems like you have Touchscreen enabled. This means the macro will NOT reset your character properly!
-
-				To fix this:
-				Press Win+S and type in 'Device Manager' -> Right-click 'HID-compliant touch screen' -> Under 'Human Interface Devices', select 'Disable Device' -> Restart your PC.
-				)", "WARNING!!", 0x1030 " T60"
+		if !IgnoreTouchscreen {
+			Digitizer := DllCall("GetSystemMetrics", "Int", SM_DIGITIZER)
+			if (Digitizer & DigitizerReady) && (Digitizer & TouchscreenPresent) {
+				if RemoteStart
+					nm_setStatus("Error", "Touchscreen enabled, please disable it for the macro to function correctly.")
+				else
+					IgnoreTouchscreen := nm_DisplayWarning("Touchscreen",
+						"Touchscreen is enabled. This can prevent the macro from resetting your character.`n`n"
+						. "Open Device Manager, expand Human Interface Devices, right-click HID-compliant touch screen, select Disable device, then restart your PC.",
+						"IgnoreTouchscreen")
 			}
 		}
 
-		if nm_isHDREnabled() {
+		if !IgnoreHDR && nm_isHDREnabled() {
 			local hdrWarning := "HDR is enabled and may interfere with image detection. Turn off HDR in Windows Settings > System > Display."
 			if RemoteStart
 				nm_setStatus("Warning", hdrWarning)
 			else
-				MsgBox hdrWarning, "HDR Warning", 0x1030 " T60"
+				IgnoreHDR := nm_DisplayWarning("HDR", hdrWarning, "IgnoreHDR")
 		}
 
 		;Auto Field Boost WARNING @ start
