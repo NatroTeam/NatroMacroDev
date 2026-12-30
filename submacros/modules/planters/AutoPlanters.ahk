@@ -20,7 +20,8 @@ ap_planter() {
     if PlanterMode != PlanterRules.Automatic || pl_planterInterrupted()
         return
 
-    for slot in pl_getPlanterSlots()
+    slots := pl_getPlanterSlots()
+    for slot in slots
         pl_savePlanterSlot(slot.Index, {MPlanterHold: false, MPlanterSmoking: false})
 
     if (PlanterSS1 || PlanterSS2 || PlanterSS3)
