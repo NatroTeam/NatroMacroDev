@@ -19824,7 +19824,7 @@ nm_VBCheck() {
 	; pBMScreen := Gdip_BitmapFromScreen(windowX + windowWidth - 8 - (windowWidth>=1195 ? 475 : windowWidth/2.5) "|" windowY+offsetY+40 "|" (windowWidth>=1195 ? 475 : windowWidth/2.5) "|" (windowHeight>=1156 ? 334 : windowHeight/3.464))
     lines := nm_cornerPrompt()
 	for line in lines {
-		if InStr(line.Text, "Vic") && InStr(line.Text, "defeated")
+		if InStr(line.Text, "Vic") && InStr(line.Text, "eated")
 			return { result: VBResults.dead }
 		if InStr(line.Text, "Vic") && InStr(StrReplace(line.Text, "H", "tt"), "attack")
 			return { result: VBResults.found }
