@@ -87,7 +87,8 @@ DetectMovespeed(&s, &f, hasteCap:=0)
 	coconut_haste := (haste = 2) ? 1 : 0
 	if haste
 	{
-		haste := DigitDetection.ReadMultiplier(pBMArea, x1, Max(0, y1-18), Min(38, windowWidth-x1), 30 - Max(0, y1-18)) || 1
+		stacks := DigitDetection.ReadMultiplier(pBMArea, x1, Max(0, y1-18), Min(38, windowWidth-x1), 30 - Max(0, y1-18))
+		haste := IsInteger(stacks) && stacks >= 1 && stacks <= 10 ? stacks : 1
 		/*
 		Loop 9 ; look for each digit
 		{
