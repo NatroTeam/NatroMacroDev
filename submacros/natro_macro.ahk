@@ -14430,7 +14430,7 @@ nm_StickerStack(){
 				catch {
 					nm_setStatus("Error", "Unable to detect Stack Boost time!")
 				} else {
-					if RegExMatch(result, "\((\d+:){0,2}\d+", &match) {
+					if RegExMatch(result, "\((\d:)?\d\d:\d0", &match) {
 						hms := StrSplit(StrReplace(StrReplace(SubStr(result, match.Pos, match.Len), "("), ")"), ":")
 						time := 0
 						for numbers in hms
