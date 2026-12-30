@@ -812,7 +812,7 @@ nm_command(command)
 {
 	global commandPrefix, MacroState, planters, timers, settings, blender, shrine, priorityListNumeric
 	static ssmode := "All"
-	, defaultPriorityList := ["Night", "Mondo", "Planter", "Bugrun", "Collect", "QuestRotate", "Boost", "GoGather"]
+	, defaultPriorityList := ["Night", "Mondo", "Planter", "Bugrun", "Collect", "Quest", "Boost", "GoGather"]
 
 	id := command.id, params := [], user_id := command.user_id
 

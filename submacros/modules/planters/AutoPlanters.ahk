@@ -14,50 +14,37 @@ You should have received a copy of the license along with Natro Macro. If not, p
 
 global LastComfortingField, LastRefreshingField, LastSatisfyingField, LastMotivatingField, LastInvigoratingField
 
-ba_planter() {
+ap_planter() {
     global PlanterSS1, PlanterSS2, PlanterSS3
 
-    if PlanterMode != PlanterRules.Automatic || ba_interrupted()
+    if PlanterMode != PlanterRules.Automatic || pl_planterInterrupted()
         return
 
-    for slot in ba_getSlots()
-        ba_saveSlot(slot.Index, {MPlanterHold: false, MPlanterSmoking: false})
+    for slot in pl_getPlanterSlots()
+        pl_savePlanterSlot(slot.Index, {MPlanterHold: false, MPlanterSmoking: false})
 
-    if PlanterSS1 || PlanterSS2 || PlanterSS3
-        nm_planterSS()
+    if (PlanterSS1 || PlanterSS2 || PlanterSS3)
+        pl_planterSS()
 
-    queue := ba_queueHarvests(ba_getSlots())
-    if !ba_harvestReady(queue) || ba_interrupted()
+    queue := ap_queueHarvests(slots)
+    if !ap_harvestReady(queue) || pl_planterInterrupted()
         return
 
-    levels := ba_GetNectarPercent()
-    if levels
-        ba_fillSlots(levels)
+    if queue.Length
+        slots := pl_getPlanterSlots()
+
+    if !pl_planterCapacity(slots)
+        return
+
+    if (nectarPercent := ap_getNectarPercent())
+        ap_fillSlots(nectarPercent, slots)
 }
 
-ba_getSlots() {
-    global
-    local slots := []
-
-    loop PlanterRules.Slots {
-        slots.Push({Index: A_Index, Name: PlanterName%A_Index%, Field: PlanterField%A_Index%, Nectar: PlanterNectar%A_Index%,
-            Due: PlanterHarvestTime%A_Index%, Estimate: PlanterEstPercent%A_Index%, Forced: PlanterHarvestNow%A_Index%})
-    }
-
-    return slots
-}
-
-ba_clearPlanterSlot(index) {
-    ba_saveSlot(index, {PlanterName: "None", PlanterField: "None", PlanterNectar: "None",
-        PlanterHarvestTime: PlanterRules.EmptyTime, PlanterEstPercent: 0, PlanterHarvestNow: false,
-        PlanterGlitter: 0, PlanterGlitterC: false, PlanterHarvestFull: "", MPlanterHold: false, MPlanterSmoking: false})
-}
-
-ba_savePlacedPlanter(index, task) {
+ap_savePlacedPlanter(index, task, slots) {
     global
     static sync_window_seconds := 600
     local key, slot, item, saved, reduction, now := nowUnix(), due := now+task.Seconds
-    local slots := ba_getSlots(), estimate := task.Estimate
+    local estimate := task.Estimate
 
     if !AutomaticHarvestInterval && !HarvestFullGrown {
         due := now + Min(task.GrowTime, Round(HarvestInterval*PlanterRules.Hour))
@@ -67,15 +54,13 @@ ba_savePlacedPlanter(index, task) {
         estimate := Min(PlanterRules.Cap, (due-now)*task.Rate/PlanterRules.SecondsPerPercent)
     }
 
-    ba_saveSlot(index, {PlanterName: task.Name, PlanterField: task.Field, PlanterNectar: task.Nectar,
+    pl_savePlanterSlot(index, {PlanterName: task.Name, PlanterField: task.Field, PlanterNectar: task.Nectar,
         PlanterHarvestTime: due, PlanterEstPercent: estimate, PlanterHarvestNow: false,
         PlanterHarvestFull: "", PlanterGlitterC: false, PlanterGlitter: 0, MPlanterHold: false, MPlanterSmoking: false})
 
-    if PlanterMode = PlanterRules.Automatic {
-        key := "Last" task.Nectar "Field"
-        %key% := task.Field
-        IniWrite task.Field, PlanterRules.AutoConfig, "Planters", key
-    }
+    key := "Last" task.Nectar "Field"
+    %key% := task.Field
+    IniWrite task.Field, PlanterRules.AutoConfig, "Planters", key
 
     if HarvestFullGrown
         return
@@ -84,19 +69,23 @@ ba_savePlacedPlanter(index, task) {
         reduction := slot.Due-due
         if slot.Name = "None" || slot.Forced || reduction <= 0 || reduction >= sync_window_seconds
             continue
+
         if !PlanterData.Has(slot.Field)
             continue
+
         for item in PlanterData[slot.Field].Types {
             if item.Name != slot.Name
                 continue
+
             saved := Max(0, slot.Estimate-reduction*item.Rate/PlanterRules.SecondsPerPercent)
-            ba_saveSlot(slot.Index, {PlanterHarvestTime: due, PlanterEstPercent: saved})
+            pl_savePlanterSlot(slot.Index, {PlanterHarvestTime: due, PlanterEstPercent: saved})
+
             break
         }
     }
 }
 
-ba_queueHarvests(slots) {
+ap_queueHarvests(slots) {
     queue := [], now := nowUnix()
     for slot in slots {
         if slot.Name = "None" || !PlanterData.Has(slot.Field)
@@ -107,33 +96,17 @@ ba_queueHarvests(slots) {
     return queue
 }
 
-ba_harvestReady(queue) {
+ap_harvestReady(queue) {
     for slot in queue {
-        loop PlanterRules.HarvestAttempts {
-            if ba_interrupted()
-                return false
-
-            if ba_harvestPlanter(slot, &unread)
-                break
-
-            if ba_interrupted()
-                return false
-
-            if unread && OCREngine { ; Keep the planter and check again next time.
-                nm_setStatus("Error", "Unable to read inventory! Kept " slot.Name " in " slot.Field)
-                break
-            }
-
-            if A_Index = PlanterRules.HarvestAttempts {
-                ba_clearPlanterSlot(slot.Index)
-                nm_setStatus("Error", "Cleared " slot.Name " in " slot.Field " after " A_Index " unconfirmed harvest attempts")
-            }
-        }
+        if pl_planterInterrupted()
+            return false
+        if pl_harvestSlot(slot, HarvestFullGrown, false, GatherPlanterLoot, ConvertFullBagHarvest) = "Interrupted"
+            return false
     }
     return true
 }
 
-ba_FieldPlanterInUseCheck(slots) {
+ap_blockedChoices(slots) {
     blocked := Map(), blocked.CaseSense := false
 
     for slot in slots {
@@ -145,37 +118,36 @@ ba_FieldPlanterInUseCheck(slots) {
     return blocked
 }
 
-ba_fillSlots(levels) {
-    global MaxAllowedPlanters
+ap_fillSlots(nectarPercent, slots) {
     static skipped := Map()
-
-    slots := ba_getSlots(), blocked := ba_FieldPlanterInUseCheck(slots), free := []
-
+    blocked := ap_blockedChoices(slots), free := []
     for slot in slots
         if slot.Name = "None"
             free.Push(slot.Index)
+    for name in planternames
+        if pl_missingPlanter(name)
+            blocked[name] := true
 
-    available := Min(MaxAllowedPlanters, PlanterRules.Slots) - (slots.Length-free.Length)
-
-    if available <= 0
-        return
-
+    available := pl_planterCapacity(slots)
+    atField := ""
     pending := [], unconfirmed := 0
     loop PlanterRules.PlacementAttempts {
-        if available <= 0 || ba_interrupted()
+        if available <= 0 || pl_planterInterrupted()
             return
 
         if !pending.Length {
-            pending := ba_plan(levels, ba_getSlots(), blocked, available, skipped)
+            pending := ap_plan(nectarPercent, slots, blocked, available, skipped)
             if !pending.Length
                 return
         }
 
         task := pending.RemoveAt(1)
-        result := ba_placePlanter(task)
+        result := pl_placePlanter(task, task.Field = atField)
+        atField := ""
 
         if result = "Placed" {
-            ba_savePlacedPlanter(free.RemoveAt(1), task)
+            ap_savePlacedPlanter(free.RemoveAt(1), task, slots)
+            slots := pl_getPlanterSlots()
             blocked[task.Field] := blocked[task.Name] := true
             if skipped.Has(task.Nectar)
                 skipped.Delete(task.Nectar)
@@ -193,18 +165,31 @@ ba_fillSlots(levels) {
         if result != "Busy"
             blocked[task.Name] := true
         pending := []
+        if result = "Missing" {
+            atField := task.Field
+            for item in PlanterData[atField].Types {
+                name := item.Name
+                if blocked.Has(name) || !%name%Check
+                    continue
+                seconds := HarvestFullGrown ? item.GrowTime : Min(item.GrowTime, task.Seconds)
+                estimate := Min(PlanterRules.Cap, seconds * item.Rate / PlanterRules.SecondsPerPercent)
+                pending.Push({Name: name, Field: atField, Nectar: task.Nectar, Rate: item.Rate,
+                    GrowTime: item.GrowTime, Seconds: seconds, Estimate: estimate})
+                break
+            }
+        }
     }
 }
 
-ba_plan(levels, slots, blocked, limit, skipped := Map()) {
+ap_plan(nectarPercent, slots, blocked, limit, skipped := Map()) {
     if HarvestFullGrown || !AutomaticHarvestInterval
-        return ba_planCycle(levels, slots, blocked, limit, skipped)
+        return ap_planCycle(nectarPercent, slots, blocked, limit, skipped)
 
-    ; Compare the same priorities at each interval. Longer cycles win exact ties to save trips.
+    ; compare same prios
     best := [], best_loss := []
     for hours in PlanterRules.AutoHours {
         cycle := Round(hours*PlanterRules.Hour)
-        tasks := ba_planCycle(levels, slots, blocked, limit, skipped, cycle, best_loss)
+        tasks := ap_planCycle(nectarPercent, slots, blocked, limit, skipped, cycle, best_loss)
         if tasks.Length
             best := tasks
     }
@@ -212,12 +197,11 @@ ba_plan(levels, slots, blocked, limit, skipped := Map()) {
     return best
 }
 
-ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?) {
-    global
-    local types := Map(), needs := [], now := nowUnix(), cap := PlanterRules.Cap, unit := PlanterRules.SecondsPerPercent
-    local name, rank, slot, need, field, data, key, item, seconds, estimate, horizon, fixed, missed, span, tied := true, boundary, loss := []
-    local task, events, event, elapsed, level, options, group, groups, mask, used, states, next_states, state, option
-    local best_deficit, credit, tasks, reserve, repeats, best, index, sipping, previous, count
+ap_planCycle(nectarPercent, slots, blocked, limit, skipped, cycle := 0, best_loss?) {
+    global HarvestFullGrown, AutomaticHarvestInterval, HarvestInterval, MaxAllowedPlanters
+    global GatherFieldSipping, GotoPlanterField, CurrentField, planternames, nectarnames
+    types := Map(), needs := [], now := nowUnix(), cap := PlanterRules.Cap, unit := PlanterRules.SecondsPerPercent
+    tied := true, loss := []
 
     if limit <= 0
         return []
@@ -229,21 +213,21 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?) {
     if fixed && (!IsNumber(HarvestInterval) || HarvestInterval <= 0)
         return []
         
-    horizon := fixed ? Round(HarvestInterval*PlanterRules.Hour) : 0
+    projectedSeconds := fixed ? Round(HarvestInterval*PlanterRules.Hour) : 0
 
     if cycle > 0 
-        horizon := cycle + PlanterRules.CoverageSeconds
+        projectedSeconds := cycle + PlanterRules.CoverageSeconds
 
     if fixed {
         for slot in slots
             if slot.Name != "None" && !slot.Forced && slot.Due > now
-                horizon := Min(horizon, slot.Due-now)
+                projectedSeconds := Min(projectedSeconds, slot.Due-now)
     }
 
     ; Stage 2 
     ; Give each available planter type one bit so overlapping choices are easy to reject.
     for index, name in planternames
-        if %name%Check && !blocked.Has(name)
+        if !blocked.Has(name) && %name%Check
             types[name] := 1 << (index-1)
 
     ; Stage 3 
@@ -255,10 +239,10 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?) {
         if name = "None"
             break
 
-        if !levels.Has(name)
+        if !nectarPercent.Has(name)
             continue
 
-        need := {Minimum: n%rank%minPercent, Current: levels[name],
+        need := {Minimum: n%rank%minPercent, Current: nectarPercent[name],
             Last: Last%name%Field, Events: [], Choices: []}
         for slot in slots {
             if slot.Name = "None" || slot.Nectar != name
@@ -267,25 +251,28 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?) {
         }
 
         ; Sipping restricts this nectar to the gather field even when that field is not enabled which i think is the intended behaviour.
-        sipping := GatherFieldSipping && !GotoPlanterField && name = ba_fieldNectar(CurrentField)
+        sipping := GatherFieldSipping && !GotoPlanterField && name = pl_fieldNectar(CurrentField)
         for field, data in PlanterData {
             if data.Nectar != name || blocked.Has(field) || (sipping && field != CurrentField)
                 continue
+
             key := StrReplace(field, " ")
+
             if !sipping && !%key%FieldCheck
                 continue
+
             for item in data.Types {
 
                 if !types.Has(item.Name)
                     continue
 
-                seconds := fixed ? Min(horizon, item.GrowTime) : item.GrowTime
+                seconds := fixed ? Min(projectedSeconds, item.GrowTime) : item.GrowTime
 
                 if cycle > 0
                     seconds := Min(cycle, item.GrowTime)
 
                 estimate := Min(cap, seconds * item.Rate / unit)
-                horizon := Max(horizon, seconds)
+                projectedSeconds := Max(projectedSeconds, seconds)
                 need.Choices.Push({Name: item.Name, Field: field, Nectar: name, Bit: types[item.Name],
                     Seconds: seconds, GrowTime: item.GrowTime, Rate: item.Rate, Estimate: estimate, Repeat: field = need.Last})
             }
@@ -309,7 +296,7 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?) {
         needs.Push(need)
     }
 
-    boundary := {Seconds: horizon, Estimate: 0}
+    boundary := {Seconds: projectedSeconds, Estimate: 0}
     states := Map(0, {Tasks: [], Credit: 0, Reserve: 0, Repeats: 0})
     for rank, need in needs {
         ; Stage 5
@@ -354,7 +341,7 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?) {
 
                 event := events.RemoveAt(index)
 
-                if event.Seconds > horizon
+                if event.Seconds > projectedSeconds
                     break
 
                 span := event.Seconds-elapsed
@@ -367,7 +354,7 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?) {
             group.Deficit := Max(0, need.Minimum-level)
             ; Normalize downtime to seconds per day. The ending deficit is tiebreaker.
             if cycle > 0
-                group.Deficit += Round(missed/horizon*PlanterRules.DaySeconds)*(cap+1)
+                group.Deficit += Round(missed/projectedSeconds*PlanterRules.DaySeconds)*(cap+1)
 
             ; Squaring the gap to the cap penalizes large shortfalls more heavily.
             group.Reserve := (cap-level)**2
@@ -454,7 +441,7 @@ ba_planCycle(levels, slots, blocked, limit, skipped, cycle := 0, best_loss?) {
     return best.Tasks
 }
 
-ba_GetNectarPercent(nectar := "") {
+ap_getNectarPercent(nectar?) {
     global windowX, windowY, windowWidth, windowHeight
     static bar_height := 38, rgb_mask := 0xFFFFFF, pixel_bytes := 4
     static bar_top := 30, strip_width := 861, strip_height := 121, read_only := 1
@@ -469,13 +456,13 @@ ba_GetNectarPercent(nectar := "") {
 
     top := GetYOffset(hwnd) + bar_top
     width := Min(strip_width, windowWidth), height := Min(strip_height, windowHeight-top)
-    pBMHaystack := Gdip_BitmapFromScreen(windowX "|" (windowY+top) "|" width "|" height)
 
+    pBMHaystack := Gdip_BitmapFromScreen(windowX "|" (windowY+top) "|" width "|" height)
     Gdip_LockBits(pBMHaystack, 0, 0, width, height, &stride, &scan, &data, read_only)
 
-    levels := Map()
+    nectarPercent := Map()
     for color, name in colors
-        levels[name] := 0
+        nectarPercent[name] := 0
 
     col := 0, ptr := scan, previous := -1, run := 0
     loop width * height {
@@ -491,117 +478,15 @@ ba_GetNectarPercent(nectar := "") {
 
         if colors.Has(color) {
             name := colors[color]
-            levels[name] := Max(levels[name], Min(run, bar_height))
+            nectarPercent[name] := Max(nectarPercent[name], Min(run, bar_height))
         }
     }
 
     Gdip_UnlockBits(pBMHaystack, &data)
     Gdip_DisposeImage(pBMHaystack)
 
-    for name, pixels in levels
-        levels[name] := pixels * PlanterRules.Cap / bar_height
+    for name, pixels in nectarPercent
+        nectarPercent[name] := pixels * PlanterRules.Cap / bar_height
 
-    return nectar = "" ? levels : levels.Get(nectar, 0)
-}
-
-ba_harvestPlanter(slot, &unread) {
-    global SC_E, HarvestFullGrown, GatherPlanterLoot, HiveBees
-    static mob_fields := Map("Rose", true, "Pine Tree", true, "Pumpkin", true, "Cactus" ,true, "Spider", true)
-    static bee_target := 60, wait_per_bee := 1000, max_wait := 20000, interact_ms := 100
-
-    unread := false
-    nm_updateAction("Planters")
-    wait := GatherPlanterLoot && mob_fields.Has(slot.Field) ? Min(max_wait, Max(0, bee_target-HiveBees)*wait_per_bee) : 0
-
-    nm_setShiftLock(false)
-    nm_Reset(1, wait)
-    nm_setStatus("Traveling", slot.Name " (" slot.Field ")")
-    nm_gotoPlanter(slot.Field)
-
-    if !ba_findPlanter(slot) {
-        nm_setStatus("Checking", "Phantom Planter: " slot.Name)
-        if !ba_returned(slot, &unread)
-            return false
-        ba_clearPlanterSlot(slot.Index)
-        return true
-    }
-
-    if ba_interrupted()
-        return false
-
-    nm_setStatus("Collecting", slot.Name " (" slot.Field ")")
-    SendInput "{" SC_E " down}"
-    Sleep interact_ms
-    SendInput "{" SC_E " up}"
-
-    loop 50 {
-        Sleep PlanterRules.PollMs
-        if ba_planterEButton(false)
-            break
-        if A_Index = 50
-            return false
-    }
-
-    wait_full := !slot.Forced && HarvestFullGrown
-    if !ba_PlanterPrompt(wait_full ? "No" : "Yes", &clicked, PlanterRules.HarvestPromptMs) {
-        ; a lost connection or an unread prompt hides the E button too, so check that the planter is back.
-        ; paper and ticket get used up so they dont return/
-        used := slot.Name = "PaperPlanter" || slot.Name = "TicketPlanter"
-        if clicked || !ba_planterEButton(false) || (!used && !ba_returned(slot, &unread))
-            return false
-    } else if wait_full {
-        nm_PlanterTimeUpdate(slot.Field)
-        return true
-    }
-
-    ba_clearPlanterSlot(slot.Index)
-    ba_incrementHarvest()
-    ba_collectLoot(slot.Field, GatherPlanterLoot)
-    return true
-}
-
-; check to see if we got the planter back.
-ba_returned(slot, &unread) {
-    ActivateRoblox()
-    return nm_InventorySearch(slot.Name, "up", PlanterRules.InventoryScroll, , , , &unread)
-}
-
-
-ba_collectLoot(field, loot) {
-    global ConvertFullBagHarvest, BackpackPercent
-    static full_bag := 95, drop_delay := 1000
-    static loot_path := "
-    (
-    nm_Walk(7, BackKey, RightKey)
-    loop 5 {
-        nm_Walk(9, FwdKey)
-        nm_Walk(1.5, LeftKey)
-        nm_Walk(9, BackKey)
-        nm_Walk(1.5, LeftKey)
-    }
-    )"
-    static sidestep_path := "nm_Walk(6.75, RightKey)"
-
-    if loot {
-        nm_setStatus("Looting", "Planter in " field)
-        Sleep drop_delay
-        nm_createPath(loot_path)
-        KeyWait "F14", PlanterRules.WalkStart
-        KeyWait "F14", PlanterRules.WalkTimeout
-        nm_endWalk()
-    }
-
-    if BackpackPercent < full_bag || !ConvertFullBagHarvest
-        return
-
-    if loot && (field = "Cactus" || field = "Sunflower") {
-        nm_createPath(sidestep_path)
-        KeyWait "F14", PlanterRules.WalkStart
-        KeyWait "F14", PlanterRules.WalkTimeout
-        nm_endWalk()
-    }
-
-    nm_walkFrom(field)
-    DisconnectCheck()
-    nm_findHiveSlot()
+    return IsSet(nectar) ? nectarPercent.Get(nectar, 0) : nectarPercent
 }

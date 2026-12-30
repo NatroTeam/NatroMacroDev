@@ -4,18 +4,21 @@ PlanterRules := {
     AutoHours: [6, 4, 3, 2, 1.5],
     Automatic: 2, Manual: 1, Off: 0,
     DiceWindowStart: 360, DiceWindowEnd: 900,
+    ProgressRetry: 300, MissingRetry: 1800,
     PlacementAttempts: 10, HarvestAttempts: 5, InventoryScroll: 4,
-    PollMs: 100, FrameMs: 200, HarvestPromptMs: 3000, WalkTimeout: "T120 L", WalkStart: "D T5 L",
+    PollMs: 100, FrameMs: 200, HarvestPromptMs: 650, WalkTimeout: "T120 L", WalkStart: "D T5 L",
     AutoConfig: "settings\nm_config.ini", ManualConfig: "settings\manual_planters.ini"
 }
 
 PlanterRules.SecondsPerPercent := PlanterRules.Hour * PlanterRules.NectarHours / PlanterRules.Cap
-
 PlanterRules.CoverageSeconds := Round(Min(PlanterRules.AutoHours*) * PlanterRules.Hour)
 PlanterRules.DaySeconds := PlanterRules.Hour * PlanterRules.NectarHours
 
 PlanterData := Map()
 PlanterData.CaseSense := false
+PlanterData.Consumables := Map()
+PlanterData.Consumables.CaseSense := false
+PlanterData.Consumables.Set("PaperPlanter", true, "TicketPlanter", true, "FestivePlanter", true, "StickerPlanter", true)
 
 PlanterData["Dandelion"] := {Nectar: "Comforting", Types: [
     {Name: "PetalPlanter", Rate: 2.13525, GrowTime: 35424},

@@ -17,9 +17,9 @@ BloomVision() {
     if !module
         throw Error("Cannot load " dll)
 
-    static step := DllCall("GetProcAddress", "Ptr", module, "AStr", "bloom", "Ptr")
+    static bloomProc := DllCall("GetProcAddress", "Ptr", module, "AStr", "bloom", "Ptr")
     static state_size := DllCall(dll "\bloom_size", "Cdecl UPtr")
-    if !step || state_size < tracker_hits + 4
+    if !bloomProc || state_size < tracker_hits + 4
         throw Error("Incompatible BloomVision DLL")
 
     state := Buffer(state_size, 0)
@@ -35,13 +35,10 @@ BloomVision() {
             return false
 
         previous := SelectObject(memory, bitmap)
-        if !previous
+        if !previous || previous = -1
             return false
 
         loop required_hits {
-            if A_Index > 1
-                Sleep frame_gap_ms
-
             if !WinActive("ahk_id " root) || !GetRobloxClientPos(hwnd)
                 return false
             if windowWidth != width || windowHeight != height
@@ -51,15 +48,17 @@ BloomVision() {
                 return false
             DllCall("gdi32\GdiFlush")
 
-            direction := DllCall(step, "Ptr", state, "Ptr", pixels, "Int", width,
+            direction := DllCall(bloomProc, "Ptr", state, "Ptr", pixels, "Int", width,
                 "Int", height, "UInt", A_TickCount, "Cdecl Int")
             if direction < 0 || NumGet(state, tracker_hits, "UInt") < A_Index
                 return false
+            if A_Index < required_hits
+                Sleep frame_gap_ms
         }
 
         return {DX: NumGet(state, tracker_x, "Int"), DY: NumGet(state, tracker_y, "Int"), Direction: direction}
     } finally {
-        if previous
+        if previous && previous != -1
             SelectObject(memory, previous)
         if bitmap
             DeleteObject(bitmap)

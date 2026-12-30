@@ -13,7 +13,7 @@ You should have received a copy of the license along with Natro Macro. If not, p
 */
 
 
-nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
+qs_questSearch(QuestGiver, interruptible := false, &missing?) {
     global OCREngine, windowX, windowY, windowWidth, windowHeight
 
     missing := seen := false
@@ -28,7 +28,7 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
             return 0
     }
 
-    if !OCREngine || !(hwnd := GetRobloxHWND())
+    if !(hwnd := GetRobloxHWND())
         return 0
 
     if !nm_OpenMenu("questlog")
@@ -44,7 +44,7 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
     expanded := false
 
     loop {
-        if (interruptible && nm_QuestInterrupted()) || !GetRobloxClientPos(hwnd)
+        if (interruptible && qs_questInterrupted()) || !GetRobloxClientPos(hwnd)
             break
 
         if !previous {
@@ -95,8 +95,8 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
                 seen := true
             y := Ceil(line.Y + line.Height)
             candidate := {Giver: giver, Title: title, X: line.X, Y: origin + y}
-            if FindQuestBounds(candidate, screen, y, line.Height, atEnd, &collapsed) {
-                candidate.Rows := nm_QuestRows(candidate)
+            if qs_findQuestBounds(candidate, screen, y, line.Height, atEnd, &collapsed) {
+                candidate.Rows := qs_questRows(candidate)
                 quest := candidate
                 break 2
             }
@@ -136,7 +136,8 @@ nm_QuestSearch(QuestGiver, interruptible := false, &missing?) {
     return quest
 }
 
-FindQuestBounds(quest, screen, y, titleHeight, atEnd, &collapsed?) {
+qs_findQuestBounds(quest, screen, y, titleHeight, atEnd, &collapsed?) {
+    static readOnly := 1
     collapsed := false
 
     Gdip_GetImageDimensions(screen, &width, &height)
@@ -144,18 +145,18 @@ FindQuestBounds(quest, screen, y, titleHeight, atEnd, &collapsed?) {
     
     if y < 0 || y >= height || margin >= width || titleHeight <= 0
         return false
-    if Gdip_LockBits(screen, 0, 0, width, height, &stride, &scan0, &data, 1)
+    if Gdip_LockBits(screen, 0, 0, width, height, &stride, &scan0, &data, readOnly)
         return false
 
     edge := scan0 + margin * 4
     top := y
     limit := Min(height, y + Ceil(titleHeight * 2) + 1)
 
-    while top < limit && !nm_QuestBlue(edge + top * stride) {
+    while top < limit && !qs_questBlue(edge + top * stride) {
         rgb := NumGet(edge + top * stride, "UInt")
         if Abs(((rgb >> 16) & 255) - 109) + Abs(((rgb >> 8) & 255) - 147) + Abs((rgb & 255) - 170) <= 36 {
             mid := y - Ceil(titleHeight / 2)
-            collapsed := mid >= 0 && nm_QuestHeadingBelow(edge + mid * stride, stride, 1)
+            collapsed := mid >= 0 && qs_questHeadingBelow(edge + mid * stride, stride, 1)
             Gdip_UnlockBits(screen, &data)
             return false
         }
@@ -169,17 +170,17 @@ FindQuestBounds(quest, screen, y, titleHeight, atEnd, &collapsed?) {
 
     panelWidth := Max(margin, Floor(quest.X))
     first := scan0 + top * stride
-    while panelWidth < width && nm_QuestBlue(first + panelWidth * 4)
+    while panelWidth < width && qs_questBlue(first + panelWidth * 4)
         panelWidth++
 
     bottom := top
-    while bottom < height && nm_QuestBlue(edge + bottom * stride)
+    while bottom < height && qs_questBlue(edge + bottom * stride)
         bottom++
 
     valid := panelWidth > quest.X && panelWidth < width
         && bottom - top >= titleHeight && bottom < height
-        && nm_QuestBlue(scan0 + (bottom - 1) * stride + (panelWidth // 2) * 4)
-        && (atEnd || nm_QuestHeadingBelow(edge + bottom * stride, stride, Min(height - bottom, Ceil(titleHeight * 2))))
+        && qs_questBlue(scan0 + (bottom - 1) * stride + (panelWidth // 2) * 4)
+        && (atEnd || qs_questHeadingBelow(edge + bottom * stride, stride, Min(height - bottom, Ceil(titleHeight * 2))))
 
     Gdip_UnlockBits(screen, &data)
     if !valid
@@ -191,12 +192,12 @@ FindQuestBounds(quest, screen, y, titleHeight, atEnd, &collapsed?) {
     return true
 }
 
-nm_QuestBlue(ptr) {
+qs_questBlue(ptr) {
     argb := NumGet(ptr, "UInt")
     return Abs(((argb >> 16) & 255) - 150) + Abs(((argb >> 8) & 255) - 195) + Abs((argb & 255) - 222) <= 36
 }
 
-nm_QuestHeadingBelow(ptr, stride, rows) {
+qs_questHeadingBelow(ptr, stride, rows) {
     Loop rows {
         argb := NumGet(ptr, "UInt")
         if ((argb >> 16) & 255) >= 215 && ((argb >> 8) & 255) >= 230 && (argb & 255) >= 235
@@ -208,7 +209,8 @@ nm_QuestHeadingBelow(ptr, stride, rows) {
     return false
 }
 
-nm_QuestProgress(quest, copyToClipboard := false) {
+qs_questProgress(quest, copyToClipboard := false) {
+    static readOnly := 1
     global OCREngine, windowX, windowY, windowWidth, windowHeight
 
     if !IsObject(quest)
@@ -216,7 +218,7 @@ nm_QuestProgress(quest, copyToClipboard := false) {
 
     quest.Complete := false
 
-    if !OCREngine || !GetRobloxClientPos()
+    if !GetRobloxClientPos()
         return false
 
     width := quest.Width
@@ -231,7 +233,7 @@ nm_QuestProgress(quest, copyToClipboard := false) {
 
     bars := []
     try {
-        if Gdip_LockBits(crop, 0, 0, width, height, &stride, &scan0, &data, 1)
+        if Gdip_LockBits(crop, 0, 0, width, height, &stride, &scan0, &data, readOnly)
             return false
 
         try {
@@ -298,7 +300,7 @@ nm_QuestProgress(quest, copyToClipboard := false) {
 }
 
 
-nm_QuestRows(quest) {
+qs_questRows(quest) {
     global PolarBear, BlackBear, BuckoBee, RileyBee
     static maps := Map("Polar", PolarBear, "Black", BlackBear, "Bucko", BuckoBee, "Riley", RileyBee)
 
@@ -312,7 +314,7 @@ nm_QuestRows(quest) {
     return []
 }
 
-nm_QuestObjectives(quest, progress) {
+qs_questObjectives(quest, progress) {
     actions := []
     if !(progress is Array) || !quest.HasOwnProp("Bars")
         return actions
@@ -324,9 +326,9 @@ nm_QuestObjectives(quest, progress) {
         }
     } else {
         for slot in progress {
-            target := nm_QuestTextField(quest.Bars[slot].Text)
+            target := qs_questTextField(quest.Bars[slot].Text)
             if quest.Giver = "Brown" && (!target || target = "Any") ; the edge of the bar can cover the field name
-                target := nm_QuestTitleField(quest, slot) || target
+                target := qs_questTitleField(quest, slot) || target
             if target
                 actions.Push({Slot: slot, Action: "Collect", Target: target})
         }
@@ -334,7 +336,7 @@ nm_QuestObjectives(quest, progress) {
     return actions
 }
 
-nm_QuestPetal() {
+qs_questPetal() {
     global ActiveQuest, QuestGatherFieldSlot
     if !IsSet(ActiveQuest) || !ActiveQuest || !ActiveQuest.Bars.Has(QuestGatherFieldSlot)
         return false
@@ -344,7 +346,7 @@ nm_QuestPetal() {
     return !!RegExMatch(ActiveQuest.Bars[QuestGatherFieldSlot].Text, "i)\b(?:bloom\s+)?petals?\b")
 }
 
-nm_QuestTextField(text) {
+qs_questTextField(text) {
     global fieldnamelist
     text := Trim(RegExReplace(text, "\s+", " "))
     for field in fieldnamelist {
@@ -360,7 +362,7 @@ nm_QuestTextField(text) {
     return ""
 }
 
-nm_QuestTitleField(quest, slot) {
+qs_questTitleField(quest, slot) {
     ; This function should almost never run, it is a complete doomsday switch.
     ; This runs if ocr fails on brown.
     global fieldnamelist
@@ -380,7 +382,7 @@ nm_QuestTitleField(quest, slot) {
     return ""
 }
 
-nm_QuestField(target) {
+qs_questField(target) {
     global FieldName1, HiveBees, FieldDefault
     static choices := Map("Red", [[35,"Pepper"], [15,"Rose"], [5,"Strawberry"], [0,"Mushroom"]]
         , "Blue", [[15,"Pine Tree"], [5,"Bamboo"], [0,"Blue Flower"]]
@@ -398,7 +400,7 @@ nm_QuestField(target) {
     return FieldDefault.Has(field) && HiveBees >= gates.Get(field, 0) ? field : ""
 }
 
-nm_QuestStatus(quest) {
+qs_questStatus(quest) {
     global MainGui
     static previous := Map()
     key := quest.Giver "QuestProgress"
@@ -412,9 +414,9 @@ nm_QuestStatus(quest) {
     previous[key] := message
 }
 
-nm_QuestInterrupted() => nm_NightInterrupt() || nm_MondoInterrupt() || nm_GatherBoostInterrupt()
+qs_questInterrupted() => nm_NightInterrupt() || nm_MondoInterrupt() || nm_GatherBoostInterrupt()
 
-nm_QuestMobs(giver := "", target := "") {
+qs_questMobs(giver := "", target := "") {
     global QuestLadybugs, QuestRhinoBeetles, QuestSpider, QuestMantis, QuestScorpions, QuestWerewolf
     global BuckoRhinoBeetles, BuckoMantis, RileyLadybugs, RileyScorpions, RileyAll
     global LastBugrunLadybugs, LastBugrunRhinoBeetles, LastBugrunSpider, LastBugrunMantis, LastBugrunScorpions, LastBugrunWerewolf
@@ -444,7 +446,7 @@ nm_QuestMobs(giver := "", target := "") {
     return ready
 }
 
-nm_QuestBoosterReady(color) {
+qs_questBoosterReady(color) {
     global LastBlueBoost, LastRedBoost, LastMountainBoost, LastCoconutDis
     coconut := BoostChaserCheck && CoconutBoosterCheck && CoconutDisCheck ? LastCoconutDis : 0
     last := Max(LastBlueBoost, LastRedBoost, LastMountainBoost, coconut)
@@ -452,18 +454,18 @@ nm_QuestBoosterReady(color) {
         && nowUnix() - last > FieldBoosterMins * 60
 }
 
-nm_QuestExecute(task) {
+qs_questExecute(task) {
     global QuestAnt, QuestGatherField, QuestGatherFieldSlot, RotateQuest, ActiveQuest
     static retry := Map()
     target := task.Target
-    if nm_QuestInterrupted()
+    if qs_questInterrupted()
         return false
 
     switch task.Action {
         case "Collect":
             if task.Quest.Giver = "Honey" || target = "Any"
                 return false
-            field := nm_QuestField(target)
+            field := qs_questField(target)
             if !field
                 return false
             QuestGatherField := field
@@ -481,7 +483,7 @@ nm_QuestExecute(task) {
             nm_OpenMenu()
             nm_updateAction("Quest")
             retry[target] := nowUnix() + 300
-            return nm_Feed(target)
+            return qs_feed(target)
         case "Get":
             if target = "Ant" {
                 if HiveBees < 20
@@ -492,7 +494,7 @@ nm_QuestExecute(task) {
                 finally QuestAnt := false
             }
             color := StrReplace(target, "Boost")
-            if !nm_QuestBoosterReady(color)
+            if !qs_questBoosterReady(color)
                 return false
             nm_OpenMenu()
             nm_updateAction("Booster")
@@ -511,41 +513,41 @@ nm_Quest(QuestGiver := "") {
     QuestGatherField := "None"
     QuestGatherFieldSlot := ActiveQuest := 0
     RotateQuest := ""
-    nm_QuestMobs()
+    qs_questMobs()
     queue := Map("Feed", [], "Get", [], "Kill", [], "Collect", [], "Any", [])
     acted := false
     requested := Trim(QuestGiver)
     for giver in givers {
         if (requested ? giver != requested : !%giver%QuestCheck)
             continue
-        if nm_QuestInterrupted()
+        if qs_questInterrupted()
             return false
         nm_setShiftLock(false)
-        quest := nm_QuestSearch(giver, true, &missing)
+        quest := qs_questSearch(giver, true, &missing)
         if missing && %giver%QuestCheck
-            quest := nm_QuestSearch(giver, true, &missing)
+            quest := qs_questSearch(giver, true, &missing)
 
         if missing && %giver%QuestCheck {
-            if !nm_QuestVisit(giver, &quest, &progress)
+            if !qs_questVisit(giver, &quest, &progress)
                 continue
             acted := true
-        } else if !quest || !(progress := nm_QuestProgress(quest))
+        } else if !quest || !(progress := qs_questProgress(quest))
             continue
 
-        nm_QuestStatus(quest)
-        if nm_QuestInterrupted()
+        qs_questStatus(quest)
+        if qs_questInterrupted()
             return false
         if !(progress is Array) {
-            if !nm_QuestTurnIn(quest, &nextQuest, &nextProgress)
+            if !qs_questTurnIn(quest, &nextQuest, &nextProgress)
                 continue
             acted := true
             quest := nextQuest
             progress := nextProgress
-            nm_QuestStatus(quest)
+            qs_questStatus(quest)
         }
 
-        for task in nm_QuestObjectives(quest, progress) {
-            if task.Action = "Kill" && !nm_QuestMobs(giver, task.Target)
+        for task in qs_questObjectives(quest, progress) {
+            if task.Action = "Kill" && !qs_questMobs(giver, task.Target)
                 continue
             task.Quest := quest
             queue[task.Target = "Any" ? "Any" : task.Action].Push(task)
@@ -555,12 +557,12 @@ nm_Quest(QuestGiver := "") {
     for priority in ["Feed", "Get", "Kill", "Collect", "Any"] {
         tried := Map()
         for task in queue[priority] {
-            if nm_QuestInterrupted()
+            if qs_questInterrupted()
                 return false
             if tried.Has(task.Target)
                 continue
             tried[task.Target] := true
-            if !nm_QuestExecute(task)
+            if !qs_questExecute(task)
                 continue
             if task.Action = "Collect"
                 return true
@@ -571,7 +573,7 @@ nm_Quest(QuestGiver := "") {
     return acted
 }
 
-nm_QuestGatherCheck(refresh := false) {
+qs_questGatherCheck(refresh := false) {
     global ActiveQuest, QuestGatherFieldSlot
     static max_misses := 3
 
@@ -582,10 +584,10 @@ nm_QuestGatherCheck(refresh := false) {
     if refresh {
         nm_setShiftLock(false)
         loop max_misses {
-            quest := nm_QuestSearch(giver)
+            quest := qs_questSearch(giver)
             if quest && quest.Title = ActiveQuest.Title
                 break
-            if A_Index = max_misses || nm_QuestInterrupted()
+            if A_Index = max_misses || qs_questInterrupted()
                 return false
         }
         quest.Bars := ActiveQuest.Bars
@@ -593,7 +595,7 @@ nm_QuestGatherCheck(refresh := false) {
         ActiveQuest.Misses := 0
     }
 
-    progress := nm_QuestProgress(ActiveQuest)
+    progress := qs_questProgress(ActiveQuest)
     if !progress {
         misses := ActiveQuest.HasOwnProp("Misses") ? ActiveQuest.Misses : 0
         ActiveQuest.Misses := misses + 1
@@ -601,14 +603,14 @@ nm_QuestGatherCheck(refresh := false) {
     }
 
     ActiveQuest.Misses := 0
-    nm_QuestMobs(giver)
-    nm_QuestStatus(ActiveQuest)
+    qs_questMobs(giver)
+    qs_questStatus(ActiveQuest)
     if !(progress is Array)
         return false
 
-    for task in nm_QuestObjectives(ActiveQuest, progress) {
+    for task in qs_questObjectives(ActiveQuest, progress) {
         if task.Action = "Kill"
-            nm_QuestMobs(giver, task.Target)
+            qs_questMobs(giver, task.Target)
     }
 
     for slot in progress {
@@ -618,12 +620,12 @@ nm_QuestGatherCheck(refresh := false) {
     return false
 }
 
-nm_QuestVisit(giver, &nextQuest, &nextProgress) {
+qs_questVisit(giver, &nextQuest, &nextProgress) {
     global LastBlackQuest, LastBrownQuest
     static retry := Map(), retry_seconds := 300, bear_cooldown := 3600
     now := nowUnix()
 
-    if nm_QuestInterrupted() || now < retry.Get(giver, 0)
+    if qs_questInterrupted() || now < retry.Get(giver, 0)
         return false
 
     if (giver = "Black" && now - LastBlackQuest <= bear_cooldown)
@@ -632,12 +634,12 @@ nm_QuestVisit(giver, &nextQuest, &nextProgress) {
 
     nm_updateAction("Quest")
     nm_OpenMenu()
-    nm_gotoQuestgiver(giver)
+    qs_gotoQuestgiver(giver)
 
     retry[giver] := nowUnix() + retry_seconds
-    nextQuest := nm_QuestSearch(giver, true)
+    nextQuest := qs_questSearch(giver, true)
 
-    if !nextQuest || !((nextProgress := nm_QuestProgress(nextQuest)) is Array)
+    if !nextQuest || !((nextProgress := qs_questProgress(nextQuest)) is Array)
         return false
 
     retry.Delete(giver)
@@ -647,7 +649,7 @@ nm_QuestVisit(giver, &nextQuest, &nextProgress) {
     return true
 }
 
-nm_QuestTurnIn(quest, &nextQuest?, &nextProgress?) {
+qs_questTurnIn(quest, &nextQuest?, &nextProgress?) {
 	global LastBlackQuest, LastBrownQuest, TotalQuestsComplete, SessionQuestsComplete
 
 	if !IsObject(quest) || !quest.HasOwnProp("Giver")
@@ -656,9 +658,9 @@ nm_QuestTurnIn(quest, &nextQuest?, &nextProgress?) {
 	giver := quest.Giver
 
 	if !quest.HasOwnProp("Complete")
-		nm_QuestProgress(quest)
+		qs_questProgress(quest)
 
-	if !quest.Complete || !nm_QuestVisit(giver, &nextQuest, &nextProgress)
+	if !quest.Complete || !qs_questVisit(giver, &nextQuest, &nextProgress)
 		return false
 
 	quest.Complete := false
@@ -683,7 +685,7 @@ nm_QuestTurnIn(quest, &nextQuest?, &nextProgress?) {
 	return true
 }
 
-nm_gotoQuestgiver(giver) {
+qs_gotoQuestgiver(giver) {
     global HiveConfirmed, QuestGatherField
 
     QuestGatherField := "None"
@@ -740,7 +742,7 @@ nm_gotoQuestgiver(giver) {
     }
 }
 
-nm_Feed(food) {
+qs_feed(food) {
     global windowX, windowY, windowWidth, windowHeight
     static step := "50", FeedAttempts := 10, hoverMs := 350
 
@@ -767,7 +769,7 @@ nm_Feed(food) {
         MouseClickDrag "Left", windowX + pos[1], windowY + pos[2], x, y, 5
         Sleep 500
 
-        if !nm_FeedPrompt(&feedX, &feedY, &inputX)
+        if !qs_feedPrompt(&feedX, &feedY, &inputX)
             continue
 
         MouseMove inputX, feedY
@@ -786,7 +788,7 @@ nm_Feed(food) {
 
         loop 5 {
             Sleep 200
-            if nm_FeedPrompt(&feedX, &feedY, , &amount) && amount == step
+            if qs_feedPrompt(&feedX, &feedY, , &amount) && amount == step
                 break
         }
         if !(amount == step)
@@ -807,7 +809,7 @@ nm_Feed(food) {
             Sleep 100
             if !WinActive("ahk_id " hwnd)
                 break
-            clear := nm_FeedPrompt() ? 0 : clear + 1
+            clear := qs_feedPrompt() ? 0 : clear + 1
             if clear = 2 {
                 fed := true
                 break
@@ -821,7 +823,7 @@ nm_Feed(food) {
     return fed
 }
 
-nm_FeedPrompt(&feedX?, &feedY?, &inputX?, &amount?) {
+qs_feedPrompt(&feedX?, &feedY?, &inputX?, &amount?) {
     global OCREngine, windowX, windowY, windowWidth, windowHeight
 
     amount := ""
