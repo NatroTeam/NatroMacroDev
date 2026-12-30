@@ -14482,7 +14482,10 @@ nm_StickerStack(){
 						sleep 150
 						Click
 						sleep 100
-						if nm_textPrompt(pBMScreen, "Yes") {
+						pBMNewScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-250 "|" windowY+windowHeight//2-52 "|500|150")
+						foundYes := nm_textPrompt(pBMNewScreen, "Yes") = true
+						Gdip_DisposeImage(pBMNewScreen)
+						if foundYes {
 							; hardcoded coordinates in case it somehow misses the "Yes" button
 							MouseMove(windowX + windowWidth // 2 - 50, windowY + windowHeight // 2 + 45)
 							sleep 150
