@@ -19824,9 +19824,9 @@ nm_VBCheck() {
 	; pBMScreen := Gdip_BitmapFromScreen(windowX + windowWidth - 8 - (windowWidth>=1195 ? 475 : windowWidth/2.5) "|" windowY+offsetY+40 "|" (windowWidth>=1195 ? 475 : windowWidth/2.5) "|" (windowHeight>=1156 ? 334 : windowHeight/3.464))
     lines := nm_cornerPrompt()
 	for line in lines {
-		if InStr(line.Text, "Bee") && InStr(line.Text, "defeated")
+		if InStr(line.Text, "Vic") && InStr(line.Text, "defeated")
 			return { result: VBResults.dead }
-		if InStr(line.Text, "Bee") && InStr(StrReplace(line.Text, "H", "tt"), "attack")
+		if InStr(line.Text, "Vic") && InStr(StrReplace(line.Text, "H", "tt"), "attack")
 			return { result: VBResults.found }
 	}
 
@@ -19858,7 +19858,7 @@ nm_openChat(){
 nm_cornerPrompt() {
 	global OCREngine
 	GetRobloxClientPos()
-	pBMScreen := Gdip_BitmapFromScreen(windowX + (windowWidth - 400) "|" windowHeight * 2 // 3  "|400|" windowHeight // 3)
+	pBMScreen := Gdip_BitmapFromScreen(windowX + (windowWidth - 400) "|" windowY + windowHeight * 2 // 3  "|400|" windowHeight // 3)
 	lines := []
 	try lines := OCREngine.ReadFromGpBitmap(pBMScreen).Lines
 	Gdip_DisposeImage(pBMScreen)
