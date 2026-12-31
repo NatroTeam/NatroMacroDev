@@ -169,6 +169,7 @@ mp_useGlitter(i, at_field := false) {
     MouseClickDrag "Left", windowX + pos[1], windowY + pos[2], windowX + windowWidth // 2, windowY + windowHeight // 2, drag_speed
     now := LastGlitter := nowUnix()
     IniWrite LastGlitter, PlanterRules.AutoConfig, "Boost", "LastGlitter"
+    pl_savePlanterSlot(i, {PlanterGlitter: now})
     loop boost_checks {
         Sleep PlanterRules.FrameMs
         if nm_fieldBoostCheck(field)
@@ -181,7 +182,7 @@ mp_useGlitter(i, at_field := false) {
 
     nm_setStatus("Boosted", "Glitter: " PlanterName%i%)
     due := now + Integer((PlanterHarvestTime%i% - now) * remaining_factor)
-    pl_savePlanterSlot(i, {PlanterGlitter: now, PlanterHarvestTime: due})
+    pl_savePlanterSlot(i, {PlanterHarvestTime: due})
 }
 
 mp_finishCycle(i) {

@@ -148,6 +148,8 @@ pl_placePlanter(task, atField := false) {
 
     nm_updateAction("Planters")
     pos := pl_findPlanterInField(task.Field, task.Name, atField)
+    if youDied
+        return "Busy"
 
     if !IsObject(pos) {
         if pos = "Missing"
@@ -158,7 +160,7 @@ pl_placePlanter(task, atField := false) {
     if pl_planterInterrupted(true) || !ActivateRoblox() || !GetRobloxClientPos()
         return "Interrupted"
 
-    if pl_planterEButton(true) {
+    if !pl_planterEButton(false) {
         nm_setStatus("Failed", task.Field " already has a planter")
         return "Busy"
     }
@@ -205,6 +207,8 @@ pl_planterMessage(&readOK?) {
 pl_planterPlacementResult() {
     static message_frames := 10
     loop message_frames {
+        if youDied
+            return "Busy"
         if message := pl_planterMessage() {
             switch {
                 case InStr(message, PlanterRules.Slots " Planters"):
@@ -224,10 +228,16 @@ pl_planterPlacementResult() {
         Sleep PlanterRules.PollMs
     }
 
+    promptFrames := 0
     loop 20 {
+        if youDied
+            return "Busy"
         if pl_planterProgressBarVisible()
             return "Placed"
-        Sleep 1000
+        promptFrames := pl_planterEButton(true) ? promptFrames + 1 : 0
+        if promptFrames >= 2
+            return "Placed"
+        Sleep promptFrames ? PlanterRules.FrameMs : 1000
     }
     return "Unconfirmed"
 }
@@ -484,8 +494,10 @@ pl_planterBeeWait(field) => pl_planterMobField(field) ? Min(20000, Max(0, 60-Hiv
 pl_waitForPlanterField(field, placing := true) {
     fullFrames := 0
     loop pl_planterMobField(field) ? 20 : 0 {
-        if youDied || pl_planterInterrupted(placing)
+        if pl_planterInterrupted(placing)
             return "Interrupted"
+        if youDied
+            return "Busy"
 
         bars := nm_HealthDetection()
         if !bars.Length
@@ -499,7 +511,7 @@ pl_waitForPlanterField(field, placing := true) {
         Sleep 1000
     }
 
-    return youDied || pl_planterInterrupted(placing) ? "Interrupted" : ""
+    return pl_planterInterrupted(placing) ? "Interrupted" : youDied ? "Busy" : ""
 }
 
 pl_harvestSlot(slot, waitFull, checkPuff, loot, convert) {
@@ -511,6 +523,8 @@ pl_harvestSlot(slot, waitFull, checkPuff, loot, convert) {
         misses[key] := {Id: id, Count: 0}
 
     result := pl_tryHarvest(slot, waitFull && !slot.Forced, checkPuff, loot)
+    if youDied && (result = "Interrupted" || result = "Failed")
+        return "Busy"
 
     switch result {
     case "Interrupted", "Held", "Busy":
@@ -521,13 +535,13 @@ pl_harvestSlot(slot, waitFull, checkPuff, loot, convert) {
             pl_savePlanterSlot(slot.Index, {PlanterHarvestTime: nowUnix() + PlanterRules.ProgressRetry})
         return result
     case "Failed":
-        if slot.Consumable {
-            pl_savePlanterSlot(key, {PlanterHarvestTime: nowUnix() + PlanterRules.ProgressRetry, PlanterHarvestNow: false})
-            nm_setStatus("Unconfirmed", slot.Name " in " slot.Field)
+        if ++misses[key].Count < PlanterRules.HarvestAttempts {
+            if slot.Consumable {
+                pl_savePlanterSlot(key, {PlanterHarvestTime: nowUnix() + PlanterRules.ProgressRetry, PlanterHarvestNow: false})
+                nm_setStatus("Unconfirmed", slot.Name " in " slot.Field)
+            }
             return result
         }
-        if ++misses[key].Count < PlanterRules.HarvestAttempts
-            return result
         nm_setStatus("Error", "Cleared " slot.Name " in " slot.Field " after " misses[key].Count " unconfirmed attempts")
     case "Returned":
         nm_setStatus("Found", slot.Name " in inventory")
@@ -627,7 +641,7 @@ pl_newHarvestMessage(name, previous, current) {
         if !line || InStr(previous, line)
             continue
         compact := RegExReplace(line, "\s+", "")
-        if RegExMatch(compact, "i)(?:harvested|collected)(?:your|the|a)?" name "\b")
+        if RegExMatch(compact, "i)(?:from|harvested|collected)(?:your|the|a)?" name "\b")
             return true
     }
 
