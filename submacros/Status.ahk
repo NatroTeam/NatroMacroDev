@@ -169,7 +169,7 @@ timers.beesmas.values[8] := {varname: "LidArt", name: "Lid Art", cooldown: 28800
 timers.beesmas.values[9] := {varname: "GummyBeacon", name: "Gummy Beacon", cooldown: 28800, regex: "i)^(gummy)?beacon"}
 timers.beesmas.values[10] := {varname: "WinterMemoryMatch", name: "Winter Memory Match", cooldown: 14400, regex: "i)^winter(mm|memorymatch)?"}
 
-#Include "data\memorymatch.ahk"
+#Include "data\MemoryMatch.ahk"
 
 hBitmapsSBT := Map()
 #Include "%A_ScriptDir%\..\nm_image_assets\gui\blendershrine_bitmaps.ahk"
@@ -812,7 +812,7 @@ nm_command(command)
 {
 	global commandPrefix, MacroState, planters, timers, settings, blender, shrine, priorityListNumeric
 	static ssmode := "All"
-	, defaultPriorityList := ["Night", "Mondo", "Planter", "Bugrun", "Collect", "QuestRotate", "Boost", "GoGather"]
+	, defaultPriorityList := ["Night", "Mondo", "Planter", "Bugrun", "Collect", "Quest", "Boost", "GoGather"]
 
 	id := command.id, params := [], user_id := command.user_id
 
@@ -2541,7 +2541,7 @@ UpdateStr(var, value, section)
 	DetectHiddenWindows 1
 	if WinExist("natro_macro ahk_class AutoHotkey")
 		PostMessage 0x5553, settings[var].enum, sections[section]
-	if WinExist("background.ahk ahk_class AutoHotkey")
+	if WinExist("Background.ahk ahk_class AutoHotkey")
 		PostMessage 0x5553, settings[var].enum, sections[section]
 }
 
@@ -2553,7 +2553,7 @@ UpdateInt(var, value, section)
 	DetectHiddenWindows 1
 	if WinExist("natro_macro ahk_class AutoHotkey")
 		PostMessage 0x5552, settings[var].enum, value
-	if WinExist("background.ahk ahk_class AutoHotkey")
+	if WinExist("Background.ahk ahk_class AutoHotkey")
 		PostMessage 0x5552, settings[var].enum, value
 }
 
