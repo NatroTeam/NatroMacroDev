@@ -169,7 +169,9 @@ pl_placePlanter(task, atField := false) {
     MouseMove windowX + pos[inventory_x], windowY + pos[inventory_y]
     Click
 
-    if !pl_planterPrompt("Yes") {
+    if !pl_planterPrompt("Yes", &clicked) {
+        if clicked && DisconnectCheck()
+            return "Disconnected"
         nm_setStatus("Error", "Placement not confirmed for " task.Name)
         return "Unconfirmed"
     }
@@ -208,7 +210,7 @@ pl_planterPlacementResult() {
     static message_frames := 10
     loop message_frames {
         if youDied
-            return "Busy"
+            return DisconnectCheck() ? "Disconnected" : "Busy"
         if message := pl_planterMessage() {
             switch {
                 case InStr(message, PlanterRules.Slots " Planters"):
@@ -231,15 +233,17 @@ pl_planterPlacementResult() {
     promptFrames := 0
     loop 20 {
         if youDied
-            return "Busy"
+            return DisconnectCheck() ? "Disconnected" : "Busy"
         if pl_planterProgressBarVisible()
             return "Placed"
         promptFrames := pl_planterEButton(true) ? promptFrames + 1 : 0
         if promptFrames >= 2
             return "Placed"
+        if !promptFrames && DisconnectCheck()
+            return "Disconnected"
         Sleep promptFrames ? PlanterRules.FrameMs : 1000
     }
-    return "Unconfirmed"
+    return DisconnectCheck() ? "Disconnected" : "Unconfirmed"
 }
 
 pl_planterProgressBarVisible() {

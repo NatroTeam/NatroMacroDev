@@ -111,7 +111,7 @@ mp_plantPlanter(i) {
         return "Missing"
 
     result := pl_placePlanter(task)
-    if result != "Placed"
+    if result != "Placed" && result != "Disconnected"
         return result
 
     due := nowUnix() + grow_time
@@ -124,6 +124,9 @@ mp_plantPlanter(i) {
 
     pl_savePlanterSlot(i, {PlanterName: task.Name, PlanterField: task.Field, PlanterNectar: pl_fieldNectar(task.Field),
         PlanterGlitterC: task.Glitter, PlanterGlitter: 0, PlanterHarvestFull: task.Harvest, PlanterHarvestTime: due})
+
+    if result = "Disconnected"
+        return "Interrupted"
 
     if task.Glitter && nowUnix() - LastGlitter >= glitter_cooldown
         mp_useGlitter(i, true)

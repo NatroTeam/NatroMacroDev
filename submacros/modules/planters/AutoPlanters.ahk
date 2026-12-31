@@ -146,8 +146,10 @@ ap_fillSlots(nectarPercent, slots) {
         result := pl_placePlanter(task, task.Field = atField)
         atField := ""
 
-        if result = "Placed" {
+        if result = "Placed" || result = "Disconnected" {
             ap_savePlacedPlanter(free.RemoveAt(1), task, slots)
+            if result = "Disconnected"
+                return
             slots := pl_getPlanterSlots()
             blocked[task.Field] := blocked[task.Name] := true
             if skipped.Has(task.Nectar)
