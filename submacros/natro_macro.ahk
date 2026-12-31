@@ -12311,7 +12311,7 @@ nm_Clock(){
 	}
 }
 nm_Blender(){
-	global BlenderCheck, BlenderRot, LastBlenderRot, BlenderEnd, TimerInterval
+	global OCREngine, BlenderCheck, BlenderRot, LastBlenderRot, BlenderEnd, TimerInterval
 	, BlenderIndex1, BlenderIndex2, BlenderIndex3
 	, BlenderItem1, BlenderItem2, BlenderItem3
 	, BlenderTime1, BlenderTime2, BlenderTime3
@@ -12373,14 +12373,14 @@ nm_Blender(){
 				Sleep 800
 				loop
 				{
-					BlenderSS := Gdip_BitmapFromScreen(SearchX "|" SearchY "|170|245")
+					BlenderSS := Gdip_BitmapFromScreen(SearchX+100 "|" SearchY+70 "|350|56")
 
-					Blender := %("BlenderItem" BlenderRot)%
-					BlenderIMG := Blender "B"
+					Blender := %("BlenderItem" BlenderRot)%, BlenderText := ""
+					try BlenderText := OCREngine.ReadFromGpBitmap(BlenderSS).Text
+					gdip_disposeimage(BlenderSS)
 
-					if (Gdip_ImageSearch(BlenderSS, bitmaps[BlenderIMG], , , , , , 2, , 4) > 0)
+					if InStr(RegExReplace(BlenderText, "[^A-Za-z]"), RTrim(Blender, "s"))
 					{
-						gdip_disposeimage(BlenderSS)  ; Dispose of the bitmap
 						Sleep 200
 						BlenderSS := Gdip_BitmapFromScreen(SearchX "|" SearchY "|553|400")
 						if (Gdip_ImageSearch(BlenderSS, bitmaps["NoItems"], , , , , , 2) > 0) {
@@ -12439,13 +12439,13 @@ nm_Blender(){
 						TimerInterval := BlenderAmount%BlenderRot% * 300 ;set up time
 						IniWrite BlenderRot, "settings\nm_config.ini", "Blender", "LastBlenderRot" ; define this for GUI and to reset counter as used above
 
-						BlenderRot := Mod(BlenderRot, 3) + 1
-						nm_BlenderRotation()
 						if (BlenderIndex%BlenderRot% != "Infinite") {
 							BlenderIndex%BlenderRot%-- ;subtract from blenderindex for looping only if its a number
 							MainGui["BlenderData" BlenderRot].Text := "(" BlenderAmount%BlenderRot% ") [" ((BlenderIndex%BlenderRot% = "Infinite") ? "∞" : BlenderIndex%BlenderRot%) "]"
 							IniWrite BlenderIndex%BlenderRot%, "settings\nm_config.ini", "Blender", "BlenderIndex" BlenderRot
 						}
+						BlenderRot := Mod(BlenderRot, 3) + 1
+						nm_BlenderRotation()
 						Sleep 100
 						MouseMove windowX+windowWidth//2 + 70, windowY+Floor(0.48*windowHeight) + 130 ;Click Confirm
 						Sleep 150
