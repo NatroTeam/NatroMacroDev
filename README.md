@@ -60,12 +60,7 @@ This is where you can connect with the community, access guides and help channel
 
 Discord is our main platform for troubleshooting and update news!
 
-<a href="https://discord.gg/natromacro">
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset="http://invidget.switchblade.xyz/natromacro?theme=light"> <!-- light theme -->
-    <img alt="discord-invite-widget" width=500 src="http://invidget.switchblade.xyz/natromacro"> <!-- dark theme -->
-  </picture>
-</a>
+[![discord-banner][discord-banner]][discord-link]
 
 
 <a name="contributing"><h2>⌨️ Contributing</h2></a>
@@ -92,12 +87,7 @@ Thank you all for your hard work and support!
 If Natro Macro helped you, let us know by giving it a ⭐ $\color{yellow}{\textsf{Star}}$ on GitHub!<br>
 You can do this by clicking the Star button at the top of the page!
 
-<a href="https://github.com/NatroTeam/NatroMacro/stargazers">
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset="http://reporoster.com/stars/NatroTeam/NatroMacro"> <!-- light theme -->
-    <img alt="stargazer-widget" src="http://reporoster.com/stars/dark/NatroTeam/NatroMacro"> <!-- dark theme -->
-  </picture>
-</a>
+[![stars][stars-shield]][repo-link]
 
 <a name="license"><details><summary><h4>📝 License</h4></summary></a>
 Copyright © [Natro Team][github-profile-link]<br>
@@ -119,5 +109,7 @@ This project is licensed under [GNU GPL v3.0](./LICENSE.md)
 [bug-report-link]: https://github.com/NatroTeam/NatroMacro/issues/new?assignees=&labels=bug%2Cneeds+triage&projects=&template=bug.yml
 [suggestion-link]: https://github.com/NatroTeam/NatroMacro/issues/new?assignees=&labels=suggestion%2Cneeds+triage&projects=&template=suggestion.yml
 [github-profile-link]: http://github.com/NatroTeam
-[discord-banner-link]: https://invidget.switchblade.xyz/natromacro
+[discord-banner]: https://discord.com/api/guilds/1012610056921038868/widget.png?style=banner2
+[stars-shield]: https://img.shields.io/github/stars/NatroTeam/NatroMacro?style=flat&logo=github&logoColor=white&label=stars&labelColor=black&color=faa125
+[repo-link]: https://github.com/NatroTeam/NatroMacro
 [natromacrodev-link]: https://github.com/NatroTeam/NatroMacroDev
