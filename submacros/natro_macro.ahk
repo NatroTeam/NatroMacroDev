@@ -10298,6 +10298,8 @@ UpdateHoneyGui() {
 			if lastRollTick && !SSA_Wait(Max(0, 900 - (A_TickCount - lastRollTick)), hwndRoblox)
 				return stopping ? 0 : -1
 			if !prompt {
+				if (HoneyLimit && HoneyLimitRemainingB < (doublePassive ? 500 : 10))
+					return -2
 				SendEvent "e"
 				deadline := A_TickCount + 2500
 				while !SSA_PromptVisible(rollOffset, yOffset) {
