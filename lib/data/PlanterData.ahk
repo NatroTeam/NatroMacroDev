@@ -1,4 +1,4 @@
-PlanterRules := {
+﻿PlanterRules := {
     Slots: 3, EmptyTime: 2147483647,
     Hour: 3600, NectarHours: 24, Cap: 100,
     AutoHours: [6, 4, 3, 2, 1.5],

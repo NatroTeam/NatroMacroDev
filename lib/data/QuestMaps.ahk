@@ -1,4 +1,4 @@
-;map: quest name, [objective array]
+﻿;map: quest name, [objective array]
 PolarBear := Map("Aromatic Pie",
 		[[3,"Kill","Mantis"]
 		,[4,"Kill","Ladybugs"]

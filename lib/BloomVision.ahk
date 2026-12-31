@@ -1,4 +1,4 @@
-BloomVision() {
+﻿BloomVision() {
     global windowX, windowY, windowWidth, windowHeight
     static ga_root := 2, frame_gap_ms := 30, required_hits := 2
     static tracker_x := 0, tracker_y := 4, tracker_hits := 8
