@@ -1,10 +1,7 @@
 ﻿#Include "OCR.ahk"
 
 OCRInit(&windowsVersion?, &languageTag?) {
-    static nonLatin := Map(
-        "ar-SA", true, "bg-BG", true, "el-GR", true, "ja-JP", true, "ko-KR", true,
-        "ru-RU", true, "sr-Cyrl-RS", true, "zh-CN", true, "zh-HK", true, "zh-TW", true
-    )
+    static nonLatin := "i)^(ar|bg|el|ja|ko|ru|zh|sr-Cyrl)\b"
     windowsVersion := "Cannot detect Windows version"
     for SWbemObject in ComObjGet("winmgmts:").ExecQuery("SELECT * FROM Win32_OperatingSystem") {
         version := SWbemObject.Version
@@ -34,7 +31,7 @@ OCRInit(&windowsVersion?, &languageTag?) {
         ptr := IVectorView[index]
         ILanguage := OCR.ILanguage.FromPtr(ptr)
         tag := ILanguage.TagLanguage
-        if !IsSet(languageTag) || !nonLatin.Has(tag) || nonLatin.Has(languageTag)
+        if !IsSet(languageTag) || !(tag ~= nonLatin) || languageTag ~= nonLatin
             languageTag := tag
         if InStr(tag, "en-") = 1
             break
@@ -59,7 +56,7 @@ OCRInit(&windowsVersion?, &languageTag?) {
         return false
     }
 
-    if nonLatin.Has(languageTag) {
+    if languageTag ~= nonLatin {
         MsgBox(
             (
             "
@@ -75,7 +72,7 @@ OCRInit(&windowsVersion?, &languageTag?) {
                 mistakes as OCR can be inconsistent.
             "
             ),
-            "Warning", "Icon!"
+            "Warning", "Icon! T60"
         )
     }
 
