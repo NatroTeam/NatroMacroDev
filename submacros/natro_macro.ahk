@@ -14538,18 +14538,19 @@ nm_StickerStack(){
 				bitmapY := windowY + ((4 * windowHeight) // 10)
 				pBMScreen := Gdip_BitmapFromScreen(bitmapX "|" bitmapY "|" (bitmapWidth * 2) "|220")
 				pBMTimer := Gdip_CloneBitmapArea(pBMScreen, bitmapWidth, 0, bitmapWidth, bitmapHeight)
-				pBMNew := Gdip_ResizeBitmap(pBMTimer, bitmapWidth * 10, bitmapHeight * 10, HighQuality)
+				pBMNew := Gdip_ResizeBitmap(pBMTimer, bitmapWidth * 3, bitmapHeight * 3, HighQuality)
 				try result := OCREngine.ReadFromGpBitmap(pBMNew,, true)
 				catch {
 					nm_setStatus("Error", "Unable to detect Stack Boost time!")
 				} else {
+					result := RegExReplace(StrReplace(result, " "), "[oOøØ]", "0") ; ocr reads the slashed zeros as "ø"
 					if RegExMatch(result, "\((\d:)?\d\d:\d0", &match) {
 						hms := StrSplit(StrReplace(StrReplace(SubStr(result, match.Pos, match.Len), "("), ")"), ":")
 						time := 0
 						for numbers in hms
 							time += numbers * (60 ** (hms.Length - A_Index))
 						nm_setStatus("Detected", "Stack Boost Time: " hmsFromSeconds(time))
-						if StickerStackMode = 0
+						if StickerStackMode = 0 && time >= 900 && time <= 86400
 							StickerStackTimer := time
 					} else {
 						nm_setStatus("Error", "Unable to detect Stack Boost time!")
