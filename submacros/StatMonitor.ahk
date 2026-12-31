@@ -105,6 +105,9 @@ honey_12h[180] := start_honey
 
 
 ; BUFF MONITORING
+buff_caps := Map("redboost", 15, "blueboost", 15, "whiteboost", 14, "focus", 13
+	, "haste", 12, "honeymark", 5, "pollenmark", 5, "bombcombo", 11)
+
 ; buff_values format: buff:{time_coefficient:value}
 (buff_values := Map()).CaseSense := 0
 for v in ["haste","melody","redboost","blueboost","whiteboost","focus","bombcombo","balloonaura","clock","jbshare","babylove","inspire","bear","pollenmark","honeymark","festivemark","popstar","comforting","motivating","satisfying","refreshing","invigorating","blessing","bloat","guiding","mondo","reindeerfetch","tideblessing"]
@@ -454,7 +457,7 @@ DetectBuffs()
 		}
 	}
 
-	; basic x1-x10
+	; basic
 	for v in ["focus","bombcombo","balloonaura","clock","honeymark","pollenmark","reindeerfetch"]
 	{
 		if (Gdip_ImageSearch(pBMArea, buff_bitmaps["pBM" v], &list, , InStr(v, "mark") ? 20 : 30, , 50, InStr(v, "mark") ? 6 : 0, , 7) != 1)
@@ -465,7 +468,7 @@ DetectBuffs()
 
 		x := SubStr(list, 1, InStr(list, ",")-1)
 
-		buff_values[v][i] := ReadBuffStacks(pBMArea, x)
+		buff_values[v][i] := ReadBuffStacks(pBMArea, x, buff_caps.Get(v, 10))
 	}
 
 	; mondo
@@ -494,7 +497,7 @@ DetectBuffs()
 		if ((s := Gdip_ImageSearch(pBMArea, buff_bitmaps["pBMMelody"], , x+2, 15, x+34, 40, 12)) != 1)
 		{
 			if !buff_values["haste"].Has(i)
-				buff_values["haste"][i] := ReadBuffStacks(pBMArea, x)
+				buff_values["haste"][i] := ReadBuffStacks(pBMArea, x, buff_caps["haste"])
 		}
 		else if (s = 1)
 			buff_values["melody"][i] := 1
@@ -505,7 +508,7 @@ DetectBuffs()
 		if !buff_values[v].Has(i)
 			buff_values[v][i] := 0
 
-	; colour boost x1-x10
+	; colour boost
 	x := windowWidth
 	Loop 3
 	{
@@ -526,7 +529,7 @@ DetectBuffs()
 		Gdip_DisposeImage(pBMPxRed), Gdip_DisposeImage(pBMPxBlue)
 
 		; find stack number
-		buff_values[v][i] := ReadBuffStacks(pBMArea, x)
+		buff_values[v][i] := ReadBuffStacks(pBMArea, x, buff_caps[v])
 
 		x -= 2*y-53 ; take away width of buff square to prevent duplication
 	}
@@ -618,7 +621,7 @@ ReadBuffStacks(pBMArea, x, cap := 10)
 {
 	x := x // 38 * 38
 	stacks := DigitDetection.ReadMultiplier(pBMArea, x, 18, Min(38, windowWidth - x), 26)
-	return stacks && stacks <= cap ? stacks : 1
+	return (IsInteger(stacks) && stacks >= 1 && stacks <= cap) ? Integer(stacks) : 1
 }
 
 /********************************************************************
@@ -777,6 +780,10 @@ SendHourlyReport()
 		Loop 7
 			Gdip_TextToGraphics(G, %v%[A_Index], "s30 Center Bold cffffffff x" graph_regions[k][1]+graph_regions[k][3]*(A_Index-1)//6 " y" graph_regions[k][2]+graph_regions[k][4]+14, "Segoe UI")
 
+	buff_peaks := Map()
+	for k in buff_caps
+		buff_peaks[k] := buff_values[k].Count ? maxX(buff_values[k]) : 0
+
 	; draw graphs
 	for k,v in graph_regions
 	{
@@ -895,7 +902,8 @@ SendHourlyReport()
 
 
 			case "boost":
-			Gdip_TextToGraphics(G, "x0-10", "s44 Center Bold cffffffff x" v[1]-190 " y" v[2]+190, "Segoe UI")
+			max_buff := Max(buff_peaks["whiteboost"], buff_peaks["redboost"], buff_peaks["blueboost"])
+			Gdip_TextToGraphics(G, max_buff ? "x0-" max_buff : "x0", "s44 Center Bold cffffffff x" v[1]-190 " y" v[2]+190, "Segoe UI")
 
 			Loop 3
 			{
@@ -927,13 +935,16 @@ SendHourlyReport()
 					: (i = "redboost") ? 0xffe46156
 					: 0xff56a4e4
 
-				pBrush := Gdip_BrushCreateSolid(color), Gdip_TextToGraphics(G, "x" . (count ? Round(total/count, 3) : "0.000"), "s32 Center Bold c" pBrush " x" v[1]-190 " y" v[2]+(72-36*A_Index), "Segoe UI"), Gdip_DeleteBrush(pBrush)
+				pBrush := Gdip_BrushCreateSolid(color)
+				average := count ? Round(total/count, 3) : "0.000"
+				Gdip_TextToGraphics(G, "x" average "  Max " buff_peaks[i], "s28 Center Bold c" pBrush " x" v[1]-190 " y" v[2]+(78-34*A_Index), "Segoe UI")
+				Gdip_DeleteBrush(pBrush)
 
 				points := []
 
 				buff_values[i].__Enum().Call(&x), points.Push([4+v[3]*x/600, 4+v[4]])
 				for x,y in buff_values[i]
-					points.Push([4+v[3]*(max_x := x)/600, 4+v[4]-((y <= 10) ? (y/10)*(v[4]) : 10)])
+					points.Push([4+v[3]*(max_x := x)/600, 4+v[4]-(max_buff ? y*v[4]/max_buff : 0)])
 				points.Push([4+v[3]*max_x/600, 4+v[4]])
 
 				if (points.Length > 2)
@@ -956,9 +967,12 @@ SendHourlyReport()
 				: (k = "pollenmark") ? 0xffffe994
 				: 0xff8f4eb4
 
+			max_buff := buff_peaks.Get(k, 3)
+			Gdip_TextToGraphics(G, "x" max_buff, "s32 Center Bold cffffffff x" v[1]-98 " y" v[2]+38, "Segoe UI")
 			pBrush := Gdip_BrushCreateSolid(color-0x60000000)
 			for x,y in buff_values[k]
-				(y && y < 4 && y > 0) && Gdip_FillRectangle(G_Graph, pBrush, 4+v[3]*x//600, 4+v[4]*(3-y)//3, 6, v[4]*y//3)
+				if (y > 0 && y <= max_buff)
+					Gdip_FillRectangle(G_Graph, pBrush, 4+v[3]*x//600, 4+v[4]*(max_buff-y)//max_buff, 6, v[4]*y//max_buff)
 			Gdip_DeleteBrush(pBrush)
 
 
@@ -984,8 +998,8 @@ SendHourlyReport()
 
 
 			default:
-			max_buff := (k = "inspire") ? Max(ceil(maxX(buff_values[k])/5)*5, 5) : 10
-			Gdip_TextToGraphics(G, "x0-" max_buff, "s44 Center Bold cffffffff x" v[1]-190 " y" v[2]+190, "Segoe UI")
+			max_buff := (k = "inspire") ? Max(ceil(maxX(buff_values[k])/5)*5, 5) : buff_peaks.Get(k, 10)
+			Gdip_TextToGraphics(G, max_buff ? "x0-" max_buff : "x0", "s44 Center Bold cffffffff x" v[1]-190 " y" v[2]+190, "Segoe UI")
 
 			total := 0
 			count := 0
@@ -1021,7 +1035,7 @@ SendHourlyReport()
 
 			buff_values[k].__Enum().Call(&x), points.Push([4+v[3]*x/600, 4+v[4]])
 			for x,y in buff_values[k]
-				points.Push([4+v[3]*(max_x := x)/600, 4+v[4]-(y/max_buff)*(v[4])])
+				points.Push([4+v[3]*(max_x := x)/600, 4+v[4]-(max_buff ? y*v[4]/max_buff : 0)])
 			points.Push([4+v[3]*max_x/600, 4+v[4]])
 
 			if (points.Length > 2)
