@@ -16097,7 +16097,7 @@ nm_gather(pattern, index, patternsize:="M", reps:=1, facingcorner:=0){
 
 	DetectHiddenWindows 1
 	if ((index = 2) && WinExist("ahk_class AutoHotkey ahk_pid " currentWalk.pid))
-		DetectHiddenWindows(1), PostMessage(0x5552, 1, 0), DetectHiddenWindows(0) ; update OnlyOnce (needed because the walk script is repeatedly called and not repeatedly reopened)
+		PostMessage(0x5552, 1, 0) ; update OnlyOnce (needed because the walk script is repeatedly called and not repeatedly reopened)
 	if ((index = 1) || !WinExist("ahk_class AutoHotkey ahk_pid " currentWalk.pid))
 		nm_createWalk(patterns[pattern], "pattern",
 			(
@@ -16188,7 +16188,7 @@ nm_createWalk(movement, name:="", vars:="") ; this function generates the 'walk'
 	DetectHiddenWindows 1 ; allow communication with walk script
 
 	if WinExist("ahk_pid " currentWalk.pid " ahk_class AutoHotkey")
-		nm_endWalk()
+		nm_endWalk(), DetectHiddenWindows(1) ; nm_endWalk turns it off, WinWait below needs it
 
 	script :=
 	(
