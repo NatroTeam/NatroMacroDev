@@ -1,4 +1,4 @@
-﻿/*
+/*
 Natro Macro (https://github.com/NatroTeam/NatroMacro)
 Copyright © Natro Team (https://github.com/NatroTeam)
 
@@ -136,7 +136,7 @@ timers.mobs.values[2] := {varname: "BugrunRhinoBeetles", name: "Rhino Beetles", 
 timers.mobs.values[3] := {varname: "BugrunMantis", name: "Mantis", cooldown: 1230, regex: "i)^mantis(es)?"}
 timers.mobs.values[4] := {varname: "BugrunScorpions", name: "Scorpions", cooldown: 1230, regex: "i)^scorpion(s)?"}
 timers.mobs.values[5] := {varname: "BugrunSpider", name: "Spider", cooldown: 1830, regex: "i)^spider(s)?"}
-timers.mobs.values[6] := {varname: "BugrunWerewolf", name: "Werewolf", cooldown: 1830, regex: "i)^(werewolf|werewolves)"}
+timers.mobs.values[6] := {varname: "BugrunWerewolf", name: "Werewolf", cooldown: 3630, regex: "i)^(werewolf|werewolves)"}
 timers.mobs.values[7] := {varname: "KingBeetle", name: "King Beetle", cooldown: 86400, regex: "i)^king(beetle)?"}
 timers.mobs.values[8] := {varname: "TunnelBear", name: "Tunnel Bear", cooldown: 172800, regex: "i)^tunnel(bear)?"}
 timers.mobs.values[9] := {varname: "Commando", name: "Commando", cooldown: 1800, regex: "i)^commando(chick)?"}
