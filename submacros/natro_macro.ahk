@@ -11608,7 +11608,7 @@ nm_Reset(checkAll := 1, wait := 2000, convert := 1, force := 0)
 		PrevKeyDelay := A_KeyDelay
 		SetKeyDelay(PrevKeyDelay+200)
 		send "{" SC_Esc "}{" SC_R "}{" SC_Enter "}"
-		SetKeyDelay(KeyDelay)
+		SetKeyDelay(PrevKeyDelay)
 		Sleep 3800 * (a_index) ; Any reset spamming caused by a break in nm_healthdetection will eventually fix itself
 
 		; Temporarily removed
