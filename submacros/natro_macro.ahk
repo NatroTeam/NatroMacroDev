@@ -11791,10 +11791,11 @@ nm_Reset(checkAll := 1, wait := 2000, convert := 1, force := 0)
 			send "{" ZoomOut " 8}"
 			movement := nm_spawnMoveTo(slotMove[HiveSlot])
 			nm_createWalk(movement)
-			KeyWait "F14", "D T5 L"
-			KeyWait "F14", "T20 L"
+			arrived := KeyWait("F14", "D T5 L") && KeyWait("F14", "T20 L")
 			nm_endWalk()
 			sleep 500
+			if arrived
+				break
 		} 
 	}
 

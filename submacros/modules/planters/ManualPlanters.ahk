@@ -163,7 +163,7 @@ mp_useGlitter(i, at_field := false) {
         return 0
     }
 
-    if !pl_planterFieldSafe(field) || !ActivateRoblox() || !GetRobloxClientPos()
+    if pl_waitForPlanterField(field) || !ActivateRoblox() || !GetRobloxClientPos()
         return 0
 
     MouseClickDrag "Left", windowX + pos[1], windowY + pos[2], windowX + windowWidth // 2, windowY + windowHeight // 2, drag_speed

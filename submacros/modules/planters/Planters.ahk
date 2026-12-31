@@ -74,8 +74,8 @@ pl_findPlanterInField(field, name, atField) {
         if !arrived
             return "Interrupted"
     }
-    if !pl_planterFieldSafe(field)
-        return "Interrupted"
+    if result := pl_waitForPlanterField(field)
+        return result
 
     if !pos {
         nm_setStatus(unread ? "Error" : "Missing", unread ? "Unable to read inventory!" : name)
@@ -180,9 +180,10 @@ pl_placePlanter(task, atField := false) {
     return result
 }
 
-pl_planterMessage() {
+pl_planterMessage(&readOK?) {
     global OCREngine, windowX, windowY, windowWidth, windowHeight
 
+    readOK := false
     if !GetRobloxClientPos()
         return
 
@@ -193,6 +194,7 @@ pl_planterMessage() {
         message := ""
         for line in OCREngine.ReadFromGpBitmap(screen).Lines
             message .= line.Text "`n"
+        readOK := true
         return message
     } catch
         return
@@ -479,23 +481,25 @@ pl_planterMobField(field) {
 
 pl_planterBeeWait(field) => pl_planterMobField(field) ? Min(20000, Max(0, 60-HiveBees)*1000) : 0
 
-pl_planterFieldSafe(field, placing := true) {
-    if pl_planterMobField(field) {
-        loop 20 {
-            if youDied || pl_planterInterrupted(placing)
-                return false
+pl_waitForPlanterField(field, placing := true) {
+    fullFrames := 0
+    loop pl_planterMobField(field) ? 20 : 0 {
+        if youDied || pl_planterInterrupted(placing)
+            return "Interrupted"
 
-            if !nm_HealthDetection().Length
-                break
+        bars := nm_HealthDetection()
+        if !bars.Length
+            break
 
-            if A_Index = 20
-                return false
-
-            Sleep 1000
-        }
+        fullFrames := bars.Length = 1 && bars[1] = 100 ? fullFrames + 1 : 0
+        if fullFrames >= 3 && (pl_planterEButton(true) || (!placing && A_Index = 20))
+            break
+        if A_Index = 20
+            return "Busy"
+        Sleep 1000
     }
 
-    return !youDied && !pl_planterInterrupted(placing)
+    return youDied || pl_planterInterrupted(placing) ? "Interrupted" : ""
 }
 
 pl_harvestSlot(slot, waitFull, checkPuff, loot, convert) {
@@ -509,7 +513,7 @@ pl_harvestSlot(slot, waitFull, checkPuff, loot, convert) {
     result := pl_tryHarvest(slot, waitFull && !slot.Forced, checkPuff, loot)
 
     switch result {
-    case "Interrupted", "Held":
+    case "Interrupted", "Held", "Busy":
         return result
     case "Growing":
         pl_planterTimeUpdate(slot.Field)
@@ -517,6 +521,11 @@ pl_harvestSlot(slot, waitFull, checkPuff, loot, convert) {
             pl_savePlanterSlot(slot.Index, {PlanterHarvestTime: nowUnix() + PlanterRules.ProgressRetry})
         return result
     case "Failed":
+        if slot.Consumable {
+            pl_savePlanterSlot(key, {PlanterHarvestTime: nowUnix() + PlanterRules.ProgressRetry, PlanterHarvestNow: false})
+            nm_setStatus("Unconfirmed", slot.Name " in " slot.Field)
+            return result
+        }
         if ++misses[key].Count < PlanterRules.HarvestAttempts
             return result
         nm_setStatus("Error", "Cleared " slot.Name " in " slot.Field " after " misses[key].Count " unconfirmed attempts")
@@ -552,8 +561,10 @@ pl_tryHarvest(slot, waitFull, checkPuff, loot) {
     nm_Reset(1, pl_planterBeeWait(slot.Field))
     nm_setStatus("Traveling", label)
 
-    if pl_planterInterrupted() || !pl_gotoPlanter(slot.Field) || !pl_planterFieldSafe(slot.Field, false)
+    if pl_planterInterrupted() || !pl_gotoPlanter(slot.Field)
         return "Interrupted"
+    if result := pl_waitForPlanterField(slot.Field, false)
+        return result
 
     if !pl_findPlanter(slot) {
         if youDied || pl_planterInterrupted()
@@ -580,7 +591,7 @@ pl_tryHarvest(slot, waitFull, checkPuff, loot) {
 
     nm_setStatus("Collecting", label)
     if slot.Consumable
-        previous := pl_planterMessage()
+        previous := pl_planterMessage(&readOK)
 
     SendInput "{" SC_E " down}"
     Sleep 100
@@ -602,8 +613,8 @@ pl_tryHarvest(slot, waitFull, checkPuff, loot) {
 
     confirmed := prompted
     if !confirmed && slot.Consumable {
-        confirmed := pl_newHarvestMessage(slot.Name, previous, pl_planterMessage())
-        if !confirmed && pl_planterProgressBarVisible()
+        confirmed := readOK && pl_newHarvestMessage(slot.Name, previous, pl_planterMessage())
+        if !confirmed
             return "Failed"
     }
     if loot && !youDied && !pl_planterInterrupted()

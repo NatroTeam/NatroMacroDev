@@ -6,7 +6,7 @@
     DiceWindowStart: 360, DiceWindowEnd: 900,
     ProgressRetry: 300, MissingRetry: 1800,
     PlacementAttempts: 10, HarvestAttempts: 5, InventoryScroll: 4,
-    PollMs: 100, FrameMs: 200, HarvestPromptMs: 650, WalkTimeout: "T120 L", WalkStart: "D T5 L",
+    PollMs: 100, FrameMs: 200, HarvestPromptMs: 2000, WalkTimeout: "T120 L", WalkStart: "D T5 L",
     AutoConfig: "settings\nm_config.ini", ManualConfig: "settings\manual_planters.ini"
 }
 
