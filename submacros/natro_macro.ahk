@@ -19385,7 +19385,10 @@ nm_activeHoney(){
 		x1 := windowX + windowWidth//2 - 90
 		y1 := windowY + offsetY
 		try
-			result := PixelSearch(&bx2, &by2, x1, y1, x1+70, y1+34, 0xFFE280, 20)
+			result := PixelSearch(&bx2, &by2, x1, y1+3, x1+70, y1+34, 0xFFE280, 20) ; normal yellow
+				|| PixelSearch(&bx2, &by2, x1, y1+3, x1+70, y1+34, 0xF6C26E, 20) ; light red flash
+				|| PixelSearch(&bx2, &by2, x1, y1+3, x1+70, y1+34, 0xEEA25C, 20) ; strong red flash
+				|| PixelSearch(&bx2, &by2, x1, y1+3, x1+70, y1+34, 0xE6824A, 20) ; extra strong red flash
 		catch
 			result := 0
 		if (result = 1){
