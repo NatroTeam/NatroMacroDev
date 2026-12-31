@@ -39,8 +39,8 @@ Class DigitDetection {
     static _Read(scan0, stride, w, h, minScore) {
         static x_template_width := this.get_template_width(Ord("x"))
         s := this.find_char("x", scan0, stride, w, h, 0, 0, w, h, &ax := 0, &ay := 0)
-        if (s < minScore)
-            return 
+        if (s < minScore || s == -1) ; to debug region a throw can be inserted by checking if (s == -1)
+            return 1
 
         digits := ""
         nx := ax + x_template_width - 2
@@ -53,7 +53,7 @@ Class DigitDetection {
             if (score < minScore)
                 break
             digits .= Chr(ch)
-            nx := ox + this.get_template_width(ch) - 2
+            nx := ox + this.get_template_width(ch)
             ny := oy - 3
         }
         return digits

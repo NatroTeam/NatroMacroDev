@@ -169,7 +169,7 @@ timers.beesmas.values[8] := {varname: "LidArt", name: "Lid Art", cooldown: 28800
 timers.beesmas.values[9] := {varname: "GummyBeacon", name: "Gummy Beacon", cooldown: 28800, regex: "i)^(gummy)?beacon"}
 timers.beesmas.values[10] := {varname: "WinterMemoryMatch", name: "Winter Memory Match", cooldown: 14400, regex: "i)^winter(mm|memorymatch)?"}
 
-#Include "data\memorymatch.ahk"
+#Include "data\MemoryMatch.ahk"
 
 hBitmapsSBT := Map()
 #Include "%A_ScriptDir%\..\nm_image_assets\gui\blendershrine_bitmaps.ahk"
