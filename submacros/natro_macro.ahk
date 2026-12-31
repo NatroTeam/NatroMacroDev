@@ -9866,7 +9866,7 @@ UpdateHoneyGui() {
 			case "help":
 				ReplaceSystemCursors()
 				if (guiMode = "ssa")
-					Msgbox("This feature lets you roll Supreme Star Amulets until the stats and passives you want are found.``n``nTo use:``n- Stand at the Supreme Star Amulet generator with its E prompt visible, or leave an SSA result open``n- Select your main passive (side passives apply only with Double Passive enabled)``n- Select up to 5 stats in the Stats column (Advanced: set Min %; 0 = ignore)``n``n- Choose if you want Double Passive (500b)``n- Click Roll and let it run``n``nTo stop:``n- Press the escape key``n``nSafety: Enable the Safety toggle to stop the roller if OCR can`'t verify a full roll before timeout.``n``nNote: the macro stops when it finds a match so you can choose to keep it in-game.", "SSA Roller Help", "0x40040")
+					Msgbox("This feature lets you roll Supreme Star Amulets until the stats and passives you want are found.``n``nTo use:``n- Stand at the Supreme Star Amulet generator with its E prompt visible, or leave an SSA result open``n- Select your main passive (side passives apply only with Double Passive enabled)``n- Select up to 5 stats in the Stats column (Advanced: set Min %; 0 = ignore)``n``n- Choose if you want Double Passive (500b)``n- Click Roll and let it run``n``nTo stop:``n- Press the escape key``n``nIf the roller cannot read an amulet, it stops after 30 seconds. Enable Safety to shorten this to 8 seconds.``n``nNote: the macro stops when it finds a match so you can choose to keep it in-game.", "SSA Roller Help", "0x40040")
 				else
 					Msgbox("This feature allows you to roll royal jellies until you obtain your specified bees and/or mutations!``n``nTo use:``n- Select the bees and mutations you want``n- Make sure your in-game Auto-Jelly settings are right``n- Put a neonberry on the bee you want to change (if trying ``n  to obtain a mutated bee) ``n- Use one royal jelly on the bee and click Yes``n- Click on Roll.``n``nTo stop: ``n- Press the escape key``n``nAdditional options:``n- Stop on Gifteds stops on any gifted bee, ``n  ignoring the mutation and your bee selection``n- Stop on Mythics stops on any mythic bee, ``n  ignoring the mutation and your bee selection", "Auto-Jelly Help", "0x40040")
 			case "mode":
@@ -10172,7 +10172,7 @@ UpdateHoneyGui() {
 					msgbox "Found a match!``nChoose Keep/Replace in-game.", "SSA Roller", 0x40040
 					break
 				} else if (result = -3) {
-					msgbox "Safety stop: Unable to verify a full SSA roll before timeout.``nCheck the SSA menu and try again.", "SSA Roller", 0x40030
+					msgbox "Could not verify all stats and passives within " (ssaSafety ? 8 : 30) " seconds.``nCheck the SSA menu and try again.", "SSA Roller", 0x40030
 					break
 				} else if (result = -2) {
 					msgbox "Honey limit reached. SSA roller stopped.", "SSA Roller", 0x40040
@@ -10202,7 +10202,7 @@ UpdateHoneyGui() {
 			, CriticalChanceMin, InstantConversionMin, BeeAbilityRateMin, BeeGatherPollenMin, ssaSafety, stopping
 		static lastRollTick := 0, pendingRoll := true, pendingSince := 0, previousRoll := ""
 		if reset {
-			lastRollTick := 0, pendingRoll := true, pendingSince := A_TickCount, previousRoll := ""
+			lastRollTick := 0, pendingRoll := true, pendingSince := 0, previousRoll := ""
 			return
 		}
 		doublePassive := (DoublePassiveCheck = 1)
@@ -10213,7 +10213,7 @@ UpdateHoneyGui() {
 			return -1
 		rollOffset := Min(110, Max(70, Round(windowWidth * 0.055)))
 		prompt := SSA_PromptVisible(rollOffset, yOffset)
-		if !lastRollTick && pendingRoll && !prompt {
+		if !pendingSince && pendingRoll && !prompt {
 			if !SSA_Wait(500, hwndRoblox)
 				return stopping ? 0 : -1
 			prompt := SSA_PromptVisible(rollOffset, yOffset)
@@ -10225,10 +10225,12 @@ UpdateHoneyGui() {
 					pendingRoll := false
 			}
 		}
-		if prompt || !pendingRoll {
+		if !pendingRoll || (prompt && !pendingSince) {
 			if lastRollTick && !SSA_Wait(Max(0, 900 - (A_TickCount - lastRollTick)), hwndRoblox)
 				return stopping ? 0 : -1
 			if !prompt {
+				if (HoneyLimit && HoneyLimitRemainingB < (doublePassive ? 500 : 10))
+					return -2
 				SendEvent "e"
 				deadline := A_TickCount + 2500
 				while !SSA_PromptVisible(rollOffset, yOffset) {
@@ -10262,15 +10264,8 @@ UpdateHoneyGui() {
 			if !SSA_Wait(750, hwndRoblox)
 				return stopping ? 0 : -1
 		}
-		if A_TickCount - pendingSince > 8000 {
-			if ssaSafety {
-				SSA_Log("Safety stop: OCR could not verify a full roll before timeout.")
-				stopping := true
-				return -3
-			}
+		if !pendingSince
 			pendingSince := A_TickCount
-			SSA_Log("OCR still unreadable; waiting without rerolling.")
-		}
 		ocrX := windowX + windowWidth//2 + 20
 		ocrY := windowY + yOffset + Round(0.4 * windowHeight + 20)
 		ocrW := 188, ocrH := 160
@@ -10280,8 +10275,12 @@ UpdateHoneyGui() {
 				return stopping ? 0 : -1
 			if SSA_PromptVisible(rollOffset, yOffset)
 				return -1
+			if A_TickCount - pendingSince >= (ssaSafety ? 8000 : 30000) {
+				SSA_Log("Safety stop! OCR could not verify a full roll.")
+				return -3
+			}
 			text := SSA_ReadOcrText(ocrX, ocrY, ocrW, ocrH)
-			validOcr := SSA_OcrHasFullRoll(text, doublePassive && lastRollTick, &ocrSegments)
+			validOcr := SSA_OcrHasFullRoll(text, doublePassive && lastRollTick, &ocrSegments, &passiveCount)
 			currentText := ""
 			if validOcr
 				for entry in ocrSegments
@@ -10296,7 +10295,12 @@ UpdateHoneyGui() {
 			SSA_Log("OCR invalid or changing; waiting without rerolling.")
 			return 0
 		}
-		canMatch := SSA_OcrHasFullRoll(text, doublePassive, &matchingSegments)
+		if doublePassive && !lastRollTick && passiveCount < 2 {
+			if msgbox("Only one passive was detected on the open amulet.``nCheck it before continuing.``n``nRoll again for 500b honey?", "SSA Roller", 0x40134) != "Yes"
+				stopping := true
+			pendingRoll := false, pendingSince := 0
+			return 0
+		}
 		pendingRoll := false, pendingSince := 0, previousRoll := currentText
 
 		stats := Map()
@@ -10407,7 +10411,7 @@ UpdateHoneyGui() {
 			}
 			SSA_Log("Missing: " missingText)
 		}
-		if (canMatch && statCount >= requiredStats && mainPassiveFound && sideMatch)
+		if (statCount >= requiredStats && mainPassiveFound && sideMatch)
 			return 1
 		return 0
 	}
@@ -10479,7 +10483,7 @@ UpdateHoneyGui() {
 			Gdip_DisposeImage(pBitmap)
 		}
 	}
-	SSA_OcrHasFullRoll(lines, doublePassive, &ocrSegments) {
+	SSA_OcrHasFullRoll(lines, doublePassive, &ocrSegments, &passiveCount) {
 		static ranges := Map("pollen", [5, 20], "white", [15, 70], "red", [15, 70], "blue", [15, 70], "gath", [15, 70], "convert", [105, 125], "critical", [1, 7], "instant", [3, 12], "ability", [1, 7])
 		ocrSegments := []
 		foundStats := Map()
@@ -10504,8 +10508,8 @@ UpdateHoneyGui() {
 						foundPassives[key] := 1
 			}
 		}
-		requiredPassives := doublePassive ? 2 : 1
-		return (foundStats.Count = 5 && foundPassives.Count >= requiredPassives)
+		passiveCount := foundPassives.Count
+		return (foundStats.Count = 5 && passiveCount >= (doublePassive ? 2 : 1))
 	}
 	SSA_Log(message) {
 		static logCount := 0
@@ -10553,7 +10557,7 @@ UpdateHoneyGui() {
 		cleaned := RegExReplace(cleaned, "(\d)\s+(?=\d)", "$1")
 		cleaned := RegExReplace(cleaned, "(\.)\s+(?=\d)", "$1")
 		if (key = "convert") {
-			if RegExMatch(cleaned, "i)x?\s*([0-9lIsS.\s]+)\s*convert\s*rate", &m) {
+			if RegExMatch(cleaned, "i)x?\s*([0-9lios.\s]+)\s*convert\s*rate", &m) {
 				raw := RegExReplace(m[1], "\s+", "")
 				raw := SSA_NormalizeNumberToken(raw)
 				raw := RegExReplace(raw, "[^0-9.]", "")
@@ -10565,7 +10569,7 @@ UpdateHoneyGui() {
 			}
 			return 0
 		}
-		if RegExMatch(cleaned, "i)([0-9lIsS]+(?:\s*[0-9lIsS]+)*)\s*%", &m) {
+		if RegExMatch(cleaned, "i)([0-9lios]+(?:\s*[0-9lios]+)*)\s*%", &m) {
 			raw := RegExReplace(m[1], "\s+", "")
 			raw := SSA_NormalizeNumberToken(raw)
 			if RegExMatch(raw, "^[0-9]+$")
@@ -10603,7 +10607,7 @@ UpdateHoneyGui() {
 		if (key = "convert")
 			return SSA_TokenMatch(tokens, "convert") && SSA_TokenMatch(tokens, "rate")
 		if (key = "red" || key = "blue" || key = "white")
-			return SSA_TokenMatch(tokens, key)
+			return SSA_TokenMatch(tokens, key) && SSA_TokenMatch(tokens, "pollen")
 		return false
 	}
 	SSA_TokenMatch(tokens, word, maxDist := "") {
@@ -10646,8 +10650,9 @@ UpdateHoneyGui() {
 		return lower
 	}
 	SSA_NormalizeNumberToken(token) {
-		cleaned := RegExReplace(token, "[lI]", "1")
-		return RegExReplace(cleaned, "[sS]", "5")
+		cleaned := RegExReplace(token, "i)[li]", "1")
+		cleaned := RegExReplace(cleaned, "i)o", "0")
+		return RegExReplace(cleaned, "i)s", "5")
 	}
 	SSA_CorrectTokens(tokens) {
 		for idx, token in tokens
