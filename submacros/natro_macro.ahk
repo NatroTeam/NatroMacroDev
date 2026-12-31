@@ -12328,7 +12328,7 @@ nm_Reset(checkAll := 1, wait := 2000, convert := 1, force := 0)
 		SetKeyDelay(PrevKeyDelay+200)
 		send "{" SC_Esc "}{" SC_R "}{" SC_Enter "}"
 		SetKeyDelay(KeyDelay)
-		Sleep 3500 * (a_index) ; Any reset spamming caused by a break in nm_healthdetection will eventually fix itself
+		Sleep 3800 * (a_index) ; Any reset spamming caused by a break in nm_healthdetection will eventually fix itself
 
 		; Temporarily removed
 		; n := 0
@@ -12343,8 +12343,7 @@ nm_Reset(checkAll := 1, wait := 2000, convert := 1, force := 0)
 		; 		break
 		; }
 		
-		; A hive prompt confirms position, but paths also need the camera aligned.
-		if nm_HiveCameraDirection() > 0
+		if nm_ConfirmAtHive() || nm_HiveCameraDirection() > 0
 		{
 			HiveConfirmed := 1
 			break
@@ -12545,16 +12544,19 @@ nm_spawnMoveTo(moves) {
 nm_HiveCameraDirection(fromWhirligig := false) {
     global HiveConfirmed, RotRight, ZoomOut
 
-    ; A normal spawn is usually facing the hive or directly away from it.
-    ; Check those views first, then search the remaining camera angles.
+    ; current direction, expected direction, then 16 rotations
+	; if whirligig, skip straight to thw 16.
+
     loop fromWhirligig ? 16 : 18
     {
-        if !fromWhirligig && A_Index = 2
+        n := A_Index + (fromWhirligig ? 2 : 0) 
+
+        if n = 2
         {
             Send "{" RotRight " 4}"
             Sleep 150
         }
-        else if A_Index > (fromWhirligig ? 1 : 2)
+        else if n > 2
         {
             Send "{" RotRight "}"
             Sleep 125
@@ -12563,19 +12565,19 @@ nm_HiveCameraDirection(fromWhirligig := false) {
         if CheckHoneycomb() > 0
         {
             HiveConfirmed := 1
-            SendInput "{" RotRight " 4}"
-            SendInput "{" ZoomOut " 5}"
-            return 1
+            break
         }
     }
 
-	; Restore the starting angle before another reset attempt.
-	Send "{" RotRight " " (fromWhirligig ? 1 : 4) "}"
-	return 0
+    SendInput "{" RotRight " 4}"
+    loop 8
+		SendInput("{" ZoomOut "}"), Sleep(50)
+
+    return HiveConfirmed
 }
 CheckHoneycomb()
 {
-	pBM := Gdip_BitmapFromScreen((windowX + (windowWidth - windowHeight//4)//2) "|" (windowY + windowHeight*5//8) "|" (windowHeight//4) "|" (windowHeight//4))
+	pBM := Gdip_BitmapFromScreen((windowX) "|" (windowY + windowHeight - 30) "|" (windowWidth) "|30")
 	Avg := AverageColorFromImage(pBM)
 	Gdip_DisposeImage(pBM)
 	HSV := ARGBToHSV(Avg)
