@@ -14953,7 +14953,7 @@ nm_fieldBoostCheck(fieldName, variant:=0){
 						stacks := DigitDetection.ReadMultiplier(pBMScreen, ico, 12, 38, 26)
 					}
 					Gdip_DisposeImage(pBMScreen)
-					return stacks && stacks <= 4 ? stacks : 1
+					return stacks && stacks <= 5 ? stacks : 1
 				}	
 		}
 	}
