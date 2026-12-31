@@ -12348,7 +12348,7 @@ nm_Blender(){
 					Click
 				}
 
-				if (!BlenderEnd && Gdip_ImageSearch(BlenderSS, bitmaps["EndCraftR"], , , , , , 3, , 6) > 0)
+				if (!BlenderEnd && Gdip_ImageSearch(BlenderSS, bitmaps["EndCraftR"], , , 300, 275, , 3, , 6) > 0)
 				{
 					nm_setStatus("Confirmed", "Blender is already in use")
 					MouseMove windowX+windowwidth//2 - 250, windowY+Floor(0.48*windowHeight) - 200
@@ -12356,7 +12356,7 @@ nm_Blender(){
 					Sleep 150
 					Click
 					break
-				} else if (BlenderEnd && Gdip_ImageSearch(BlenderSS, bitmaps["EndCraftR"], , , , , , 3, , 6) > 0) {
+				} else if (BlenderEnd && Gdip_ImageSearch(BlenderSS, bitmaps["EndCraftR"], , , 300, 275, , 3, , 6) > 0) {
 					IniWrite 0, "settings\nm_config.ini", "Blender", "BlenderEnd"
 					BlenderEnd := 0
 					MouseMove windowX+windowWidth//2 - 120, windowY+Floor(0.48*windowHeight) + 120 ; close red craft button
@@ -12364,7 +12364,7 @@ nm_Blender(){
 					Click
 				}
 
-				if (Gdip_ImageSearch(BlenderSS, bitmaps["EndCraftG"], , , , , , 4, , 6) > 0) {
+				if (Gdip_ImageSearch(BlenderSS, bitmaps["EndCraftG"], , , 300, 275, , 4, , 6) > 0) {
 					MouseMove windowX+WindowWidth//2 - 120, windowY+Floor(0.48*windowHeight) + 120 ; close green craft button
 					Sleep 150
 					Click
@@ -12462,11 +12462,11 @@ nm_Blender(){
 						Click
 						Sleep 100
 						if (A_Index = 60) {
+							MouseMove windowX+windowWidth//2 - 250, windowY+Floor(0.48*windowHeight) - 200 ;Close GUI
+							Sleep 150
+							Click
 							if (z = 2) {
 								nm_setStatus("Failed", "Blender")
-								MouseMove windowX+windowWidth//2 - 250, windowY+Floor(0.48*windowHeight) - 200 ;Close GUI
-								Sleep 150
-								Click
 
 								BlenderTime%BlenderRot% := BlenderAmount%BlenderRot% * 300 ;calculate first time variable
 								BlenderTimeTemp := BlenderTime%BlenderRot% ;set up a temporary varible to hold time
