@@ -193,17 +193,18 @@ pl_planterMessage(&readOK?) {
 
     width := windowWidth // 2, height := windowHeight // 2
     screen := Gdip_BitmapFromScreen((windowX + width) "|" (windowY + height) "|" width "|" height)
+    scaled := Gdip_ResizeBitmap(screen, 2048, Round(height * 2048 / width), 2)
 
     try {
         message := ""
-        for line in OCREngine.ReadFromGpBitmap(screen).Lines
+        for line in OCREngine.ReadFromGpBitmap(scaled).Lines
             message .= line.Text "`n"
         readOK := true
         return message
     } catch
         return
     finally
-        Gdip_DisposeImage(screen)
+        Gdip_DisposeImage(screen), Gdip_DisposeImage(scaled)
 }
 
 pl_planterPlacementResult() {
