@@ -18729,7 +18729,9 @@ nm_activeHoney(){
 		x1 := windowX + windowWidth//2 - 90
 		y1 := windowY + offsetY
 		try
-			result := PixelSearch(&bx2, &by2, x1, y1, x1+70, y1+34, 0xFFE280, 20)
+			for colour in [0xFFE280, 0xF6C26E, 0xEEA25C, 0xE6824A]
+				if (result := PixelSearch(&bx2, &by2, x1, y1+3, x1+70, y1+34, colour, 20))
+					break
 		catch
 			result := 0
 		if (result = 1){
