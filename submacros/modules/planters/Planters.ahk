@@ -313,7 +313,11 @@ pl_planterSS() {
     local field
     Loop PlanterRules.Slots {
         If (PlanterSS%A_Index%) {
+            PlanterSS%A_Index% := false
+            IniWrite false, PlanterRules.AutoConfig, "Planters", "PlanterSS" A_Index
             field := PlanterField%A_Index%
+            if field = "None"
+                continue
             nm_setShiftLock(false)
             nm_Reset(1, pl_planterBeeWait(field))
             nm_setStatus("Traveling", PlanterName%A_Index% " (" field ")")
@@ -337,9 +341,6 @@ pl_planterSS() {
             Sleep 2000
             nm_setStatus("Screenshot", (PlanterName%A_Index% . " (" . PlanterField%A_Index% . ")"))
             Sleep 2000
-
-            PlanterSS%A_Index% := false
-            IniWrite false, PlanterRules.AutoConfig, "Planters", "PlanterSS" A_Index
         }
     }
 }
