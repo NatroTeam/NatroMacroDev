@@ -400,6 +400,8 @@ nm_importConfig()
 		, "ShowOnPause", 0
 		, "IgnoreUpdateVersion", ""
 		, "IgnoreIncorrectRobloxSettings", 0 
+		, "IgnoreTouchscreen", 0
+		, "IgnoreHDR", 0
 		, "FDCWarn", 1
 		, "priorityListNumeric", 12345678
 		, "EnableBeesmasTime", 0
@@ -2282,6 +2284,75 @@ nm_LocateRobloxSettingsXML(robloxtype)
 				return A_LoopFileFullPath
 	}
 }
+nm_isHDREnabled(){
+    static QDC_ONLY_ACTIVE_PATHS := 0x02, GET_ADVANCED_COLOR_INFO := 9, ADVANCED_COLOR_ENABLED := 0x02
+    static PATH_INFO_SIZE := 72, MODE_INFO_SIZE := 64, COLOR_INFO_SIZE := 32
+	static TARGET_ID_OFFSET := 28, COLOR_FLAGS_OFFSET := 20, TARGET_ADAPTER_OFFSET := 20
+
+    if DllCall("user32\GetDisplayConfigBufferSizes",
+        "UInt", QDC_ONLY_ACTIVE_PATHS,
+        "UInt*", &pathCount := 0,
+        "UInt*", &modeCount := 0)
+        return false
+
+    paths := Buffer(pathCount * PATH_INFO_SIZE)
+    modes := Buffer(modeCount * MODE_INFO_SIZE)
+
+    if DllCall("user32\QueryDisplayConfig",
+        "UInt", QDC_ONLY_ACTIVE_PATHS,
+        "UInt*", &pathCount, "Ptr", paths,
+        "UInt*", &modeCount, "Ptr", modes,
+        "Ptr", 0)
+        return false
+
+    colorInfo := Buffer(COLOR_INFO_SIZE, 0)
+
+    loop pathCount {
+        offset := (A_Index - 1) * PATH_INFO_SIZE
+
+        NumPut(
+            "UInt", GET_ADVANCED_COLOR_INFO,
+            "UInt", COLOR_INFO_SIZE,
+            "Int64", NumGet(paths, offset + TARGET_ADAPTER_OFFSET, "Int64"),
+            "UInt", NumGet(paths, offset + TARGET_ID_OFFSET, "UInt"),
+            colorInfo
+        )
+
+        if DllCall("user32\DisplayConfigGetDeviceInfo", "Ptr", colorInfo)
+            continue
+
+        if NumGet(colorInfo, COLOR_FLAGS_OFFSET, "UInt") & ADVANCED_COLOR_ENABLED
+            return true
+    }
+
+    return false
+}
+nm_DisplayWarning(device, message, setting) {
+	ignored := 0
+	dialog := Gui("+AlwaysOnTop +Owner" MainGui.Hwnd, device " Warning")
+	dialog.SetFont("s9", "Tahoma")
+	dialog.Add("Text", "w400", message)
+	remember := dialog.Add("CheckBox", "xm y+16 w280 h28", "Do not show again")
+	dialog.Add("Button", "x+30 yp w90 h28 Default", "OK").OnEvent("Click", Accept)
+	dialog.OnEvent("Close", (*) => dialog.Destroy())
+	dialog.OnEvent("Escape", (*) => dialog.Destroy())
+	hwnd := dialog.Hwnd
+	dialog.Show("AutoSize Center")
+	if !WinWaitClose(hwnd,, 60)
+		dialog.Destroy()
+	return ignored
+
+	Accept(*) {
+		if remember.Value {
+			if MsgBox("Stop showing the " device " warning on future starts?", "Are you sure?", 0x1034 " T60") != "Yes"
+				return
+			IniWrite(1, "settings\nm_config.ini", "Settings", setting)
+		}
+		ignored := 1
+		dialog.Destroy()
+	}
+}
+
 ;//todo: add checkProblem() conditions from debug log
 nm_MsgBoxIncorrectRobloxSettings()
 {
@@ -7724,8 +7795,16 @@ nm_ResetConfig(*){
 	If you want to proceed, click 'Yes'. Backup your 'settings' folder if you're unsure.
 	)", "Reset Settings", 0x40034 " Owner" MainGui.Hwnd) = "Yes")
 	{
-		DirDelete A_WorkingDir "\settings"
-		return stop()
+		try
+			DirDelete A_WorkingDir "\settings", 1
+		catch {
+			MsgBox "Could not delete the whole settings folder!`n"
+				. "Close any program that is using a file in it, then try again."
+				, "Reset Settings", 0x40010 " Owner" MainGui.Hwnd
+			return
+		}
+		Reload
+		Sleep 10000
 	}
 }
 nm_ResetFieldDefaultGUI(*){
@@ -10990,7 +11069,8 @@ nm_ContributorsImage(page:=1, contributors:=""){
 			, ["mis.c",0xffa174fe,"https://github.com/misc-et"]
 			, ["ninju",0xffe6a157,"727937385274540046"]
 			, ["Dully176",0xff138718,"522940239904243712"]
-			, ["nooby", 0xff915dd5,"https://n-by.me"]
+			, ["nooby",0xff915dd5,"https://n-by.me"]
+			, ["Myurius",0xff9900ff,"398221420330614796"]
 		]
 
 		testers := [
@@ -11555,6 +11635,7 @@ nm_copyDebugLog(param:="", *) {
 	, robloxtype:="", robloxpath:=""
 
 	fromRC := (param is number && param = 1)
+	hdrEnabled := nm_isHDREnabled()
 
 	SetCursor("IDC_APPSTARTING")
 
@@ -11564,6 +11645,7 @@ nm_copyDebugLog(param:="", *) {
 	<NM Debug>'
 	header("PC Info", "`n")
 	PcInfo()
+	point("HDR", hdrEnabled ? "Enabled" : "Disabled")
 
 	header("Macro Info")
 	MacroInfo()
@@ -11657,6 +11739,7 @@ nm_copyDebugLog(param:="", *) {
 		problems := 0
 		return (
 			checkProblem((A_ScreenDPI != 96), 'Display scale is not set to 100%')
+			checkProblem(hdrEnabled, 'HDR is enabled and may interfere with image detection')
 			checkProblem((robloxtype = RobloxTypes.NotFound || robloxtype = RobloxTypes.Custom), 'Roblox not found or using a custom install')
 			checkProblem((robloxtype = RobloxTypes.Bootstrapper), 'Using custom bootstrapper (e.g. Bloxstrap), check config')
 			checkProblem((A_ScreenHeight <= 600) || (A_ScreenWidth <= 1300), 'Low screen resolution')
@@ -12270,9 +12353,9 @@ nm_Reset(checkAll := 1, wait := 2000, convert := 1, force := 0)
 	offsetY := GetYOffset()
 
 	; High prio interrupts + Field boost + Did i get killed by mondo or crab
-	if youDied && currentField = "coconut" || currentField = "mountain top"
+	if youDied && (currentField = "Coconut" || currentField = "Mountain Top")
 		nm_currentFieldDown(currentField)
-
+		
 	youDied := 0
 	nm_AutoFieldBoost(currentField)
 
@@ -12343,8 +12426,8 @@ nm_Reset(checkAll := 1, wait := 2000, convert := 1, force := 0)
 		; 	if n >= 4
 		; 		break
 		; }
-		
-		if nm_ConfirmAtHive() || nm_HiveCameraDirection() > 0
+
+		if nm_HiveCameraDirection() > 0 || nm_ConfirmAtHive()
 		{
 			HiveConfirmed := 1
 			break
@@ -12463,14 +12546,27 @@ nm_HealthBar()
 
     return grey > 20
 }
-nm_ConfirmAtHive(){
-	pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-200 "|" windowY+offsetY "|400|125")
-	if ((Gdip_ImageSearch(pBMScreen, bitmaps["makehoney"], , , , , , 2, , 2) = 1) || (Gdip_ImageSearch(pBMScreen, bitmaps["colhey"], , , , , , 2, , 2) = 1)){
-		Gdip_DisposeImage(pBMScreen)
-		return 1
+nm_ConfirmAtHive() {
+	global OCREngine, bitmaps, windowX, windowY, windowWidth
+	static prompt_width := 400, prompt_height := 125, variation := 2
+
+	offsetY := GetYOffset()
+	pBMScreen := Gdip_BitmapFromScreen(windowX + (windowWidth-prompt_width)//2 "|" (windowY+offsetY) "|" prompt_width "|" prompt_height)
+	confirmed := false
+
+	for key in ["makehoney", "colhey", "collectpollen"] {
+		if Gdip_ImageSearch(pBMScreen, bitmaps[key], , , , , , variation, , 2) = 1 {
+			confirmed := true
+			break
+		}
 	}
+
+	if !confirmed && OCREngine
+		try confirmed := !!RegExMatch(OCREngine.ReadFromGpBitmap(pBMScreen).Text, "i)\b(?:make\s+honey|honey\W+collect|collect\s+pollen\s+from\s+flowers?)\b")
+
 	Gdip_DisposeImage(pBMScreen)
-	return 0
+	
+	return confirmed
 }
 nm_DetectSpawn() { ; some of the code was from hive check, repurposing it here since it seems to reliably detect hive slots even when the stuff is really bad
     ActivateRoblox()
@@ -14504,9 +14600,9 @@ nm_StickerStack(){
 	global StickerStackCheck, LastStickerStack, StickerStackItem, StickerStackMode, StickerStackTimer, StickerStackHive, StickerStackCub, StickerStackVoucher, SC_E, bitmaps
 
 	if (StickerStackCheck && (nowUnix()-LastStickerStack)>StickerStackTimer) {
-		loop 2 {
+		loop 6 { ; 4-8 Attempts necessary due to inherent volatility of sticker stack timer on laggy servers
 			nm_Reset()
-			nm_setStatus("Traveling", "Sticker Stack" ((A_Index > 1) ? " (Attempt 2)" : ""))
+			nm_setStatus("Traveling", "Sticker Stack (Attempt " . A_Index . ")")
 
 			nm_gotoCollect("stickerstack")
 			GetRobloxClientPos()
@@ -17765,7 +17861,7 @@ nm_GoGather(){
 	nm_OpenMenu()
 	;reset
 	if(fieldOverrideReason="None" || fieldOverrideReason="Boost") {
-		nm_Reset(2)
+		nm_Reset(1)
 		;check if gathering field is boosted
 		blueBoosterFields:=["Pine Tree", "Bamboo", "Blue Flower", "Stump"]
 		redBoosterFields:=["Rose", "Strawberry", "Mushroom", "Pepper"]
@@ -18290,7 +18386,7 @@ nm_createWalk(movement, name:="", vars:="") ; this function generates the 'walk'
 	exec := shell.Exec('"' exe_path64 '" /script /force *')
 	exec.StdIn.Write(script), exec.StdIn.Close()
 
-	if WinWait("ahk_class AutoHotkey ahk_pid " exec.ProcessID, , 2) {
+	if WinWait("ahk_class AutoHotkey ahk_pid " exec.ProcessID, , 20) {
 		DetectHiddenWindows 0
 		currentWalk.pid := exec.ProcessID, currentWalk.name := name
 		return 1
@@ -23621,6 +23717,8 @@ Background(){
  */
 start(*){
 	global
+	static DigitizerReady := 0x80, TouchscreenPresent := 0x03, SM_DIGITIZER := 94
+
 	UnlockStartButton() => (MainGui["StartButton"].Enabled := 1, Hotkey(StartHotkey, "On"), nm_LockTabs(0), nm_setStatus("Error", "Incorrect Roblox Configuration"))
 
 	SetKeyDelay 100+KeyDelay
@@ -23655,22 +23753,29 @@ start(*){
 				(MainGui["StartButton"].Enabled := 1, Hotkey(StartHotkey, "On"), nm_LockTabs(0))
 		}
 
-		;Touchscreen WARNING @ start
-		if ((DllCall("GetSystemMetrics", "int", 94)) & 0x40 && DllCall("GetSystemMetrics", "int", 95) >= 2) {
-			if RemoteStart {
-				nm_setStatus("Error", "Touchscreen enabled, please disable it for the macro to function correctly.")
-			} else {
-				MsgBox "
-				(
-				It seems like you have Touchscreen enabled. This means the macro will NOT reset your character properly!
-
-				To fix this:
-				Press Win+S and type in 'Device Manager' -> Right-click 'HID-compliant touch screen' -> Under 'Human Interface Devices', select 'Disable Device' -> Restart your PC.
-				)", "WARNING!!", 0x1030 " T60"
+		; Touchscreen WARNING @ start
+		; @src https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getsystemmetrics
+		if !IgnoreTouchscreen {
+			Digitizer := DllCall("GetSystemMetrics", "Int", SM_DIGITIZER)
+			if (Digitizer & DigitizerReady) && (Digitizer & TouchscreenPresent) {
+				if RemoteStart
+					nm_setStatus("Error", "Touchscreen enabled, please disable it for the macro to function correctly.")
+				else
+					IgnoreTouchscreen := nm_DisplayWarning("Touchscreen",
+						"Touchscreen is enabled. This can prevent the macro from resetting your character.`n`n"
+						. "Open Device Manager, expand Human Interface Devices, right-click HID-compliant touch screen, select Disable device, then restart your PC.",
+						"IgnoreTouchscreen")
 			}
 		}
 
-		
+		if !IgnoreHDR && nm_isHDREnabled() {
+			local hdrWarning := "HDR is enabled and may interfere with image detection. Turn off HDR in Windows Settings > System > Display."
+			if RemoteStart
+				nm_setStatus("Warning", hdrWarning)
+			else
+				IgnoreHDR := nm_DisplayWarning("HDR", hdrWarning, "IgnoreHDR")
+		}
+
 		;Auto Field Boost WARNING @ start
 		;nm_SetStatus("Debug", "AFB" AutoFieldBoostActive " RC" RemoteStart " Force" ForceStart) 
 		if AutoFieldBoostActive {
