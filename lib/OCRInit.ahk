@@ -1,6 +1,10 @@
 ﻿#Include "OCR.ahk"
 
 OCRInit(&windowsVersion?, &languageTag?) {
+    static nonLatin := Map(
+        "ar-SA", true, "bg-BG", true, "el-GR", true, "ja-JP", true, "ko-KR", true,
+        "ru-RU", true, "sr-Cyrl-RS", true, "zh-CN", true, "zh-HK", true, "zh-TW", true
+    )
     windowsVersion := "Cannot detect Windows version"
     for SWbemObject in ComObjGet("winmgmts:").ExecQuery("SELECT * FROM Win32_OperatingSystem") {
         version := SWbemObject.Version
@@ -29,10 +33,10 @@ OCRInit(&windowsVersion?, &languageTag?) {
         index := A_Index - 1
         ptr := IVectorView[index]
         ILanguage := OCR.ILanguage.FromPtr(ptr)
-        isLatin := langIsLatin(tag := ILanguage.TagLanguage)
-        if isLatin || (!isLatin && !IsSet(languageTag))
+        tag := ILanguage.TagLanguage
+        if !IsSet(languageTag) || !nonLatin.Has(tag) || nonLatin.Has(languageTag)
             languageTag := tag
-        if InStr(languageTag, "en-") = 1
+        if InStr(tag, "en-") = 1
             break
     }
 
@@ -55,40 +59,25 @@ OCRInit(&windowsVersion?, &languageTag?) {
         return false
     }
 
-    nonLatin := ["ar-SA", "bg-BG", "el-GR", "ja-JP", "ko-KR", "ru-RU", "sr-Cyrl-RS", "zh-CN", "zh-HK", "zh-TW"]
-    for tag in nonLatin {
-        if languageTag = tag {
-            MsgBox(
-                (
-                "
-                You have installed the following lanaguage pack: " languageTag ".
-                
-                A Latin-alphabet language pack is recommended for OCR.
-                The macro will still work, although certain tasks may not work as intended. To resolve this, install an OCR language pack
-                through Windows Settings:
-                1. Open Settings → Time & language → Language & region.
-                2. Select Add a language.
-                3. Choose your preferred language pack and install it.
-                    English or other latin language are required to reduce
-                    mistakes as OCR can be inconsistent.
-                "
-                ),
-                "Warning", "Icon!"
-            )
-            break
-        }
+    if nonLatin.Has(languageTag) {
+        MsgBox(
+            (
+            "
+            You have installed the following lanaguage pack: " languageTag ".
+
+            A Latin-alphabet language pack is recommended for OCR.
+            The macro will still work, although certain tasks may not work as intended. To resolve this, install an OCR language pack
+            through Windows Settings:
+            1. Open Settings → Time & language → Language & region.
+            2. Select Add a language.
+            3. Choose your preferred language pack and install it.
+                English or other latin language are required to reduce
+                mistakes as OCR can be inconsistent.
+            "
+            ),
+            "Warning", "Icon!"
+        )
     }
 
     return OCR(languageTag)
-
-    langIsLatin(languageTag) {
-        static nonLatin := [
-            "ar-SA", "bg-BG", "el-GR", "ja-JP", "ko-KR", "ru-RU", "sr-Cyrl-RS", "zh-CN", "zh-HK", "zh-TW"
-        ]
-        for tag in nonLatin {
-            if languageTag = tag
-                return false
-        }
-        return true
-    }
 }

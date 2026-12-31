@@ -1,6 +1,7 @@
-﻿nm_InventorySearch(item, direction:="down", prescroll:=0, prescrolldir:="", scrolltoend:=1, max:=70){ ;~ item: string of item; direction: down or up; prescroll: number of scrolls before direction switch; prescrolldir: direction to prescroll, set blank for same as direction; scrolltoend: set 0 to omit scrolling to top/bottom after prescrolls; max: number of scrolls in total
+﻿nm_InventorySearch(item, direction:="down", prescroll:=0, prescrolldir:="", scrolltoend:=1, max:=70, &unread?){ ;~ item: string of item; direction: down or up; prescroll: number of scrolls before direction switch; prescrolldir: direction to prescroll, set blank for same as direction; scrolltoend: set 0 to omit scrolling to top/bottom after prescrolls; max: number of scrolls in total; unread: true if the inventory could not be read, so 0 does not mean "not owned"
 	global bitmaps
 	static hRoblox:=0, l:=0, itemClickOffset:=35
+	unread := true
 
 	nm_OpenMenu("itemmenu")
 
@@ -79,7 +80,7 @@
 		} else {
 			for line in result.Lines {
 				for query in InventoryQueries[item] {
-					if InStr(line.Text, query) > 0 {
+					if StrLen(line.Text) < 25 && InStr(line.Text, query) > 0 { ; the description of an item can name other items
 						pos := [30, offsetY + 150 + line.Y + itemClickOffset]
 						break 3
 					}
@@ -108,5 +109,6 @@
 		}
 		Sleep 500 ; wait for scroll to finish
 	}
+	unread := false
 	return (pos ?? 0) ; return list of coordinates for dragging
 }
