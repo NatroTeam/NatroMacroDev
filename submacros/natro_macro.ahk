@@ -16290,7 +16290,7 @@ nm_createWalk(movement, name:="", vars:="") ; this function generates the 'walk'
 		Critical
 		local var
 		; enumeration
-		arr := ["OnlyOnce"]
+		static arr := ["OnlyOnce"]
 
 		var := arr[wParam], %var% := lParam
 		return 0
