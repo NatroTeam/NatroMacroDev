@@ -161,7 +161,7 @@ BlackBear := Map("Just White",
 		,[3,"Collect","Mushroom"]
 		,[4,"Collect","Blue Flower"]]
 
-	, "Triple Trek",
+	, "Triple Treck",
 		[[1,"Collect","Mountain Top"]
 		,[2,"Collect","Pepper"]
 		,[3,"Collect","Coconut"]]
