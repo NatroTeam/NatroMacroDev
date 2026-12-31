@@ -94,7 +94,7 @@ ElevateScript()
 
 ; declare executable paths
 exe_path32 := A_AhkPath
-exe_path64 := (A_Is64bitOS && FileExist("submacros\bin\AutoHotkey64.exe")) ? (A_WorkingDir "\submacros\bin\AutoHotkey64.exe") : A_AhkPath
+exe_path64 := (A_Is64bitOS && FileExist("submacros\AutoHotkey64.exe")) ? (A_WorkingDir "\submacros\AutoHotkey64.exe") : A_AhkPath
 
 ; close any remnant running natro scripts and start heartbeat
 CloseScripts(hb:=0) {
@@ -11027,7 +11027,7 @@ nm_copyDebugLog(param:="", *) {
 	MacroInfo(){
 		return 
 		(
-			point("AHK Version", A_AhkVersion (A_AhkPath = A_WorkingDir '\submacros\bin\AutoHotkey32.exe' ? ' (built-in)' : ' (installed)'))
+			point("AHK Version", A_AhkVersion (A_AhkPath = A_WorkingDir '\submacros\AutoHotkey32.exe' ? ' (built-in)' : ' (installed)'))
 			point("Natro Version", VersionID ((VerCompare(VersionID, LatestVer) < 0) ? ' (outdated)' : ''))	
 			point("Installation Path", path(StrReplace(A_WorkingDir, EnvGet("USERPROFILE"), '%USERPROFILE%')))
 		)
