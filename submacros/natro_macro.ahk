@@ -1545,14 +1545,12 @@ HasPopStar:=0
 PopStarActive:=0
 PreviousAction:="None"
 CurrentAction:="Startup"
-fieldnamelist := ["Bamboo","Blue Flower","Cactus","Clover","Coconut","Dandelion","Mountain Top","Mushroom","Pepper","Pine Tree","Pineapple","Pumpkin","Rose","Spider","Strawberry","Stump","Sunflower"]
+FieldNameList := ["Bamboo","Blue Flower","Cactus","Clover","Coconut","Dandelion","Mountain Top","Mushroom","Pepper","Pine Tree","Pineapple","Pumpkin","Rose","Spider","Strawberry","Stump","Sunflower"]
 hotbarwhilelist := ["Never","Always","At Hive","Gathering","Attacking","Microconverter","Whirligig","Enzymes","GatherStart","Snowflake"]
 sprinklerImages := ["saturator"]
 ReconnectDelay:=0
 GatherStartTime := ConvertStartTime := 0
 QuestAnt := 0
-QuestBlueBoost := 0
-QuestRedBoost := 0
 HiveConfirmed := 0
 ShiftLockEnabled := 0
 VBStart := 0
@@ -1630,7 +1628,6 @@ hBitmapsSBT := Map(), hBitmapsSBT.CaseSense := 0
 #Include "offset\bitmaps.ahk"
 #Include "perfstats\bitmaps.ahk"
 #Include "gui\blendershrine_bitmaps.ahk"
-#Include "quests\bitmaps.ahk"
 #Include "sprinkler\bitmaps.ahk"
 #Include "stickerstack\bitmaps.ahk"
 #Include "stickerprinter\bitmaps.ahk"
@@ -2169,11 +2166,11 @@ MainGui.Add("Text", "xp yp+60 wp +BackgroundTrans", "2:")
 MainGui.Add("Text", "xp yp+60 wp +BackgroundTrans", "3:")
 MainGui.SetFont("s8 cDefault Norm", "Tahoma")
 
-(GuiCtrl := MainGui.Add("DropDownList", "x18 y57 w106 Disabled vFieldName1", fieldnamelist)).Text := FieldName1, GuiCtrl.OnEvent("Change", nm_FieldSelect1)
+(GuiCtrl := MainGui.Add("DropDownList", "x18 y57 w106 Disabled vFieldName1", FieldNameList)).Text := FieldName1, GuiCtrl.OnEvent("Change", nm_FieldSelect1)
 SetLoadingProgress(3)
-(GuiCtrl := MainGui.Add("DropDownList", "xp yp+60 wp Disabled vFieldName2", ["None"])).Add(fieldnamelist), GuiCtrl.Text := FieldName2, GuiCtrl.OnEvent("Change", nm_FieldSelect2)
+(GuiCtrl := MainGui.Add("DropDownList", "xp yp+60 wp Disabled vFieldName2", ["None"])).Add(FieldNameList), GuiCtrl.Text := FieldName2, GuiCtrl.OnEvent("Change", nm_FieldSelect2)
 SetLoadingProgress(6)
-(GuiCtrl := MainGui.Add("DropDownList", "xp yp+60 wp Disabled vFieldName3", ["None"])).Add(fieldnamelist), GuiCtrl.Text := FieldName3, GuiCtrl.OnEvent("Change", nm_FieldSelect3)
+(GuiCtrl := MainGui.Add("DropDownList", "xp yp+60 wp Disabled vFieldName3", ["None"])).Add(FieldNameList), GuiCtrl.Text := FieldName3, GuiCtrl.OnEvent("Change", nm_FieldSelect3)
 SetLoadingProgress(9)
 
 hBM := Gdip_CreateHBITMAPFromBitmap(bitmaps["savefielddisabled"])
@@ -2998,7 +2995,7 @@ SetLoadingProgress(38)
 
 ;Manual Planters
 MPlanterList := ["", "Plastic", "Candy", "Blue Clay", "Red Clay", "Tacky", "Pesticide", "Heat Treated", "Hydroponic", "Petal", "Planter of Plenty", "Paper", "Ticket"]
-(MFieldList := [""]).Push(fieldnamelist*)
+(MFieldList := [""]).Push(FieldNameList*)
 hidden := ((PlanterMode = 1) ? "" : " Hidden")
 
 ; Headers
@@ -4491,7 +4488,7 @@ nm_PasteGatherSettings(GuiCtrl, *){
 	}
 	obj := json.parse(A_Clipboard)
 	if obj.Has("Name") {
-		if ObjHasValue(fieldnamelist, obj["Name"]) {
+		if ObjHasValue(FieldNameList, obj["Name"]) {
 			FieldName%i% := obj["Name"]
 			IniWrite obj["Name"], "settings\nm_config.ini", "Gather", "FieldName" i
 			MainGui["FieldName" i].Text := FieldName%i%
@@ -14260,12 +14257,12 @@ nm_toAnyBooster(){
 
 	; other
 	eligible := [], available := 0
-	while(A_Index < 4 && (FieldBooster%A_Index%!="none" || QuestBlueBoost || QuestRedBoost))
+	while(A_Index < 4 && FieldBooster%A_Index%!="none")
 	{
 		i := A_Index
 		for name in ["Red", "Blue", "Mountain"]
 		{
-			if (FieldBooster%i% = name) || ((name = "Red" || name = "Blue") && Quest%name%Boost)
+			if (FieldBooster%i% = name)
 			{
 				loop 2
 					if eligible.Length >= A_Index && eligible[A_Index][1] = name
@@ -17010,7 +17007,7 @@ nm_Mondo(){
 	}
 }
 nm_GoGather(){
-	global youDied
+	global youDied, QuestGatherField
 		, TCFBKey, AFCFBKey, TCLRKey, AFCLRKey, FwdKey, LeftKey, BackKey, RightKey, RotLeft, RotRight, SC_E, KeyDelay
 		, MoveMethod
 		, CurrentFieldNum
@@ -17334,6 +17331,7 @@ nm_GoGather(){
 		if ((RotateQuest = "Polar") || (RotateQuest = "Black"))
 			ConvertGatherFlag := 0
 		if !qs_questGatherCheck(true) {
+			QuestGatherField := "None"
 			nm_OpenMenu()
 			return
 		}
@@ -17461,6 +17459,7 @@ nm_GoGather(){
 			if (Mod(A_Index, 100) = 1) { ; every 5s
 				;quest interrupts
 				if fieldOverrideReason = "Quest" && (!%RotateQuest%QuestCheck || !qs_questGatherCheck()) {
+					QuestGatherField := "None"
 					interruptReason := "Next Quest Step"
 					break
 				}
@@ -19282,18 +19281,18 @@ nm_openChat(){
         Click(windowX + 120 + coords[1], windowY + yOffset - 20 + coords[2])
     }
 }
-nm_IncrementStat(stat, amount := 1){ ; //todo: add to Quests/Bugrun when they are rewritten
+nm_IncrementStat(stat, amount := 1){
 	global TotalBossKills, SessionBossKills
 	, TotalViciousKills, SessionViciousKills
 	, TotalBugKills, SessionBugKills
 	, TotalPlantersCollected, SessionPlantersCollected
-	, TotalQuestsDone, SessionQuestsDone
+	, TotalQuestsComplete, SessionQuestsComplete
 	, TotalDisconnects, SessionDisconnects
 	static StatEnum := Map("BossKills", 1
 		, "ViciousKills", 2
 		, "BugKills", 3
 		, "PlantersCollected", 4
-		, "QuestsDone", 5
+		, "QuestsComplete", 5
 		, "Disconnects", 6
 	)
 	IniWrite (Total%stat% += amount), "settings\nm_config.ini", "Status", "Total" stat
