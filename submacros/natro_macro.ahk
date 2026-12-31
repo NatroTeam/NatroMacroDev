@@ -17657,6 +17657,13 @@ nm_createWalk(movement, name:="", vars:="") ; this function generates the 'walk'
 nm_endWalk() ; this function ends the walk script
 {
 	global currentWalk
+	if ((DllCall("GetAsyncKeyState", "Int", 0x7D, "Short") & 0x8000) && !GetKeyState("F14"))
+	{
+		thisThread := DllCall("GetCurrentThreadId", "UInt")
+		robloxThread := DllCall("GetWindowThreadProcessId", "Ptr", GetRobloxHWND(), "Ptr", 0, "UInt")
+		if DllCall("AttachThreadInput", "UInt", thisThread, "UInt", robloxThread, "Int", 1)
+			DllCall("AttachThreadInput", "UInt", thisThread, "UInt", robloxThread, "Int", 0)
+	}
 	DetectHiddenWindows 1
 	try WinClose "ahk_class AutoHotkey ahk_pid " currentWalk.pid
 	DetectHiddenWindows 0
