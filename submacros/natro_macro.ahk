@@ -18399,7 +18399,7 @@ nm_createWalk(movement, name:="", vars:="") ; this function generates the 'walk'
 	exec := shell.Exec('"' exe_path64 '" /script /force *')
 	exec.StdIn.Write(script), exec.StdIn.Close()
 
-	if WinWait("ahk_class AutoHotkey ahk_pid " exec.ProcessID, , 2) {
+	if WinWait("ahk_class AutoHotkey ahk_pid " exec.ProcessID, , 20) {
 		DetectHiddenWindows 0
 		currentWalk.pid := exec.ProcessID, currentWalk.name := name
 		return 1
