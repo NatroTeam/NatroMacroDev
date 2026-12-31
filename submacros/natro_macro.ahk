@@ -31,6 +31,7 @@ You should have received a copy of the license along with Natro Macro. If not, p
 #Include "nowUnix.ahk"
 #Include "ErrorHandling.ahk"
 #Include "HashFile.ahk"
+#Include "OCRInit.ahk"
 
 #Warn VarUnset, Off
 
@@ -1567,6 +1568,7 @@ slotMove := [
 ]
 
 #Include "data\memorymatch.ahk"
+#Include "data\InventoryQueries.ahk"
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; FIELD DEFAULT OVERRIDES
@@ -2057,6 +2059,7 @@ nm_importManualPlanters()
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 try Hotkey StopHotkey, stop, "On"
 
+OCREngine := OCRInit()
 pToken := Gdip_Startup()
 currentWalk := {pid:"", name:""} ; stores "pid" (script process ID) and "name" (pattern/movement name)
 
@@ -2871,7 +2874,7 @@ MainGui.Add("GroupBox", "x335 y168 w160 h62", "Bugs and Suggestions")
 MainGui.SetFont("s9 cDefault Norm", "Tahoma")
 ;hive tools
 MainGui.Add("Button", "x10 y40 w150 h40 vBasicEggHatcherButton Disabled", "Gifted Basic Bee`nAuto-Hatcher").OnEvent("Click", nm_BasicEggHatcher)
-MainGui.Add("Button", "x10 y82 w150 h40 vBitterberryFeederButton Disabled", "Bitterberry`nAuto-Feeder").OnEvent("Click", nm_BitterberryFeeder)
+MainGui.Add("Button", "x10 y82 w150 h40 Disabled", "Not in use") ; .OnEvent("Click", nm_BitterberryFeeder)
 MainGui.Add("Button", "x10 y124 w150 h40 vAutoMutatorButton Disabled", "Auto Jelly / SSA Roller").OnEvent("Click", blc_mutations)
 ;other tools
 MainGui.Add("Button", "x10 y184 w150 h42 vGenerateBeeListButton Disabled", "Export Hive Bee List`n(for Hive Builder)").OnEvent("Click", nm_GenerateBeeList)
@@ -4430,7 +4433,6 @@ nm_TabSettingsUnLock(){
 }
 nm_TabMiscLock(){
 	MainGui["BasicEggHatcherButton"].Enabled := 0
-	MainGui["BitterberryFeederButton"].Enabled := 0
 	MainGui["GenerateBeeListButton"].Enabled := 0
 	MainGui["BSSCalculatorsButton"].Enabled := 0
 	MainGui["AutoClickerGUI"].Enabled := 0
@@ -4445,7 +4447,6 @@ nm_TabMiscLock(){
 }
 nm_TabMiscUnLock(){
 	MainGui["BasicEggHatcherButton"].Enabled := 1
-	MainGui["BitterberryFeederButton"].Enabled := 1
 	MainGui["GenerateBeeListButton"].Enabled := 1
 	MainGui["BSSCalculatorsButton"].Enabled := 1
 	MainGui["AutoClickerGUI"].Enabled := 1
@@ -8278,155 +8279,6 @@ nm_ReleaseChannel(GuiCtrl, *){
 
 ; MISC TAB
 ; ------------------------
-nm_BitterberryFeeder(*)
-{
-	if !GetRobloxHWND()
-	{
-		MsgBox "You must have Bee Swarm Simulator open to use this!", "Bitterberry Auto-Feeder", 0x40030 " T20"
-		return
-	}
-
-	script :=
-	(
-	'
-	#NoTrayIcon
-	#SingleInstance Force
-
-	#Include "%A_ScriptDir%\lib"
-	#Include "Gdip_All.ahk"
-	#Include "Gdip_ImageSearch.ahk"
-	#Include "Roblox.ahk"
-	#Include "nm_OpenMenu.ahk"
-	#Include "nm_InventorySearch.ahk"
-
-	CoordMode "Mouse", "Screen"
-	OnExit(ExitFunc)
-	pToken := Gdip_Startup()
-
-	bitmaps := Map()
-	bitmaps["itemmenu"] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAACcAAAAuAQAAAACD1z1QAAAAAnRSTlMAAHaTzTgAAAB4SURBVHjanc2hDcJQGAbAex9NQCCQyA6CqGMswiaM0lGACSoQDWn6I5A4zNnDiY32aCPbuoujA1rNUIsggqZRrgmGdJAd+qwN2YdDdEiPXUCgy3lGQJ6I8VK1ZoT4cQBjVa2tUAH/uTHwvZbcMWfClBduVK2i9/YB0wgl4MlLHxIAAAAASUVORK5CYII=")
-	bitmaps["questlog"] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAACoAAAAnAQAAAABRJucoAAAAAnRSTlMAAHaTzTgAAACASURBVHjajczBCcJAEEbhl42wuSUVmFjJphRL2dLGEuxAxQIiePCw+MswBRgY+OANMxgUoJG1gZj1Bd0lWeIIkKCrgBqjxzcfjxs4/GcKhiBXVyL7M0WEIZiCJVgDoJPPJUGtcV5ksWMHB6jCWQv0dl46ToxqzJZePHnQw9W4/QAf0C04CGYsYgAAAABJRU5ErkJggg==")
-	bitmaps["beemenu"] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAACsAAAAsAQAAAADUI3zVAAAAAnRSTlMAAHaTzTgAAACaSURBVHjadc5BDgIhDAXQT9U4y1m6G24inkyO4lGaOUm9AW7MzMY6HyQxJjaBFwotxdW3UAEjNhCc+/1z+mXGmgCH22Ti/S5bIRoXSMgtmTASBeOFsx6td/lDIgGIJ8Czl6kVRAguGL4mW9NcC8zJUjRvlCXXZH3kxiUYW+sBgewhRPq3exIwEOhYiZHl/nS3HdIBePQBlfvtDUnsNfflK46tAAAAAElFTkSuQmCC")
-	bitmaps["item"] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAAAMAAAAUAQMAAAByNRXfAAAAA1BMVEXU3dp/aiCuAAAAC0lEQVR42mMgEgAAACgAAU1752oAAAAASUVORK5CYII=")
-	bitmaps["bitterberry"] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAAG8AAAAbCAMAAABFqCGFAAAB11BMVEUbKjUcKzYdLDceLDceLTgfLjkgLzohMDoiMDsjMTwkMj0kMz0lND4mND8oNkApN0EqOEMrOUMsOkQtO0UuPEYvPUcwPkgyQEkzQUo0QUs1Q0w3RU44RU85Rk86SFE8SVM9SlM+S1Q/TFVATVZCT1hDUFlEUVlFUVpGU1xHVFxJVV5KVl9LV19NWWJPW2NRXWVSXmZUYGhVYWhWYWlXYmpXY2tbZm5cZ29daG9eanFibXRibnVkb3ZlcHdoc3ptd35ueX9veoBweoFzfYN0foR1f4V2gIZ4god6hIp7hYt+h41/iY6Aio+FjpSGj5SHkJWKk5iLlJmMlZqNlpqOl5uQmJ2QmZ2Rmp6Sm5+UnKCVnaGZoaWbo6ecpKigp6uhqKyjq66mrbCnrrGnr7Kor7OrsrWss7avtrmwt7myuLu2vL+4v8G5wMK6wMO8wsS+xMa/xcfAxsjBx8nDyMrEyszGzM3HzM7Izc/Jzs/Jz9DK0NHN0tPP1NXQ1dbR1tfS19jV2drX3NzY3N3Z3d7b4ODc4OHe4uLf4+Pg5OTg5eXi5ubj5+fm6urn6+vo7Ovp7ezq7e3r7u7r7+7s8O/t8fDu8fHv8vHw8/Lx9PPx9fTy9fTz9vX09/ZX5XClAAACKElEQVR42u3W61NMYQDH8W9iu7uEhAhJURIphYRci0QiFXKJXAttQnIPXdVWK/3+WHvK6dnZfaY3O443fm9+L34zz2fmzDPnHORt+O/9BS8HJ6mlL2Xys6XJlCVTLbUxepDQJaln9b5ZSXs4J7dsKeZIzB45kvzpRY6XHYLcsiU/Ju+YpOHD8NEdPPDUD8+kL52dwcW9K2kF3cazzqYX8d5Ar9QMQ7qMk/o/JU3WZfnWnx2RVEpWPLSFvJ1FKekVvZIss9v10C9JfXAy0hsswTdu937tx0nepHMgkDCifHPFLLPbn5dQI0k18NpyX05r3ot8nq2sejz+dCVNcwfeDAwq5CW1TzzPZLttNl3CmqA0k0G+or3kd7J7uTRIqqNw7oFJcrwKSbfhvWU2fRfuSw+h1eKxdsjqBeKYT6pz0G4Z7yt0WGbTkys4IFWSPKpwr1rSjzPQbPW+4SYY4U1Dm3V2WyeIHxhOpEpRnoJJnLJ6E3BJ84nwQlS7bTaeHxquwwuLN5XIeRmvVgu1iTJJ09FeB7wys83TNjYXslXR3mg1+Be8XeTe8bt1gbgbga6Msu5wL+lWoG8L62ZkZpt3FeCa/f15VAteLfDJrYkdOFn+NtybS9w9ycw27/tS8A1ZvGXZjTPGGzuYvNfUaM0GX2bVB5mDqgoOFaWkFT+SrLPxVA6VXn5vG+GJl14eG2c99Hrgojz0jhM/4KE3lkK5PPRa4cG/+x/8DdlCsT+3EwaSAAAAAElFTkSuQmCC")
-	bitmaps["feed"] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAADwAAAAUAQMAAADrzcxqAAAABlBMVEUAAAD3//lCqWtQAAAAAXRSTlMAQObYZgAAAE1JREFUeNqNzbENwCAMRNHfpYxLSo/ACB4pG8SjMkImIAiwRIe46lX3+QtzAcE5wQ1cHeKQHhw10EwFwISK6YAvvCVg7LBamuM5fRGFBk/MFx8u1mbtAAAAAElFTkSuQmCC")
-	bitmaps["greensuccess"] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAAA4AAAALCAYAAABPhbxiAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAAhdEVYdENyZWF0aW9uIFRpbWUAMjAyMzowMzowOCAxNToyMzo1N/c+ABwAAAAdSURBVChTY3T+H/6fgQzABKVJBqMa8YDhr5GBAQBwxAKu5PiUjAAAAA5lWElmTU0AKgAAAAgAAAAAAAAA0lOTAAAAAElFTkSuQmCC")
-	#Include "%A_ScriptDir%\nm_image_assets\offset\bitmaps.ahk"
-
-	if (MsgBox("BITTERBERRY AUTO FEEDER v0.2 by anniespony#8135``nMake sure BEE SLOT TO MUTATE is always visible``nDO NOT MOVE THE SCREEN OR RESIZE WINDOW FROM NOW ON.``nMAKE SURE BEE IS RADIOACTIVE AT ALL TIMES!", "Bitterberry Auto-Feeder v0.2", 0x40001) = "Cancel")
-		ExitApp
-
-	bitterberrynos := InputBox("Enter the amount of bitterberry used each time", "How many bitterberry?", "w320 h180 T60").Value
-	if IsInteger(bitterberrynos) {
-		if (bitterberrynos > 30)
-			if (MsgBox("You have entered " bitterberrynos " which is more than 30.``nAre you sure?", "Bitterberry Auto-Feeder v0.2", 0x40034) = "No")
-				ExitApp
-	} else {
-		MsgBox "You must enter a number for Bitterberries!!``nStopping Feeder!", "Bitterberry Auto-Feeder v0.2", 0x40010
-		ExitApp
-	}
-
-	if (MsgBox("After dismissing this message,``nleft click ONLY once on BEE SLOT", "Bitterberry Auto-Feeder v0.2", 0x40001) = "Cancel")
-		ExitApp
-
-	hwnd := GetRobloxHWND()
-	ActivateRoblox()
-	GetRobloxClientPos(hwnd)
-	offsetY := GetYOffset(hwnd, &offsetfail)
-	if (offsetfail = 1) {
-		MsgBox "Unable to detect in-game GUI offset!``nStopping Feeder!``n``nThere are a few reasons why this can happen, including:``n - Incorrect graphics settings``n - Your `'Experience Language`' is not set to English``n - Something is covering the top of your Roblox window``n``nJoin our Discord server for support and our Knowledge Base post on this topic (Unable to detect in-game GUI offset)!", "WARNING!!", "0x40030"
-		ExitApp
-	}
-
-	StatusBar := Gui("-Caption +E0x80000 +AlwaysOnTop +ToolWindow -DPIScale")
-	StatusBar.Show("NA")
-	hbm := CreateDIBSection(windowWidth, windowHeight), hdc := CreateCompatibleDC(), obm := SelectObject(hdc, hbm)
-	G := Gdip_GraphicsFromHDC(hdc), Gdip_SetSmoothingMode(G, 2), Gdip_SetInterpolationMode(G, 2)
-	Gdip_FillRectangle(G, pBrush := Gdip_BrushCreateSolid(0x60000000), -1, -1, windowWidth+1, windowHeight+1), Gdip_DeleteBrush(pBrush)
-	UpdateLayeredWindow(StatusBar.Hwnd, hdc, windowX, windowY, windowWidth, windowHeight)
-
-	KeyWait "LButton", "D" ; Wait for the left mouse button to be pressed down.
-	MouseGetPos &beeX, &beeY
-	Gdip_GraphicsClear(G), Gdip_FillRectangle(G, pBrush := Gdip_BrushCreateSolid(0xd0000000), -1, -1, windowWidth+1, 38), Gdip_DeleteBrush(pBrush)
-	Gdip_TextToGraphics(G, "Mutating... Right Click or Shift to Stop!", "x0 y0 cffff5f1f Bold Center vCenter s24", "Tahoma", windowWidth, 38)
-	UpdateLayeredWindow(StatusBar.Hwnd, hdc, windowX, windowY, windowWidth, 38)
-	SelectObject(hdc, obm), DeleteObject(hbm), DeleteDC(hdc), Gdip_DeleteGraphics(G)
-	try
-	{
-		Hotkey "Shift", ExitFunc, "On"
-		Hotkey "RButton", ExitFunc, "On"
-		Hotkey "F11", ExitFunc, "On"
-	}
-	Sleep 250
-
-	Loop
-	{
-		if ((pos := nm_InventorySearch("bitterberry", "down", , , , (A_Index = 1) ? 40 : 4)) = 0)
-		{
-			MsgBox "You ran out of Bitterberries!", "Bitterberry Auto-Feeder v0.2", 0x40010
-			break
-		}
-		GetRobloxClientPos(hwnd)
-
-		SendEvent "{Click " windowX+pos[1] " " windowY+pos[2] " 0}"
-		Send "{Click Down}"
-		Sleep 100
-		SendEvent "{Click " beeX " " beeY " 0}"
-		Sleep 100
-		Send "{Click Up}"
-		Loop 10
-		{
-			Sleep 100
-			pBMScreen := Gdip_BitmapFromScreen(windowX+(54*windowWidth)//100-300 "|" windowY+offsetY+(46*windowHeight)//100-59 "|250|100")
-			if (Gdip_ImageSearch(pBMScreen, bitmaps["feed"], &pos, , , , , 2, , 2) = 1)
-			{
-				Gdip_DisposeImage(pBMScreen)
-				SendEvent "{Click " windowX+(54*windowWidth)//100-300+SubStr(pos, 1, InStr(pos, ",")-1)+140 " " windowY+offsetY+(46*windowHeight)//100-59+SubStr(pos, InStr(pos, ",")+1)+5 "}" ; Click Number
-				Sleep 100
-				Loop StrLen(bitterberrynos)
-				{
-					SendEvent "{Text}" SubStr(bitterberrynos, A_Index, 1)
-					Sleep 100
-				}
-				SendEvent "{Click " windowX+(54*windowWidth)//100-300+SubStr(pos, 1, InStr(pos, ",")-1) " " windowY+offsetY+(46*windowHeight)//100-59+SubStr(pos, InStr(pos, ",")+1) "}" ; Click Feed
-				break
-			}
-			Gdip_DisposeImage(pBMScreen)
-			if (A_Index = 10)
-				continue 2
-		}
-		Sleep 750
-
-		pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-295 "|" windowY+offsetY+((4*windowHeight)//10 - 15) "|150|50")
-		if (Gdip_ImageSearch(pBMScreen, bitmaps["greensuccess"], , , , , , 20) = 1) {
-			if (MsgBox("SUCCESS!!!!``nKeep this?", "Bitterberry Auto-Feeder v0.2", 0x40024) = "Yes")
-			{
-				Gdip_DisposeImage(pBMScreen)
-				break
-			}
-			else
-			{
-				ActivateRoblox()
-				SendEvent "{Click " windowX + (windowWidth//2 - 132) " " windowY + offsetY + ((4*windowHeight)//10 - 150) "}" ; Close Bee
-			}
-		}
-		Gdip_DisposeImage(pBMScreen)
-	}
-	ExitApp
-
-	ExitFunc(*)
-	{
-		try StatusBar.Destroy()
-		try Gdip_Shutdown(pToken)
-		ExitApp
-	}
-	'
-	)
-
-	shell := ComObject("WScript.Shell")
-	exec := shell.Exec('"' exe_path64 '" /script /force *')
-	exec.StdIn.Write(script), exec.StdIn.Close()
-}
 nm_BasicEggHatcher(*)
 {
 	if !GetRobloxHWND()
@@ -8440,30 +8292,32 @@ nm_BasicEggHatcher(*)
 	'
 	#NoTrayIcon
 	#SingleInstance Force
+  #Warn VarUnset, Off
 
 	#Include "%A_ScriptDir%\lib"
+	#Include "data\InventoryQueries.ahk"
 	#Include "Gdip_All.ahk"
 	#Include "Gdip_ImageSearch.ahk"
 	#Include "Roblox.ahk"
 	#Include "nm_OpenMenu.ahk"
+	#Include "OCRInit.ahk"
 	#Include "nm_InventorySearch.ahk"
 
 	CoordMode "Mouse", "Screen"
 	OnExit(ExitFunc)
 	pToken := Gdip_Startup()
+	if !(OCREngine := OCRInit())
+		ExitApp
 
 	bitmaps := Map()
 	bitmaps["itemmenu"] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAACcAAAAuAQAAAACD1z1QAAAAAnRSTlMAAHaTzTgAAAB4SURBVHjanc2hDcJQGAbAex9NQCCQyA6CqGMswiaM0lGACSoQDWn6I5A4zNnDiY32aCPbuoujA1rNUIsggqZRrgmGdJAd+qwN2YdDdEiPXUCgy3lGQJ6I8VK1ZoT4cQBjVa2tUAH/uTHwvZbcMWfClBduVK2i9/YB0wgl4MlLHxIAAAAASUVORK5CYII=")
 	bitmaps["questlog"] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAACoAAAAnAQAAAABRJucoAAAAAnRSTlMAAHaTzTgAAACASURBVHjajczBCcJAEEbhl42wuSUVmFjJphRL2dLGEuxAxQIiePCw+MswBRgY+OANMxgUoJG1gZj1Bd0lWeIIkKCrgBqjxzcfjxs4/GcKhiBXVyL7M0WEIZiCJVgDoJPPJUGtcV5ksWMHB6jCWQv0dl46ToxqzJZePHnQw9W4/QAf0C04CGYsYgAAAABJRU5ErkJggg==")
 	bitmaps["beemenu"] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAACsAAAAsAQAAAADUI3zVAAAAAnRSTlMAAHaTzTgAAACaSURBVHjadc5BDgIhDAXQT9U4y1m6G24inkyO4lGaOUm9AW7MzMY6HyQxJjaBFwotxdW3UAEjNhCc+/1z+mXGmgCH22Ti/S5bIRoXSMgtmTASBeOFsx6td/lDIgGIJ8Czl6kVRAguGL4mW9NcC8zJUjRvlCXXZH3kxiUYW+sBgewhRPq3exIwEOhYiZHl/nS3HdIBePQBlfvtDUnsNfflK46tAAAAAElFTkSuQmCC")
 	bitmaps["item"] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAAAMAAAAUAQMAAAByNRXfAAAAA1BMVEXU3dp/aiCuAAAAC0lEQVR42mMgEgAAACgAAU1752oAAAAASUVORK5CYII=")
-	bitmaps["basicegg"] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAAGIAAAAaCAMAAAB7CnmQAAABuVBMVEUbKjUdLDceLDceLTgfLjkgLzohMDoiMDsjMTwkMj0lND4nNUAoNkApOEIqOEMrOUMsOkQtO0UuPEYvPEYvPUcwPkgxP0kyQEkzQUo0QUs1Qkw2RE03RU44RU85Rk86SFE7SVI8SVNATVZEUVlGUltGU1xKVl9LV19MWWFPW2NQXGRRXWVVYWhWYWlXYmpXY2tdaXBeanFga3JhbHNibXRibnVjbnVkb3ZmcXhncnhoc3ppdHtqdXtsdn1td35ueX9veoBweoFzfYN0foR1f4V2gIZ3gYd4god6hIp+h42Ci5GFjpSGj5SIkZaJkpePl5yQmJ2VnaGWnqKZoaWaoqabo6ecpKidpamfp6qjq66mrbCnr7Kor7Ots7avtrmwt7m1vL63vcC+xMa/xcfAxsjBx8nCyMnDyMrEyszFy8zGzM3HzM7Izc/Jzs/Jz9DN0tPQ1dbR1tfS19jT2NjU2NnV2drV2tvW29zY3N3Z3d7a39/c4OHe4uLg5OTg5eXi5ubj5+fl6ejm6enm6uro7Ovp7ezq7e3r7u7r7+7s8O/t8fDu8fHv8vHw8/Lx9PPx9fTy9fTz9vX09/Y9aLFlAAACKklEQVR42u3Ta1MSUQDG8cfiVmZBUoqmBhVkRtj9JkmoSRGmlbZadiG6mXnpSmG6QWlqCDyfuNlYTu3sMsNM6zufV/9X5zc7Zw+46cMWUTvhg7KdoenNJgDbU1bZa9fxEvXzQt2zWgn4WGVTzs7/JSIkc+eBNGubIKJq1UZwHkiRfHm5xdI8mOW/yySTeTOIWeANmd4GZQdzJJOd9Q1d4wVyBJBJyv0t1v3nZoyJwu1DDncEkDStIZaCsK6QHDgQH+sGhsgndVAWrhDf2qHM8cKQCKM8SbSGUDdIkqt5stiGIHkS/uzHIW+6QtxA3f21lNOaoPa6ZaWfA+GFhR5AEm1A7HhLkp/ONmxvqkeAjMDzuMgSK8Q+nCY5vUQjIgbnL/IrIIk2IOCWyczecvvJd7sAT2K5QqwAd6pf9wl0Uz1WbS0RJbkcA0bIa2ifXf/QoRD8fNEKtM6pRBp4UJ3wo1c9VrSOYN6BAfIwxkge+UOQi3EbAjV9RRdOqceK1hPrdsSVw28JYoPkKPBTcxevFg2JCJqK6rFq64nvUWCK7IcrlbtrU4gJz/gPuQeODe0fZUkYEY+A69nMBUASbXTdvSS/iOuWG8t1U7yLNt27UBciS0G1JdE6wuIdLlAxrrjtR6+GYqQc99ldxyb593X3NVvdZ2ZoRHA13mFtvARIogVh6uaBh5o2nxgG5jRtOvF+N1oLmjabmNwDjGradOIe0Kdp84m1wERJ378B3+p4iisaatgAAAAASUVORK5CYII=")
-	bitmaps["royaljelly"] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAAGwAAAAcCAMAAACzmqo+AAAB+FBMVEUbKjUcKzYdLDceLDceLTgfLjkgLzohMDoiMDsjMTwkMj0kMz0lND4mND8nNUAoNkApN0EpOEIqOEMrOUMsOkQtO0UuPEYvPEYvPUcwPkgyQEkzQUo0QUs1Qkw1Q0w3RU44RU85Rk86SFE7SVI8SVM+S1Q/TFVDUFlEUVlFUVpGUltGU1xIVV1KVl9LV19MWWFPW2NWYWlXYmpXY2tbZm5cZ29daG9daXBga3JibXRibnVlcHdpdHttd35weoFxe4FyfIJzfYN0foR1f4V2gIZ3gYd4god5goh6hIp7hYt8hot+h41/iI6Aio+BipCCi5GFjpSFjpOGj5SHkJWIkZaJkpeKk5iKk5eLlJmMlZqNlpqPl5yQmJ2QmZ2Rmp6Sm5+UnKCVnaGaoqabo6ecpKigp6ujq66kq6+lrLCor7Ots7avtrmwt7mxt7qyuLu1vL62vL+3vcC5wMK6wMO8wsS9w8W/xcfAxsjDyMrDycvEyszGzM3HzM7Jzs/K0NHL0NLN0tPO09TP1NXQ1dbR1tfS19jT2NjV2drV2tvW29zX3NzY3N3a39/b4ODc4OHd4eLe4uLf4+Pg5OTg5eXi5ubj5+fk6Ojm6enm6urn6+vo7Ovp7ezq7e3r7u7r7+7s8O/t8fDu8fHv8vHw8/Lx9fTy9fTz9vX09/a7z3nGAAACf0lEQVR42u3W+VOMcQDH8Y9KVkUUkXQqJEqH0OWokHLlzplyRSgJFZWjnEmOtqhWx77/TbNPzHeenbZtZk3GjPcPO7O73/m8dvZ5fnjEPKb/2L+IpcqTI+sBc6s9d2RuR8xBb0wKaWEuXZe+Y69Beul9ZPrVJ6Z1bvBf7eyYOVI7M7YHGMiROucLo0tqwmdtRfEL4/YN/insmfQC+FyW4EiqGIRT1nvr81LeBk//0c5ZMFd1UujaiiEbZlsx2NBOpQMD8fKU8pX3QaoEqJSeQlni0frt0knf2FSOPKW7bJhtReYGWfwEKFdks6txsY5AtmImYDJWGcDYBEwlKds3Vqfo5pGWKF2yYbYVgwV1A1NLdBo4qFVwU7oF96Q64HXB8pA1S5XpG9ugGqBamXbMrJhr1ig1Ax+kx1jfDeNapm1QqLBh6IuR1Raf2NgCTRdhx8yKwcajVAR0Sr1Ah/QK9iq43+lQMVCu5K4fvSm+sZ4B/W7ChpkVg7Fb4SPwUWoDmqxz7VJNvfQI2KR6IMMbw9kHcE3qH5XOznjrmxWDtUo3wB3965rFA6xXSqbSsJhzM2CTu8K2TgIlWuEmWXnAuB2zrRjMHa9s4LAi7rpuO6Z/5UVJugxQqpUPnVcWeWHsl3b0OOtCVAXHteDqWGtsXpsXZlYMxiEF9YMzTZ7SRwA+hUihXwDezXyDuApktXkURjfKU+Rzb8ysGKxbugAMVyU7Uo+NYpUvFYKlFa92ZJXkHrBjuBuyYxelnrCOD1cmhMYVv8EbMytits5L9wkks+IfS1eimwAyK/6xDukMgWRW/GMlCu4ngMyKf+xbuPIJJLPiH6uT7hBAZuVvPMr9BDBOM9MqS26gAAAAAElFTkSuQmCC")
-	bitmaps["giftedstar"] := Gdip_CreateBitmap(8,8), G := Gdip_GraphicsFromImage(bitmaps["giftedstar"]), Gdip_GraphicsClear(G,0xffffac33), Gdip_DeleteGraphics(G)
-	bitmaps["yes"] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAAB0AAAAPAQMAAAAiQ1bcAAAABlBMVEUAAAD3//lCqWtQAAAAAXRSTlMAQObYZgAAAFZJREFUeAEBSwC0/wDDAAfAAEIACGAAfgAQMAA8ABAQABgAIAgAGAAgCAAYACAYABgAP/gAGAAgAAAYAAAAABgAIAAAGAAwAAAYADAAABgAGDAAGAAP4FGfB+0KKAbEAAAAAElFTkSuQmCC")
 	#Include "%A_ScriptDir%\nm_image_assets\offset\bitmaps.ahk"
 	common := Gdip_CreateBitmap(1,4), G := Gdip_GraphicsFromImage(common), Gdip_GraphicsClear(G,0xffae792f), Gdip_DeleteGraphics(G)
 	mythic := Gdip_CreateBitmap(2,2), G := Gdip_GraphicsFromImage(mythic), Gdip_GraphicsClear(G,0xffbda4ff), Gdip_DeleteGraphics(G)
+	bitmaps["giftedstar"] := Gdip_CreateBitmap(8,8), G := Gdip_GraphicsFromImage(bitmaps["giftedstar"]), Gdip_GraphicsClear(G,0xffffac33), Gdip_DeleteGraphics(G)
 	if (MsgBox("WELCOME TO THE BASIC BEE REPLACEMENT PROGRAM!!!!!``nMade by anniespony#8135``n``nMake sure BEE SLOT TO CHANGE is always visible``nDO NOT MOVE THE SCREEN OR RESIZE WINDOW FROM NOW ON.``nMAKE SURE AUTO-JELLY IS DISABLED!!", "Basic Bee Replacement Program", 0x40001) = "Cancel")
 		ExitApp
 
@@ -8560,20 +8414,26 @@ nm_BasicEggHatcher(*)
 	}
 	YesButton(){
 		pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-250 "|" windowY+windowHeight//2-52 "|500|150")
-		if (Gdip_ImageSearch(pBMScreen, bitmaps["yes"], &pos, , , , , 2, , 2) = 1)
-		{
+		try result := OCREngine.ReadFromGpBitmap(pBMScreen)
+		catch {
+			return 0
+		} else {
+			for word in result.Words {
+				if word.Text = "Yes" {
+					SendEvent "{Click " windowX+windowWidth//2-250+word.X " " windowY+windowHeight//2-52+word.Y "}"
+					return 1
+				}
+			}
+		} finally {
 			Gdip_DisposeImage(pBMScreen)
-			SendEvent "{Click " windowX+windowWidth//2-250+SubStr(pos, 1, InStr(pos, ",")-1) " " windowY+windowHeight//2-52+SubStr(pos, InStr(pos, ",")+1) "}"
-			return 1
 		}
-		Gdip_DisposeImage(pBMScreen)
 		return 0
 	}
 	ExitApp
 
 	ExitFunc(*)
 	{
-		try Gdip_DisposeImage(common), Gdip_DisposeImage(mythic)
+		try Gdip_DisposeImage(common), Gdip_DisposeImage(mythic), Gdip_DisposeImage(bitmaps["giftedstar"])
 		try StatusBar.Destroy()
 		try Gdip_Shutdown(pToken)
 		ExitApp
@@ -12470,18 +12330,21 @@ ClearResidualPrompts()
 {
 	; Function to check for all UI elements which can still be here from other tasks/lag 
 	; when they can impede the regular macro operations.
-	static UIElements := [
-		{checkBitmap: bitmaps["yes"], closeBitmap: bitmaps["no"], spamClick: false},
-		{checkBitmap: bitmaps["feed"], closeBitmap: bitmaps["CancelFeed"], spamClick: false},
+	static UIElementBitmaps := [
 		{checkBitmap: bitmaps["CloseGUI"], closeBitmap: bitmaps["CloseGUI"], spamClick: false},
 		{checkBitmap: bitmaps["ShopArrowR"], closeBitmap: bitmaps["e_button"], spamClick: false},
 		{checkBitmap: bitmaps["dialog"], closeBitmap: bitmaps["dialog"], spamClick: true},
-		{checkBitmap: bitmaps["CloseGUI"], closeBitmap: bitmaps["CloseGUI"], spamClick: false},
-		{checkBitmap: bitmaps["close"], closeBitmap: bitmaps["close"], spamClick: false}
+	]
+	static UIElementTexts := [
+		{closeText: "No", spamClick: false},
+		{closeText: "Cancel", spamClick: false},
+		{closeText: "Close", spamClick: false}
 	]
 
+
 	pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY "|" windowWidth "|" windowHeight)
-	for k in UIElements
+	
+	for k in UIElementBitmaps
 	{
 		if !Gdip_ImageSearch(pBMScreen, k.checkBitmap)
 			continue
@@ -12501,6 +12364,26 @@ ClearResidualPrompts()
 				Click()
 		}
 	}
+	for k in UIElementTexts 
+	{
+		loop 5
+		{
+			if nm_textPrompt(pBMScreen, k.closeText, &posX, &posY)
+			{
+				MouseMove(windowX + posX, windowY + posY)
+				Sleep(30)
+
+				if k.spamClick
+				{
+					loop 50
+						Click()
+				}
+				else
+					Click()
+			}
+		}
+	}
+
 	Gdip_DisposeImage(pBMScreen)
 }
 
@@ -12731,7 +12614,7 @@ nm_AmuletPrompt(decision:=0, type:=0, *){
 
 	pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-250 "|" windowY "|500|" windowHeight)
 
-	if (Gdip_ImageSearch(pBMScreen, bitmaps["keep"], &pos, , , , , 2, , 2) = 1)
+	if nm_textPrompt(pBMScreen, "Keep", &posX, &posY)
 	{
 		switch decision, 0
 		{
@@ -12743,9 +12626,9 @@ nm_AmuletPrompt(decision:=0, type:=0, *){
 			{
 				MouseMove windowX+350, windowY+offsetY+100
 				pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-250 "|" windowY "|500|" windowHeight)
-				if (Gdip_ImageSearch(pBMScreen, bitmaps["keep"], &pos, , , , , 2, , 2) = 1)
+				if nm_textPrompt(pBMScreen, "Keep", &posX, &posY)
 				{
-					MouseMove windowX+windowWidth//2-250+SubStr(pos, 1, InStr(pos, ",")-1)+10, windowY+SubStr(pos, InStr(pos, ",")+1)+10, 5
+					MouseMove windowX+windowWidth//2-250+posX+10, windowY+posY+10, 5
 					Sleep 200
 					Click
 				} 
@@ -12755,15 +12638,15 @@ nm_AmuletPrompt(decision:=0, type:=0, *){
 			return 1
 
 			case "replace",2:
-			MouseMove windowX+windowWidth//2-250+SubStr(pos, 1, InStr(pos, ",")-1)+190, windowY+SubStr(pos, InStr(pos, ",")+1)+10, 5
+			MouseMove windowX+windowWidth//2-250+posX+190, windowY+posY+10, 5
 			Click
 			Gdip_DisposeImage(pBMScreen)
 			Loop 25
 			{
 				pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-250 "|" windowY "|500|" windowHeight)
-				if (Gdip_ImageSearch(pBMScreen, bitmaps["yes"], &pos, , , , , 2, , 2) = 1)
+				if nm_textPrompt(pBMScreen, "replace", &outX, &outY)
 				{
-					MouseMove windowX+windowWidth//2-250+SubStr(pos, 1, InStr(pos, ",")-1), windowY+SubStr(pos, InStr(pos, ",")+1), 5
+					MouseMove windowX+windowWidth//2-250+outX, windowY+outY, 5
 					Click
 					Gdip_DisposeImage(pBMScreen)
 					break
@@ -12795,7 +12678,7 @@ nm_AmuletPrompt(decision:=0, type:=0, *){
 }
 nm_FindItem(chosenItem, *) {
 	global shiftLockEnabled, bitmaps
-	static items := ["Cog", "Ticket", "SprinklerBuilder", "BeequipCase", "Gumdrops", "Coconut", "Stinger", "Snowflake", "MicroConverter", "Honeysuckle", "Whirligig", "FieldDice", "SmoothDice", "LoadedDice", "JellyBeans", "RedExtract", "BlueExtract", "Glitter", "Glue", "Oil", "Enzymes", "TropicalDrink", "PurplePotion", "SuperSmoothie", "MarshmallowBee", "Sprout", "MagicBean", "FestiveBean", "CloudVial", "NightBell", "BoxOFrogs", "AntPass", "BrokenDrive", "7ProngedCog", "RoboPass", "Translator", "SpiritPetal", "Present", "Treat", "StarTreat", "AtomicTreat", "SunflowerSeed", "Strawberry", "Pineapple", "Blueberry", "Bitterberry", "Neonberry", "MoonCharm", "GingerbreadBear", "AgedGingerbreadBear", "WhiteDrive", "RedDrive", "BlueDrive", "GlitchedDrive", "ComfortingVial", "InvigoratingVial", "MotivatingVial", "RefreshingVial", "SatisfyingVial", "PinkBalloon", "RedBalloon", "WhiteBalloon", "BlackBalloon", "SoftWax", "HardWax", "CausticWax", "SwirledWax", "Turpentine", "PaperPlanter", "TicketPlanter", "FestivePlanter", "PlasticPlanter", "CandyPlanter", "RedClayPlanter", "BlueClayPlanter", "TackyPlanter", "PesticidePlanter", "HeatTreatedPlanter", "HydroponicPlanter", "PetalPlanter", "ThePlanterOfPlenty", "BasicEgg", "SilverEgg", "GoldEgg", "DiamondEgg", "MythicEgg", "StarEgg", "GiftedSilverEgg", "GiftedGoldEgg", "GiftedDiamondEgg", "GiftedMythicEgg", "RoyalJelly", "StarJelly", "BumbleBeeEgg", "BumbleBeeJelly", "RageBeeJelly", "ShockedBeeJelly"]
+	#Include "%A_ScriptDir%\..\lib\data\ItemArray.ahk"
 	GetRobloxClientPos()
 	DetectHiddenWindows 1
 	if windowWidth == 0 {
@@ -12816,28 +12699,44 @@ nm_FindItem(chosenItem, *) {
 		return 0
 	}
 	MouseMove windowX+46, windowY+yOffset+219
+	itemCoords := false
 	Loop 60 {
 		pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+150 "|306|" windowHeight-300)
-		if (Gdip_ImageSearch(pBMScreen, bitmaps[items[chosenitem]], &itemCoords,,,,,5)) {
-			Gdip_DisposeImage(pBMScreen)
-			break
-		}
-		for k,v in items {
-			if (Gdip_ImageSearch(pBMScreen, bitmaps[v], , , , , , 5)) {
-				Send "{Wheel" (k > chosenItem ? "Up" : "Down") " 1}"
-				break
+		try result := OCREngine.ReadFromGpBitmap(pBMScreen)
+		catch {
+			continue
+		} else {
+			for line in result.Lines {
+				for query in InventoryQueries[items[chosenitem]] {
+					if InStr(line.Text, query) > 0 {
+						posY := line.Y
+						itemCoords := true
+						break 2
+					}
+				}
 			}
-			if A_Index = items.length
-				Send "{WheelUp 1}"
+			for item in items {
+				for line in result.Lines {
+					for query in InventoryQueries[item] {
+						if InStr(line.Text, query) > 0 {
+							Send "{Wheel" (A_Index > chosenItem ? "Up" : "Down") " 1}"
+							break 3
+						}
+					}
+				}
+				if A_Index = items.Length
+					Send "{WheelUp 1}"
+			}
+		} finally {
+			Gdip_DisposeImage(pBMScreen)
 		}
-		Gdip_DisposeImage(pBMScreen)
 		sleep 300
 	}
 	DetectHiddenWindows 1
 	if !itemCoords
 		WinExist("Status.ahk ahk_class AutoHotkey") ? SendMessage(0x5559, 0, 1, , , , , , 2000) : ""
 	else
-		WinExist("Status.ahk ahk_class AutoHotkey") ? SendMessage(0x5559, StrSplit(itemCoords,",")[2]+windowY+140, , , , , , , 2000) : ""
+		WinExist("Status.ahk ahk_class AutoHotkey") ? SendMessage(0x5559, posY+windowY+140, , , , , , , 2000) : ""
 	sleep 1000
 	DetectHiddenWindows 0
 	nm_OpenMenu()
@@ -14554,8 +14453,8 @@ nm_StickerPrinter(){
 				loop 16 {
 					sleep 250
 					pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-250 "|" windowY+windowHeight//2-52 "|500|150")
-					if (Gdip_ImageSearch(pBMScreen, bitmaps["yes"], &pos, , , , , 2, , 2) = 1) {
-						MouseMove windowX+windowWidth//2-250+SubStr(pos, 1, InStr(pos, ",")-1)-50, windowY+windowHeight//2-52+SubStr(pos, InStr(pos, ",")+1)
+					if nm_textPrompt(pBMScreen, "Yes", &outX, &outY) {
+						MouseMove windowX+windowWidth//2-250+outX, windowY+windowHeight//2-52+outY
 						sleep 150
 						Click
 						sleep 100
@@ -14597,6 +14496,7 @@ nm_Boost(){
 }
 nm_StickerStack(){
 	global StickerStackCheck, LastStickerStack, StickerStackItem, StickerStackMode, StickerStackTimer, StickerStackHive, StickerStackCub, StickerStackVoucher, SC_E, bitmaps
+	static bitmapWidth := 275, bitmapHeight := 45, HighQuality := 2
 
 	if (StickerStackCheck && (nowUnix()-LastStickerStack)>StickerStackTimer) {
 		loop 6 { ; 4-8 Attempts necessary due to inherent volatility of sticker stack timer on laggy servers
@@ -14614,31 +14514,29 @@ nm_StickerStack(){
 				sleep 500 ;//todo: wait for GUI with timeout instead of fixed time
 
 				; detect stack boost time
-				pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-275 "|" windowY+4*windowHeight//10 "|550|220")
-				Loop 1 {
-					if (Gdip_ImageSearch(pBMScreen, bitmaps["stickerstackdigits"][")"], &pos, 275, , , 45, 20) = 1) {
-						x := SubStr(pos, 1, InStr(pos, ",")-1)
-						(digits := Map()).Default := ""
-						Loop 10 {
-							n := 10-A_Index
-							Gdip_ImageSearch(pBMScreen, bitmaps["stickerstackdigits"][n], &pos, x, , , 45, 20, , , 4, , "`n")
-							Loop Parse pos, "`n"
-								if (A_Index & 1)
-									digits[Integer(A_LoopField)] := n
-						}
-
-						num := ""
-						for x,y in digits
-							num .= y
-
-						if ((StrLen(num) = 4) && (SubStr(num, 4) = "0")) { ; check valid time before updating
-							nm_setStatus("Detected", "Stack Boost Time: " hmsFromSeconds(time := 60 * SubStr(num, 1, 2) + SubStr(num, 3)))
-							if (StickerStackMode = 0)
-								StickerStackTimer := time
-							break
-						}
-					}
+				bitmapX := windowX + (windowWidth // 2) - bitmapWidth
+				bitmapY := windowY + ((4 * windowHeight) // 10)
+				pBMScreen := Gdip_BitmapFromScreen(bitmapX "|" bitmapY "|" (bitmapWidth * 2) "|220")
+				pBMTimer := Gdip_CloneBitmapArea(pBMScreen, bitmapWidth, 0, bitmapWidth, bitmapHeight)
+				pBMNew := Gdip_ResizeBitmap(pBMTimer, bitmapWidth * 10, bitmapHeight * 10, HighQuality)
+				try result := OCREngine.ReadFromGpBitmap(pBMNew,, true)
+				catch {
 					nm_setStatus("Error", "Unable to detect Stack Boost time!")
+				} else {
+					if RegExMatch(result, "\((\d:)?\d\d:\d0", &match) {
+						hms := StrSplit(StrReplace(StrReplace(SubStr(result, match.Pos, match.Len), "("), ")"), ":")
+						time := 0
+						for numbers in hms
+							time += numbers * (60 ** (hms.Length - A_Index))
+						nm_setStatus("Detected", "Stack Boost Time: " hmsFromSeconds(time))
+						if StickerStackMode = 0
+							StickerStackTimer := time
+					} else {
+						nm_setStatus("Error", "Unable to detect Stack Boost time!")
+					}
+				} finally {
+					Gdip_DisposeImage(pBMTimer)
+					Gdip_DisposeImage(pBMNew)
 				}
 
 				; check if sticker is available to donate
@@ -14655,6 +14553,7 @@ nm_StickerStack(){
 					nm_setStatus("Stacking", stack := "Tickets")
 					MouseMove windowX+windowWidth//2+105, windowY+4*windowHeight//10-78 ; select tickets
 				} else { ; StickerStackItem = "Sticker", and nosticker was found or error
+					Gdip_DisposeImage(pBMScreen)
 					nm_setStatus("Error", "No Stickers left to stack!`nSticker Stack has been disabled.")
 					StickerStackCheck := 0
 					Sleep 500
@@ -14671,11 +14570,22 @@ nm_StickerStack(){
 				loop 16 {
 					sleep 250
 					pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-250 "|" windowY+windowHeight//2-52 "|500|150")
-					if (Gdip_ImageSearch(pBMScreen, bitmaps["yes"], &pos, , , , , 2, , 2) = 1) {
-						MouseMove windowX+windowWidth//2-250+SubStr(pos, 1, InStr(pos, ",")-1)-50, windowY+windowHeight//2-52+SubStr(pos, InStr(pos, ",")+1)
+					if nm_textPrompt(pBMScreen, "Yes", &outX, &outY) {
+						MouseMove windowX+windowWidth//2-250+outX, windowY+windowHeight//2-52+outY
 						sleep 150
 						Click
 						sleep 100
+						pBMNewScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-250 "|" windowY+windowHeight//2-52 "|500|150")
+						foundYes := nm_textPrompt(pBMNewScreen, "Yes") = true
+						Gdip_DisposeImage(pBMNewScreen)
+						if foundYes {
+							; hardcoded coordinates in case it somehow misses the "Yes" button
+							MouseMove(windowX + windowWidth // 2 - 50, windowY + windowHeight // 2 + 45)
+							sleep 150
+							Click
+							sleep 100
+						}
+
 						; voucher separate for aesthetic
 						if ((++i >= 4) && !InStr(stack, "Skin") && !(stack="Voucher")) { ; Yes/No prompt appeared too many times, assume this is not a regular sticker
 							Gdip_DisposeImage(pBMScreen)
@@ -18275,6 +18185,7 @@ nm_Walk(tiles, MoveKey1, MoveKey2:=0){ ; string form of the function which holds
 }
 nm_createWalk(movement, name:="", vars:="") ; this function generates the 'walk' code and runs it for a given 'movement' (AHK code string), using movespeed correction if 'NewWalk' is enabled and legacy movement otherwise
 {
+	global NewWalk
 	; F13 is used by 'natro_macro.ahk' to tell 'walk' to complete a cycle
 	; F14 is held down by 'walk' to indicate that the cycle is in progress, then released when the cycle is finished
 	; F16 can be used by any script to pause / unpause the walk script, when unpaused it will resume from where it left off
@@ -19851,33 +19762,27 @@ nm_killVB(field) {
  * @returns {{result: found/dead/0}}
  */
 nm_VBCheck() {
-	static LastRan := 0
+	; static LastRan := 0
 	GetRobloxClientPos()
-	offsetY := GetYOffset()
-	if (nowUnix()-LastRan>=40) { ; chat translucent after 3 seconds, text dissapears after 40 seconds
-		if !GetKeyState("F14")
-			nm_OpenChat()
-		else
-			MouseMove(windowX + windowWidth - 22, windowY + offsetY + 60), MouseMove(windowX+350, windowY+offsetY+100)
-		sleep 50
-		LastRan := nowUnix()
+	; offsetY := GetYOffset()
+	; if (nowUnix()-LastRan>=40) { ; chat translucent after 3 seconds, text dissapears after 40 seconds
+	; 	if !GetKeyState("F14")
+	; 		nm_OpenChat()
+	; 	else
+	; 		MouseMove(windowX + windowWidth - 22, windowY + offsetY + 60), MouseMove(windowX+350, windowY+offsetY+100)
+	; 	sleep 50
+	; 	LastRan := nowUnix()
+	; }
+
+	; pBMScreen := Gdip_BitmapFromScreen(windowX + windowWidth - 8 - (windowWidth>=1195 ? 475 : windowWidth/2.5) "|" windowY+offsetY+40 "|" (windowWidth>=1195 ? 475 : windowWidth/2.5) "|" (windowHeight>=1156 ? 334 : windowHeight/3.464))
+    lines := nm_cornerPrompt()
+	for line in lines {
+		if InStr(line.Text, "Vic") && InStr(line.Text, "eated")
+			return { result: VBResults.dead }
+		if InStr(line.Text, "Vic") && InStr(StrReplace(line.Text, "H", "tt"), "attack")
+			return { result: VBResults.found }
 	}
 
-	pBMScreen := Gdip_BitmapFromScreen(windowX + windowWidth - 8 - (windowWidth>=1195 ? 475 : windowWidth/2.5) "|" windowY+offsetY+40 "|" (windowWidth>=1195 ? 475 : windowWidth/2.5) "|" (windowHeight>=1156 ? 334 : windowHeight/3.464))
-    
-	for , bitmap in bitmaps["viciousbee"]["dead"] {
-        if Gdip_ImageSearch(pBMScreen, bitmap,,,,,, 5) {
-            Gdip_DisposeImage(pBMScreen)
-            return { result: VBResults.dead }
-        }
-    }
-    for , bitmap in bitmaps["viciousbee"]["found"] {
-        if Gdip_ImageSearch(pBMScreen, bitmap,,,,,, 5) {
-            Gdip_DisposeImage(pBMScreen)
-            return { result: VBResults.found }
-        }
-    }
-    Gdip_DisposeImage(pBMScreen)
     return { result: 0 }
 }
 ; open roblox chat
@@ -19902,6 +19807,15 @@ nm_openChat(){
         coords := StrSplit(out, ",")
         Click(windowX + 120 + coords[1], windowY + yOffset - 20 + coords[2])
     }
+}
+nm_cornerPrompt() {
+	global OCREngine
+	GetRobloxClientPos()
+	pBMScreen := Gdip_BitmapFromScreen(windowX + (windowWidth - 400) "|" windowY + windowHeight * 2 // 3  "|400|" windowHeight // 3)
+	lines := []
+	try lines := OCREngine.ReadFromGpBitmap(pBMScreen).Lines
+	Gdip_DisposeImage(pBMScreen)
+	return lines
 }
 nm_IncrementStat(stat, amount:=1){ ; //todo: add to Quests/Bugrun when they are rewritten
 	global TotalBossKills, SessionBossKills
@@ -21490,7 +21404,11 @@ nm_Feed(food){
 	nm_Reset(0,0,0,1)
 	nm_setStatus("Feeding", food)
 	;feed
-	nm_InventorySearch(food)
+	pos := nm_InventorySearch(food)
+	if (pos = 0) {
+		nm_setStatus("Missing", food)
+		return 0
+	}
 	hwnd := GetRobloxHWND()
 	offsetY := GetYOffset(hwnd)
 	Loop 10
@@ -21523,27 +21441,28 @@ nm_Feed(food){
 			}
 		}
 
-		if ((Gdip_ImageSearch(pBMScreen, bitmaps[food], &pos, , , 306, , 10, , 5) != 1) || (Gdip_ImageSearch(pBMScreen, bitmaps["feed"], , (54*windowWidth)//100-300, , , , 2, , 2) = 1)) {
+		; removed (Gdip_ImageSearch(pBMScreen, bitmaps[food], &pos, , , 306, , 10, , 5) != 1), should not be needed to work
+		if nm_textPrompt(pBMScreen, "Feed", &posX, &posY) {
 			Gdip_DisposeImage(pBMScreen)
 			break
 		}
 		Gdip_DisposeImage(pBMScreen)
 
-		MouseClickDrag "Left", windowX+30, windowY+SubStr(pos, InStr(pos, ",")+1)+190, windowX+windowWidth//2, windowY+41*windowHeight//100-10*(A_Index-1), 5
+		MouseClickDrag "Left", windowX+pos[1], windowY+pos[2], windowX+windowWidth//2, windowY+41*windowHeight//100-10*(A_Index-1), 5
 		Sleep 500
 	}
 	Loop 20 {
 		Sleep 100
 		pBMScreen := Gdip_BitmapFromScreen(windowX+(54*windowWidth)//100-300 "|" windowY+offsetY+(46*windowHeight)//100-59 "|250|100")
-		if (Gdip_ImageSearch(pBMScreen, bitmaps["feed"], &pos, , , , , 2, , 2) = 1) {
+		if (nm_textPrompt(pBMScreen, "Feed", &posX, &posY)) {
 			Gdip_DisposeImage(pBMScreen)
-			MouseMove windowX+(54*windowWidth)//100-300+SubStr(pos, 1, InStr(pos, ",")-1)+140, windowY+offsetY+(46*windowHeight)//100-59+SubStr(pos, InStr(pos, ",")+1)+5 ; Number
+			MouseMove windowX+(54*windowWidth)//100-300+posX+140, windowY+offsetY+(46*windowHeight)//100-59+posY+5 ; Number
 			Sleep 100
 			Click
 			Sleep 100
 			Send "{Text}100"
 			Sleep 1000
-			MouseMove windowX+(54*windowWidth)//100-300+SubStr(pos, 1, InStr(pos, ",")-1), windowY+offsetY+(46*windowHeight)//100-59+SubStr(pos, InStr(pos, ",")+1) ; Feed
+			MouseMove windowX+(54*windowWidth)//100-300+posX, windowY+offsetY+(46*windowHeight)//100-59+posY ; Feed
 			Sleep 100
 			Click
 			nm_setStatus("Completed", "Feed " food)
@@ -21551,7 +21470,7 @@ nm_Feed(food){
 		} else {
 			Gdip_DisposeImage(pBMScreen)
 			if (A_Index = 20) {
-				MouseMove windowX+(54*windowWidth)//100-300+SubStr(pos, 1, InStr(pos, ",")-1), windowY+offsetY+(46*windowHeight)//100-59+SubStr(pos, InStr(pos, ",")+1)+64 ; Cancel
+				MouseMove windowX+(54*windowWidth)//100-300+posX, windowY+offsetY+(46*windowHeight)//100-59+posY+64 ; Cancel
 				Sleep 100
 				Click
 				nm_setStatus("Failed", "Feed " food)
@@ -23671,6 +23590,23 @@ mp_HarvestPlanter(PlanterIndex) {
 		}
 		return 1
 	}
+}
+
+nm_textPrompt(pBitmap, searchText, &x?, &y?) {
+	global bitmaps
+
+	if !bitmaps.Has(searchText) || !bitmaps[searchText]
+		return false
+
+	loop 8 { ; max allowed variation
+		if Gdip_ImageSearch(pBitmap, bitmaps[searchText], &result, , , , , A_Index - 1) > 0 {
+			pos := StrSplit(result, ",")
+			x := Integer(pos[1]) + 30, y := Integer(pos[2]) + 30
+			return true
+		}
+	}
+
+	return false
 }
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
