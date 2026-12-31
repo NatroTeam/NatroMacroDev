@@ -15,15 +15,16 @@ Feel free to give us a Star on GitHub!
 IMPORTANT:
 Make sure you are only downloading from an official source!
 The only official sources are:
+ - our website (https://natro.dev)
  - our GitHub page (https://github.com/NatroTeam/NatroMacro)
  - our Discord server (https://discord.gg/natromacro)
 
 >>> IGNORE BELOW THIS LINE <<<
 -->
 
-<!-- no official site warning -->
+<!-- official sources warning -->
 > [!CAUTION]
-> We do **not** have a website. The only official place to download Natro Macro is this repository and [discord.gg/natromacro][discord-link].
+> Our only website is [natro.dev][website-link]. The only official places to download Natro Macro are our website, this repository and [discord.gg/natromacro][discord-link].
 
 <div align="center">
 
@@ -35,6 +36,7 @@ The only official sources are:
 <br>
 
 <!-- shields and contents -->
+[![][website-shield]][website-link]
 [![][latest-release-shield]][latest-release-link]
 [![][downloads-shield]][downloads-link]
 [![][discord-shield]][discord-link]
@@ -104,6 +106,8 @@ This project is licensed under [GNU GPL v3.0](./LICENSE.md)
 </details>
 
 <!-- links -->
+[website-shield]: https://img.shields.io/badge/website-natro.dev-faa125?labelColor=black
+[website-link]: https://natro.dev
 [latest-release-shield]: https://img.shields.io/github/v/release/NatroTeam/NatroMacro?logo=github&logoColor=white&labelColor=black&color=faa125
 [latest-release-link]: https://github.com/NatroTeam/NatroMacro/releases/latest
 [downloads-shield]: https://img.shields.io/github/downloads/NatroTeam/NatroMacro/total?label=downloads&labelColor=black&color=40ca53&logo=data:image/svg%2bxml;base64,PHN2ZwogICB2aWV3Qm94PSIwIDAgMjQgMjQiCiAgIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPHBhdGgKICAgICBmaWxsPSIjZmZmIgogICAgIGQ9Ik0gMTIsMC4yMDk2MTUxNSBBIDExLjc5MDM4NSwxMS43OTAzODUgMCAxIDAgMjMuNzkwMzg1LDEyIDExLjc5MDM4NSwxMS43OTAzODUgMCAwIDAgMTIsMC4yMDk2MTUxNSBaIE0gOS4zMDAwMDE5LDkuOTgzODQ0MiAxMC44MjA5NjIsMTEuNTE2NTk0IFYgNC45MjU3NjkxIGggMi4zNTgwNzYgViAxMS41MTY1OTQgTCAxNC42OTk5OTgsOS45OTU2MzQ2IDE2LjM2MjQ0MiwxMS42NTgwNzkgMTIsMTYuMDIwNTIxIDcuNjI1NzY3MiwxMS42NTgwNzkgWiBNIDE2LjcxNjE1NCwxOS4wNzQyMzEgSCA3LjI4Mzg0NjEgdiAtMi4zNTgwNzcgaCA5LjQzMjMwNzkgeiIKICAgICAvPgo8L3N2Zz4K
