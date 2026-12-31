@@ -687,6 +687,7 @@ qs_questVisit(giver, &nextQuest, &nextProgress, completed?) {
 
     retry.Delete(giver)
     nm_setStatus("Starting", nextQuest.Title)
+
     return true
 }
 
@@ -731,6 +732,7 @@ qs_gotoQuestgiver(giver) {
 
             if !dialogue
                 dialogue := "Attempted"
+
             SendInput "{" SC_E " down}"
             Sleep 100
             SendInput "{" SC_E " up}"
@@ -854,34 +856,43 @@ qs_feedPrompt(&feedX?, &feedY?, &inputX?, &amount?, &readOK?) {
 
     readOK := false
     amount := ""
+
     x := windowX + (windowWidth - 500) // 2
     y := windowY + windowHeight // 2 - 75
+    
     pBM := Gdip_BitmapFromScreen(x "|" y "|500|200")
     if pBM <= 1
         return false
+
     try words := OCREngine.ReadFromGpBitmap(pBM).Words
     catch
         return false
     finally
         Gdip_DisposeImage(pBM)
-
+    
     readOK := true
+    
     for word in words {
         if !RegExMatch(word.Text, "i)\bfeed\b")
             continue
 
         feedX := x + Round(word.X + word.Width / 2)
         feedY := y + Round(word.Y + word.Height / 2)
+
         inputX := feedX + 140
         for number in words {
             if !RegExMatch(number.Text, "^\d+$")
                 continue
+
             nx := x + Round(number.X + number.Width / 2)
             ny := y + Round(number.Y + number.Height / 2)
+
             if Abs(nx - inputX) > 50 || Abs(ny - feedY) > word.Height
                 continue
+
             inputX := nx
             amount := number.Text
+            
             break
         }
         return true
