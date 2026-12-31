@@ -13186,9 +13186,29 @@ nm_BlenderRotation() {
 		}
 	}
 }
+nm_PassPrompt(passType, offsetY) {
+	global OCREngine
+	w := Min(windowWidth, Max(400, windowWidth // 3))
+	h := Min(windowHeight - offsetY, Max(125, windowHeight // 6))
+	if !OCREngine || w <= 0 || h <= 0
+		return ""
+
+	pBMScreen := Gdip_BitmapFromScreen(windowX + (windowWidth - w) // 2 "|" windowY + offsetY "|" w "|" h)
+	try text := OCREngine.ReadFromGpBitmap(pBMScreen).Text
+	catch
+		return ""
+	finally Gdip_DisposeImage(pBMScreen)
+
+	if RegExMatch(text, "i)\bYou\s*Already\s*Have\s*[1Il][0O]\s*or\s*More\s*" passType "\s*Passes\b")
+		return "full"
+	if RegExMatch(text, "i)\bFree\s*" passType "\s*Pass\s*Dispenser\s*\(?\s*[\dIlO]{1,2}(?:\s*:\s*[\dIlO]{2}){1,2}\b")
+		return "cooldown"
+
+	return ""
+}
 nm_Ant() { ;collect Ant Pass then do Challenge
 	global AntPassCheck, AntPassBuyCheck, AntPassAction, QuestAnt, LastAntPass
-	static AntPassNum:=2
+	static AntPassNum := 2
 
 	if(((AntPassCheck && ((AntPassNum<10) || (AntPassAction="challenge"))) && (nowUnix()-LastAntPass>7200)) || (QuestAnt && ((AntPassNum>0) || (AntPassBuyCheck = 1)))){ ;2 hours OR ant quest
 		Loop 2 {
@@ -13213,19 +13233,16 @@ nm_Ant() { ;collect Ant Pass then do Challenge
 				break
 			}
 			else {
-				pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-200 "|" windowY+offsetY "|400|125")
-				if (Gdip_ImageSearch(pBMScreen, bitmaps["passfull"], , , , , , 2, , 2) = 1) {
+				prompt := nm_PassPrompt("Ant", offsetY)
+				if (prompt = "full") {
 					(AntPassNum < 10) && nm_setStatus("Confirmed", "10/10 Ant Passes")
 					AntPassNum:=10
-					Gdip_DisposeImage(pBMScreen)
 					break
 				}
-				if (Gdip_ImageSearch(pBMScreen, bitmaps["passcooldown"], , , , , , 2, , 2) = 1) {
+				if (prompt = "cooldown") {
 					updateConfig()
-					Gdip_DisposeImage(pBMScreen)
 					break
 				}
-				Gdip_DisposeImage(pBMScreen)
 			}
 		}
 
@@ -13356,19 +13373,16 @@ nm_RoboPass(){
 				break
 			}
 			else {
-				pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2-200 "|" windowY+offsetY "|400|125")
-				if (Gdip_ImageSearch(pBMScreen, bitmaps["passfull"], , , , , , 2, , 2) = 1) {
+				prompt := nm_PassPrompt("Robo", offsetY)
+				if (prompt = "full") {
 					(RoboPassNum < 10) && nm_setStatus("Confirmed", "10/10 Robo Passes")
 					RoboPassNum:=10
-					Gdip_DisposeImage(pBMScreen)
 					break
 				}
-				if (Gdip_ImageSearch(pBMScreen, bitmaps["passcooldown"], , , , , , 2, , 2) = 1) {
+				if (prompt = "cooldown") {
 					updateConfig()
-					Gdip_DisposeImage(pBMScreen)
 					break
 				}
-				Gdip_DisposeImage(pBMScreen)
 			}
 		}
 	}
