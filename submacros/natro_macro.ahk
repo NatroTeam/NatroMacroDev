@@ -25,6 +25,7 @@ You should have received a copy of the license along with Natro Macro. If not, p
 #Include "%A_ScriptDir%\..\lib"
 #Include "Gdip_All.ahk"
 #Include "Gdip_ImageSearch.ahk"
+#Include "DigitDetection.ahk"
 #Include "JSON.ahk"
 #Include "Roblox.ahk"
 #Include "DurationFromSeconds.ahk"
@@ -14959,9 +14960,9 @@ nm_fieldBoostCheck(fieldName, variant:=0){
 	loop Floor(windowWidth/38) ; flooring because you won't have half of an icon
 	{ 
 		ico:=(A_Index-1)*38
-		if (Gdip_ImageSearch(pBMScreen, bitmaps["boost"][StrReplace(fieldName, " ") variant],,ico,,ico+38,,(variant=1 || variant=0) ? 35 : 50)) ; testing tighter variation
+		if (Gdip_ImageSearch(pBMScreen, bitmaps["boost"][StrReplace(fieldName, " ") variant],,ico,,ico+38,,(variant=1 || variant=0) ? 35 : 50) = 1) ; testing tighter variation
 		{ ; check with original 30 not 35
-			p:=PixelGetColor(ico+windowX, windowY+GetYOffset(hwnd)+73)
+			p := Gdip_GetPixel(pBMScreen, ico, 37)
 			if ((p & 0xFF0000 >= 0xa60000) && (p & 0xFF0000 <= 0xcf0000)) ; a6b2b8-blackBG|cfdbe1-whiteBG
 			&& ((p & 0x00FF00 >= 0x00b200) && (p & 0x00FF00 <= 0x00db00))
 			&& ((p & 0x0000FF >= 0x0000b8) && (p & 0x0000FF <= 0x0000e1))
@@ -14970,8 +14971,14 @@ nm_fieldBoostCheck(fieldName, variant:=0){
 				&& ((p & 0x00FF00 >= 0x00a400) && (p & 0x00FF00 <= 0x00cd00))
 				&& ((p & 0x0000FF >= 0x00003a) && (p & 0x0000FF <= 0x000063)) 
 				{
+					stacks := 1
+					if !variant {
+						if !DigitDetection.dll
+							DigitDetection.init(A_ScriptDir "\..\lib\digit_detection32.dll")
+						stacks := DigitDetection.ReadMultiplier(pBMScreen, ico, 12, 38, 26)
+					}
 					Gdip_DisposeImage(pBMScreen)
-					return 1 ; booster
+					return stacks && stacks <= 5 ? stacks : 1
 				}	
 		}
 	}
@@ -15000,16 +15007,14 @@ nm_fieldBoostBooster(){
 	}
 	Sleep 5000
 	;check if gathering field was boosted
-	if(nm_fieldBoostCheck(CurrentField)) {
+	if (stacks := nm_fieldBoostCheck(CurrentField)) {
 		nm_setStatus(0, "Field was Boosted: Booster")
 		FieldLastBoosted:=nowUnix()
 		FieldLastBoostedBy:=boosterName
 		IniWrite FieldLastBoosted, "settings\nm_config.ini", "Boost", "FieldLastBoosted"
 		IniWrite FieldLastBoostedBy, "settings\nm_config.ini", "Boost", "FieldLastBoostedBy"
-		FieldBoostStacks:=FieldBoostStacks+FieldBooster[StrLower(CurrentField)].stacks
+		FieldBoostStacks := stacks
 		IniWrite FieldBoostStacks, "settings\nm_config.ini", "Boost", "FieldBoostStacks"
-		if(FieldBoostStacks>4)
-			return
 	}
 	;determine next boost item
 	;is it dice?
@@ -15041,7 +15046,7 @@ nm_fieldBoostDice(){
 		if ePrompt
 			return
 	}
-	if(not nm_fieldBoostCheck(CurrentField)) {
+	if !(stacks := nm_fieldBoostCheck(CurrentField)) {
 		send "{sc00" AFBDiceHotbar+1 "}"
 		AFBdiceUsed:=AFBdiceUsed+1
 		IniWrite AFBdiceUsed, "settings\nm_config.ini", "Boost", "AFBdiceUsed"
@@ -15058,12 +15063,10 @@ nm_fieldBoostDice(){
 	} else {
 		AFBrollingDice:=0
 		nm_setStatus(0, "Field was Boosted: Dice")
-		if(FieldLastBoostedBy!="dice" || FieldBoostStacks=0) {
-			FieldBoostStacks:=FieldBoostStacks+1
-			FieldLastBoostedBy:="dice"
-			IniWrite FieldLastBoostedBy, "settings\nm_config.ini", "Boost", "FieldLastBoostedBy"
-			IniWrite FieldBoostStacks, "settings\nm_config.ini", "Boost", "FieldBoostStacks"
-		}
+		FieldBoostStacks := stacks
+		FieldLastBoostedBy := "dice"
+		IniWrite FieldLastBoostedBy, "settings\nm_config.ini", "Boost", "FieldLastBoostedBy"
+		IniWrite FieldBoostStacks, "settings\nm_config.ini", "Boost", "FieldBoostStacks"
 		FieldLastBoosted:=nowUnix()
 		IniWrite FieldLastBoosted, "settings\nm_config.ini", "Boost", "FieldLastBoosted"
 		;determine next boost item
@@ -15105,7 +15108,7 @@ nm_fieldBoostGlitter(){
 	send "{sc00" AFBGlitterHotbar+1 "}"
 	Sleep 2000
 	;check if gathering field was boosted
-	if(nm_fieldBoostCheck(CurrentField)) {
+	if (stacks := nm_fieldBoostCheck(CurrentField)) {
 		nm_setStatus(0, "Field was Boosted: Glitter")
 		AFBglitterUsed:=AFBglitterUsed+1
 		IniWrite AFBglitterUsed, "settings\nm_config.ini", "Boost", "AFBglitterUsed"
@@ -15123,7 +15126,7 @@ nm_fieldBoostGlitter(){
 		FieldLastBoostedBy:="glitter"
 		IniWrite FieldLastBoosted, "settings\nm_config.ini", "Boost", "FieldLastBoosted"
 		IniWrite FieldLastBoostedBy, "settings\nm_config.ini", "Boost", "FieldLastBoostedBy"
-		FieldBoostStacks:=FieldBoostStacks+1
+		FieldBoostStacks := stacks
 		IniWrite FieldBoostStacks, "settings\nm_config.ini", "Boost", "FieldBoostStacks"
 		;determine next boost item
 		;is it booster?

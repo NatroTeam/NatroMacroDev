@@ -17,6 +17,7 @@ You should have received a copy of the license along with Natro Macro. If not, p
 #Include "%A_ScriptDir%\..\lib"
 #Include "Gdip_All.ahk"
 #Include "Gdip_ImageSearch.ahk"
+#Include "DigitDetection.ahk"
 #Include "Roblox.ahk"
 #Include "DurationFromSeconds.ahk"
 #Include "nowUnix.ahk"
@@ -47,7 +48,7 @@ Gdip_SetInterpolationMode(G, 7)
 ; store buff icons for drawing
 (buff_bitmaps := Map()).CaseSense := 0
 (bitmaps := Map()).CaseSense := 0
-buff_characters := Map()
+DigitDetection.init(A_ScriptDir "\..\lib\digit_detection64.dll")
 
 #Include "%A_ScriptDir%\..\nm_image_assets\offset\bitmaps.ahk"
 #Include "%A_ScriptDir%\..\nm_image_assets\statmonitor\bitmaps.ahk"
@@ -74,6 +75,9 @@ honey_12h[180] := start_honey
 
 
 ; BUFF MONITORING
+buff_caps := Map("redboost", 15, "blueboost", 15, "whiteboost", 14, "focus", 13
+	, "haste", 12, "honeymark", 5, "pollenmark", 5, "bombcombo", 11)
+
 ; buff_values format: buff:{time_coefficient:value}
 (buff_values := Map()).CaseSense := 0
 for v in ["haste","melody","redboost","blueboost","whiteboost","focus","bombcombo","balloonaura","clock","jbshare","babylove","inspire","bear","pollenmark","honeymark","festivemark","popstar","comforting","motivating","satisfying","refreshing","invigorating","blessing","bloat","guiding","mondo","reindeerfetch","tideblessing"]
@@ -384,7 +388,7 @@ Loop
 ********************************************************************************************/
 DetectBuffs()
 {
-	global buff_values, buff_characters, buff_bitmaps
+	global buff_values, buff_bitmaps
 
 	; set time value
 	time_value := (60*A_Min+A_Sec)//6
@@ -421,7 +425,7 @@ DetectBuffs()
 		}
 	}
 
-	; basic x1-x10
+	; basic
 	for v in ["focus","bombcombo","balloonaura","clock","honeymark","pollenmark","reindeerfetch"]
 	{
 		if (Gdip_ImageSearch(pBMArea, buff_bitmaps["pBM" v], &list, , InStr(v, "mark") ? 20 : 30, , 50, InStr(v, "mark") ? 6 : 0, , 7) != 1)
@@ -432,16 +436,7 @@ DetectBuffs()
 
 		x := SubStr(list, 1, InStr(list, ",")-1)
 
-		Loop 9
-		{
-			if (Gdip_ImageSearch(pBMArea, buff_characters[10-A_Index], , x-20, 15, x, 50) = 1)
-			{
-				buff_values[v][i] := (A_Index = 9) ? 10 : 10 - A_Index
-				break
-			}
-			if (A_Index = 9)
-				buff_values[v][i] := 1
-		}
+		buff_values[v][i] := ReadBuffStacks(pBMArea, x, buff_caps.Get(v, 10))
 	}
 
 	; mondo
@@ -455,16 +450,7 @@ DetectBuffs()
 
 		x := SubStr(list, 1, InStr(list, ",")-1)
 
-		Loop 9
-		{
-			if (Gdip_ImageSearch(pBMArea, buff_characters[10-A_Index], , x+16, 20, x+36, 46) = 1)
-			{
-				buff_values[v][i] := (A_Index = 9) ? 10 : 10 - A_Index
-				break
-			}
-			if (A_Index = 9)
-				buff_values[v][i] := 1
-		}
+		buff_values[v][i] := ReadBuffStacks(pBMArea, x)
 	}
 
 	; melody / haste
@@ -479,29 +465,18 @@ DetectBuffs()
 		if ((s := Gdip_ImageSearch(pBMArea, buff_bitmaps["pBMMelody"], , x+2, 15, x+34, 40, 12)) != 1)
 		{
 			if !buff_values["haste"].Has(i)
-			{
-				Loop 9
-				{
-					if (Gdip_ImageSearch(pBMArea, buff_characters[10-A_Index], , x+6, 15, x+44, 50) = 1)
-					{
-						buff_values["haste"][i] := (A_Index = 9) ? 10 : 10 - A_Index
-						break
-					}
-					if (A_Index = 9)
-						buff_values["haste"][i] := 1
-				}
-			}
+				buff_values["haste"][i] := ReadBuffStacks(pBMArea, x, buff_caps["haste"])
 		}
 		else if (s = 1)
 			buff_values["melody"][i] := 1
 
-		x += 44
+		x += 38
 	}
 	for v in ["melody","haste"]
 		if !buff_values[v].Has(i)
 			buff_values[v][i] := 0
 
-	; colour boost x1-x10
+	; colour boost
 	x := windowWidth
 	Loop 3
 	{
@@ -522,16 +497,7 @@ DetectBuffs()
 		Gdip_DisposeImage(pBMPxRed), Gdip_DisposeImage(pBMPxBlue)
 
 		; find stack number
-		Loop 9
-		{
-			if Gdip_ImageSearch(pBMArea, buff_characters[10-A_Index], , x-20, 15, x, 50)
-			{
-				buff_values[v][i] := (A_Index = 9) ? 10 : 10 - A_Index
-				break
-			}
-			if (A_Index = 9)
-				buff_values[v][i] := 1
-		}
+		buff_values[v][i] := ReadBuffStacks(pBMArea, x, buff_caps[v])
 
 		x -= 2*y-53 ; take away width of buff square to prevent duplication
 	}
@@ -555,38 +521,7 @@ DetectBuffs()
 
 		x := SubStr(list, 1, InStr(list, ",")-1)
 
-		(digits := Map()).Default := ""
-
-		Loop 10
-		{
-			n := 10-A_Index
-			if ((n = 1) || (n = 3))
-				continue
-			Gdip_ImageSearch(pBMArea, buff_characters[n], &list:="", ((v = "blessing") ? x+8 : x-20), 15, ((v = "blessing") ? x+36 : x), 50, 1, , 5, 5, , "`n")
-			Loop Parse list, "`n"
-				if (A_Index & 1)
-					digits[Integer(A_LoopField)] := n
-		}
-
-		for m,n in [1,3]
-		{
-			Gdip_ImageSearch(pBMArea, buff_characters[n], &list:="", ((v = "blessing") ? x+8 : x-20), 15, ((v = "blessing") ? x+36 : x), 50, 1, , 5, 5, , "`n")
-			Loop Parse list, "`n"
-			{
-				if (A_Index & 1)
-				{
-					if (((n = 1) && (digits[A_LoopField - 5] = 4)) || ((n = 3) && (digits[A_LoopField - 1] = 8)))
-						continue
-					digits[Integer(A_LoopField)] := n
-				}
-			}
-		}
-
-		num := ""
-		for x,y in digits
-			num .= y
-
-		buff_values[v][i] := num ? Min(num, (v = "inspire" ? 50 : 100)) : 1
+		buff_values[v][i] := ReadBuffStacks(pBMArea, x, v = "inspire" ? 50 : 100)
 	}
 
 	; scaled
@@ -638,6 +573,23 @@ DetectBuffs()
 	; clean up and return
 	Gdip_DisposeImage(pBMArea)
 	return str
+}
+
+/**
+ * 
+ * @description: returns the digit in the buffs stack.
+ * @param {Ptr} pBMArea pBitmap in which the digits are contained
+ * @param {Integer} cap the maximum allowed detection. 10 default, more allowed
+ * because combos allow for higher stacks for select buffs.
+ * @param {Integer} x buff bitmap found at
+ * @author ninjubaer
+ * @returns {Integer} stack
+ */
+ReadBuffStacks(pBMArea, x, cap := 10)
+{
+	x := x // 38 * 38
+	stacks := DigitDetection.ReadMultiplier(pBMArea, x, 18, Min(38, windowWidth - x), 26)
+	return (IsInteger(stacks) && stacks >= 1 && stacks <= cap) ? Integer(stacks) : 1
 }
 
 /********************************************************************
@@ -814,6 +766,10 @@ SendHourlyReport()
 		Loop 7
 			Gdip_TextToGraphics(G, %v%[A_Index], "s30 Center Bold cffffffff x" graph_regions[k][1]+graph_regions[k][3]*(A_Index-1)//6 " y" graph_regions[k][2]+graph_regions[k][4]+14, "Segoe UI")
 
+	buff_peaks := Map()
+	for k in buff_caps
+		buff_peaks[k] := buff_values[k].Count ? maxX(buff_values[k]) : 0
+
 	; draw graphs
 	for k,v in graph_regions
 	{
@@ -932,7 +888,8 @@ SendHourlyReport()
 
 
 			case "boost":
-			Gdip_TextToGraphics(G, "x0-10", "s44 Center Bold cffffffff x" v[1]-190 " y" v[2]+190, "Segoe UI")
+			max_buff := Max(buff_peaks["whiteboost"], buff_peaks["redboost"], buff_peaks["blueboost"])
+			Gdip_TextToGraphics(G, max_buff ? "x0-" max_buff : "x0", "s44 Center Bold cffffffff x" v[1]-190 " y" v[2]+190, "Segoe UI")
 
 			Loop 3
 			{
@@ -964,13 +921,16 @@ SendHourlyReport()
 					: (i = "redboost") ? 0xffe46156
 					: 0xff56a4e4
 
-				pBrush := Gdip_BrushCreateSolid(color), Gdip_TextToGraphics(G, "x" . (count ? Round(total/count, 3) : "0.000"), "s32 Center Bold c" pBrush " x" v[1]-190 " y" v[2]+(72-36*A_Index), "Segoe UI"), Gdip_DeleteBrush(pBrush)
+				pBrush := Gdip_BrushCreateSolid(color)
+				average := count ? Round(total/count, 3) : "0.000"
+				Gdip_TextToGraphics(G, "x" average "  Max " buff_peaks[i], "s28 Center Bold c" pBrush " x" v[1]-190 " y" v[2]+(78-34*A_Index), "Segoe UI")
+				Gdip_DeleteBrush(pBrush)
 
 				points := []
 
 				buff_values[i].__Enum().Call(&x), points.Push([4+v[3]*x/600, 4+v[4]])
 				for x,y in buff_values[i]
-					points.Push([4+v[3]*(max_x := x)/600, 4+v[4]-((y <= 10) ? (y/10)*(v[4]) : 10)])
+					points.Push([4+v[3]*(max_x := x)/600, 4+v[4]-(max_buff ? y*v[4]/max_buff : 0)])
 				points.Push([4+v[3]*max_x/600, 4+v[4]])
 
 				if (points.Length > 2)
@@ -993,9 +953,12 @@ SendHourlyReport()
 				: (k = "pollenmark") ? 0xffffe994
 				: 0xff8f4eb4
 
+			max_buff := buff_peaks.Get(k, 3)
+			Gdip_TextToGraphics(G, "x" max_buff, "s32 Center Bold cffffffff x" v[1]-98 " y" v[2]+38, "Segoe UI")
 			pBrush := Gdip_BrushCreateSolid(color-0x60000000)
 			for x,y in buff_values[k]
-				(y && y < 4 && y > 0) && Gdip_FillRectangle(G_Graph, pBrush, 4+v[3]*x//600, 4+v[4]*(3-y)//3, 6, v[4]*y//3)
+				if (y > 0 && y <= max_buff)
+					Gdip_FillRectangle(G_Graph, pBrush, 4+v[3]*x//600, 4+v[4]*(max_buff-y)//max_buff, 6, v[4]*y//max_buff)
 			Gdip_DeleteBrush(pBrush)
 
 
@@ -1021,8 +984,8 @@ SendHourlyReport()
 
 
 			default:
-			max_buff := (k = "inspire") ? Max(ceil(maxX(buff_values[k])/5)*5, 5) : 10
-			Gdip_TextToGraphics(G, "x0-" max_buff, "s44 Center Bold cffffffff x" v[1]-190 " y" v[2]+190, "Segoe UI")
+			max_buff := (k = "inspire") ? Max(ceil(maxX(buff_values[k])/5)*5, 5) : buff_peaks.Get(k, 10)
+			Gdip_TextToGraphics(G, max_buff ? "x0-" max_buff : "x0", "s44 Center Bold cffffffff x" v[1]-190 " y" v[2]+190, "Segoe UI")
 
 			total := 0
 			count := 0
@@ -1058,7 +1021,7 @@ SendHourlyReport()
 
 			buff_values[k].__Enum().Call(&x), points.Push([4+v[3]*x/600, 4+v[4]])
 			for x,y in buff_values[k]
-				points.Push([4+v[3]*(max_x := x)/600, 4+v[4]-(y/max_buff)*(v[4])])
+				points.Push([4+v[3]*(max_x := x)/600, 4+v[4]-(max_buff ? y*v[4]/max_buff : 0)])
 			points.Push([4+v[3]*max_x/600, 4+v[4]])
 
 			if (points.Length > 2)
