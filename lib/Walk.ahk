@@ -24,7 +24,6 @@ offsetY := 0
 
 DigitDetection.init()
 
-
 Walk(n, hasteCap:=0)
 {
 	;hasteCap values > 0 will cause all haste values lower than it to be treated as no haste but haste values above it will be treated as the cap value.

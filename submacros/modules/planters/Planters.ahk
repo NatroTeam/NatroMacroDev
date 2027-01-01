@@ -13,6 +13,8 @@ You should have received a copy of the license along with Natro Macro. If not, p
 */
 
 ; @Note This file is used for UNIFIED functions between AutoPlanters and ManualPlanters.
+#Include "AutoPlanters.ahk"
+#Include "ManualPlanters.ahk"
 
 global PlanterEstPercent1, PlanterEstPercent2, PlanterEstPercent3
 global PlanterNectar1, PlanterNectar2, PlanterNectar3
