@@ -2605,6 +2605,7 @@ nm_sendHeartbeat(*)
 }
 
 nm_sendItemPicture(wParam, lParam,*) {
+	static mask := 0xffff, shiftOffset := 16
 	critical
 	switch wParam {
 		case 0:
@@ -2613,12 +2614,12 @@ nm_sendItemPicture(wParam, lParam,*) {
 					discord.SendEmbed("No Roblox window found!", 16711731)
 				case 1:
 					discord.SendEmbed("Item was not found.", 16711731)
-				case 2:
-					discord.SendEmbed("Can't open inventory!", 16711731)
+				; case 2:
+				; 	discord.SendEmbed("Can't open inventory!", 16711731)
 			}
 		default:
 			GetRobloxClientPos()
-			discord.SendEmbed("Item Found!", 5066239, , (pBMScreen := Gdip_BitmapFromScreen(windowX "|" wParam "|306|97")))
+			discord.SendEmbed("Item Found!", 5066239, , (pBMScreen := Gdip_BitmapFromScreen(wParam & mask "|" wParam >> shiftOffset "|69|69")))
 			Gdip_DisposeImage(pBMScreen)
 	}
 }

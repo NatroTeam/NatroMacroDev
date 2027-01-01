@@ -7815,13 +7815,13 @@ nm_BasicEggHatcher(*)
 				break
 			continue
 		}
-		if ((pos := (A_Index = 1) ? nm_InventorySearch("basicegg", "up", , , , 70) : (rj = 1) ? nm_InventorySearch("royaljelly", "down", , , 0, 7) : nm_InventorySearch("basicegg", "up", , , 0, 7)) = 0)
+		if ((pos := (A_Index = 1) ? nm_InventorySearch("basicegg") : (rj = 1) ? nm_InventorySearch("royaljelly") : nm_InventorySearch("basicegg")) = 0)
 		{
 			MsgBox "You ran out of " ((rj = 1) ? "Royal Jellies!" : "Basic Eggs!"), "Basic Bee Replacement Program", 0x40010
 			break
 		}
 		GetRobloxClientPos(hwnd)
-		SendEvent "{Click " windowX+pos[1] " " windowY+pos[2] " 0}"
+		SendEvent "{Click " pos[1] " " pos[2] " 0}"
 		Send "{Click Down}"
 		Sleep 100
 		SendEvent "{Click " beeX " " beeY " 0}"
@@ -12018,8 +12018,9 @@ nm_AmuletPrompt(decision:=0, type:=0, *){
 }
 nm_FindItem(chosenItem, *) {
 	global shiftLockEnabled, bitmaps
+	static shiftOffset := A_PtrSize * 4
 	#Include "%A_ScriptDir%\..\lib\data\ItemArray.ahk"
-	GetRobloxClientPos()
+
 	DetectHiddenWindows 1
 	if windowWidth == 0 {
 		if WinExist("Status.ahk ahk_class AutoHotkey")
@@ -12028,55 +12029,17 @@ nm_FindItem(chosenItem, *) {
 		return 0
 	}
 	Prev_ShiftLock := ShiftLockEnabled
-	yOffset := GetYOffset()
 	nm_setShiftLock(0)
-	ActivateRoblox()
-	if (nm_OpenMenu("itemmenu") = 0) {
-		if WinExist("Status.ahk ahk_class AutoHotkey")
-			SendMessage 0x5559,, 2
-		DetectHiddenWindows 0
-		nm_setShiftLock(Prev_ShiftLock)
-		return 0
-	}
-	MouseMove windowX+46, windowY+yOffset+219
-	itemCoords := false
-	Loop 60 {
-		pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+150 "|306|" windowHeight-300)
-		try result := OCREngine.ReadFromGpBitmap(pBMScreen)
-		catch {
-			continue
-		} else {
-			for line in result.Lines {
-				for query in InventoryQueries[items[chosenitem]] {
-					if InStr(line.Text, query) > 0 {
-						posY := line.Y
-						itemCoords := true
-						break 3
-					}
-				}
-			}
-			for i, item in items {
-				for line in result.Lines {
-					for query in InventoryQueries[item] {
-						if InStr(line.Text, query) > 0 {
-							Send "{Wheel" (i > chosenItem ? "Up" : "Down") " 1}"
-							break 3
-						}
-					}
-				}
-				if A_Index = items.Length
-					Send "{WheelUp 1}"
-			}
-		} finally {
-			Gdip_DisposeImage(pBMScreen)
-		}
-		sleep 300
-	}
+	pos := nm_InventorySearch(items[chosenItem])
 	DetectHiddenWindows 1
-	if !itemCoords
+	if pos is Array {
+		xCoord := pos[1] - 40
+		yCoord := pos[2] - 40
+		coordinates := (yCoord << shiftOffset) | xCoord
+		WinExist("Status.ahk ahk_class AutoHotkey") ? SendMessage(0x5559, coordinates, , , , , , , 2000) : ""
+	} else {
 		WinExist("Status.ahk ahk_class AutoHotkey") ? SendMessage(0x5559, 0, 1, , , , , , 2000) : ""
-	else
-		WinExist("Status.ahk ahk_class AutoHotkey") ? SendMessage(0x5559, Round(posY)+windowY+140, , , , , , , 2000) : ""
+	}
 	sleep 1000
 	DetectHiddenWindows 0
 	nm_OpenMenu()
@@ -12893,11 +12856,11 @@ nm_GlueDis(){
 				nm_OpenMenu()
 				continue
 			}
-			MouseMove windowX+gumdropPos[1], windowY+gumdropPos[2]
+			MouseMove gumdropPos[1], gumdropPos[2]
 			KeyWait "F14", "T120 L"
 			nm_endWalk()
 
-			MouseClickDrag "Left", windowX+gumdropPos[1], windowY+gumdropPos[2], windowX+(windowWidth//2), windowY+(windowHeight//2), 5
+			MouseClickDrag "Left", gumdropPos[1], gumdropPos[2], windowX+(windowWidth//2), windowY+(windowHeight//2), 5
 			;close inventory
 			nm_OpenMenu()
 			Sleep 500

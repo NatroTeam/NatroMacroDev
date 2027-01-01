@@ -1,114 +1,123 @@
-﻿nm_InventorySearch(item, direction:="down", prescroll:=0, prescrolldir:="", scrolltoend:=1, max:=70, &unread?){ ;~ item: string of item; direction: down or up; prescroll: number of scrolls before direction switch; prescrolldir: direction to prescroll, set blank for same as direction; scrolltoend: set 0 to omit scrolling to top/bottom after prescrolls; max: number of scrolls in total; unread: true if the inventory could not be read, so 0 does not mean "not owned"
-	global bitmaps
-	static hRoblox:=0, l:=0, itemClickOffset:=35
-	unread := true
+﻿/**
+ * Searches for an item in the inventory
+ * @param item The item to search for
+ * @param unread Is true if the function returned false because it did not find the item. Is false if it returned false for other reasons
+ * @returns {Integer | Array} The position of the found item relative to the screen
+ */
+nm_InventorySearch(item, &unread?) {
+	static itemDragOffset := 20
+	unread := false, offsetY := GetYOffset(, &fail)
+	if fail || !InventoryQueries.Has(item)
+		return false
 
 	nm_OpenMenu("itemmenu")
+	MouseMove(windowX + 50, windowY + offsetY + 300)
+	loop 100 {
+		Send("{WheelUp}")
+		Sleep(25)
+	}
 
-	; detect inventory end for current hwnd
-	if (hwnd := GetRobloxHWND())
-	{
-		if (hwnd != hRoblox)
-		{
-			ActivateRoblox()
-			offsetY := GetYOffset(hwnd)
-			GetRobloxClientPos(hwnd)
-			pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+150 "|306|" windowHeight-offsetY-150)
+	pBMGridCheck := Gdip_BitmapFromScreen(windowX "|" windowY + offsetY + 150 "|306|150")
+	gridDisabled := Gdip_ImageSearch(pBMGridCheck, bitmaps["gridDisabled"], &gridCheckPos,,,,, 5) > 0
+	gridEnabled := Gdip_ImageSearch(pBMGridCheck, bitmaps["gridEnabled"],,,,, 5) > 0
+	Gdip_DisposeImage(pBMGridCheck)
+	if gridDisabled && !gridEnabled {
+		gridCheckPos := StrSplit(gridCheckPos, ",")
+		MouseClick("Left", windowX + gridCheckPos[1], windowY + offsetY + 150 + gridCheckPos[2])
+	}
+	ClickInventoryButton(bitmaps["closeSearch"])
+	if !ClickInventoryButton(bitmaps["searchIcon"])
+		return false
 
-			Loop 40
-			{
-				if (Gdip_ImageSearch(pBMScreen, bitmaps["item"], &lpos, , , 6, , 2, , 2) = 1)
-				{
-					Gdip_DisposeImage(pBMScreen)
-					l := SubStr(lpos, InStr(lpos, ",")+1)-60 ; image 20px, item 80px => y+20-80 = y-60
-					hRoblox := hwnd
-					break
-				}
-				else
-				{
-					if (A_Index = 40)
-					{
-						Gdip_DisposeImage(pBMScreen)
-						return 0
-					}
-					else
-					{
-						Sleep 50
-						Gdip_DisposeImage(pBMScreen)
-						pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+150 "|306|" windowHeight-offsetY-150)
-					}
-				}
-			}
+	SendText(InventoryQueries[item])
+	Sleep(250)
+	start := A_TickCount, foundPosition := false
+	while A_TickCount - start <= 2000 {
+		if FindSearchBorder(offsetY, &posX, &posY) {
+			foundPosition := [posX + windowX + itemDragOffset, posY + windowY + offsetY + 260 + itemDragOffset]
+			break
 		}
 	}
-	else
-		return 0 ; no roblox
-	offsetY := GetYOffset(hwnd)
+	
+	ClickInventoryButton(bitmaps["closeSearch"])
+	unread := foundPosition = false
+	return foundPosition
 
-	; search inventory
-	Loop max
-	{
-		ActivateRoblox()
-		GetRobloxClientPos(hwnd)
-		pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+150 "|306|" l)
-
-		; wait for red vignette effect to disappear
-		Loop 40
-		{
-			if (Gdip_ImageSearch(pBMScreen, bitmaps["item"], , , , 6, , 2) = 1)
-				break
-			else
-			{
-				if (A_Index = 40)
-				{
-					Gdip_DisposeImage(pBMScreen)
-					return 0
-				}
-				else
-				{
-					Sleep 50
-					Gdip_DisposeImage(pBMScreen)
-					pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY+offsetY+150 "|306|" l)
-				}
-			}
+	ClickInventoryButton(needleBitmap) {
+		pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY + offsetY + 150 "|306|150")
+		found := Gdip_ImageSearch(pBMScreen, needleBitmap, &pos,,,,, 10) > 0
+		Gdip_DisposeImage(pBMScreen)
+		if found {
+			pos := StrSplit(pos, ",")
+			MouseClick("Left", windowX + pos[1], windowY + offsetY + 150 + pos[2])
 		}
+		return found
+	}
 
-		try {
-			result := OCREngine.ReadFromGpBitmap(pBMScreen)
-		} catch {
-			return 0
-		} else {
-			for line in result.Lines {
-				for query in InventoryQueries[item] {
-					if StrLen(line.Text) < 25 && InStr(line.Text, query) > 0 { ; the description of an item can name other items
-						pos := [30, offsetY + 150 + line.Y + itemClickOffset]
-						break 3
+	FindSearchBorder(offsetY, &posX, &posY) {
+		static ImageLockModeRead := 1, inventoryBackground := 0xffeaeeed
+
+		bitmapY := windowY + offsetY + 260
+		bitmapHeight := Min(windowHeight + offsetY + 260, windowHeight - 410)
+		pBMScreen := Gdip_BitmapFromScreen(windowX "|" bitmapY "|306|" bitmapHeight)
+		if Gdip_LockBits(pBMScreen, 0, 0, 306, bitmapHeight, &stride, &scan0, &data, ImageLockModeRead)
+			return false
+
+		found := false
+		rowPtr := scan0
+		loop bitmapHeight - 50 {
+			y := A_Index - 1
+			ptr := rowPtr
+			loop 256 {
+				x := A_Index - 1
+				argb := NumGet(ptr, "uint")
+				if argb = inventoryBackground
+					continue
+				hsv := ARGBToHSV(argb)
+				if HSVInRange(hsv) {
+					widthPtr := heightPtr := ptr
+					foundHorizontalBorder := foundVerticalBorder := true
+					loop 50 {
+						argb := NumGet(widthPtr, "uint")
+						hsv := ARGBToHSV(argb)
+						if !HSVInRange(hsv) || argb = inventoryBackground {
+							foundHorizontalBorder := false
+							break
+						}
+						widthPtr += 4
+					}
+					loop 50 {
+						argb := NumGet(heightPtr, "uint")
+						hsv := ARGBToHSV(argb)
+						if !HSVInRange(hsv) || argb = inventoryBackground {
+							foundVerticalBorder := false
+							break
+						}
+						heightPtr += stride
+					}
+
+					if foundHorizontalBorder && foundVerticalBorder {
+						posX := x + 20, posY := y + 20
+						found := true
+						break 2
 					}
 				}
+				ptr += 4
 			}
-		} finally {
-			Gdip_DisposeImage(pBMScreen)
+			rowPtr += stride
 		}
 
-		switch A_Index
-		{
-			case (prescroll+1): ; scroll entire inventory on (prescroll+1)th search
-			if (scrolltoend = 1)
-			{
-				Loop 100
-				{
-					SendEvent "{Click " windowX+30 " " windowY+offsetY+200 " 0}"
-					SendInput "{Wheel" ((direction = "down") ? "Up" : "Down") "}"
-					Sleep 50
-				}
-			}
-			default: ; scroll once
-			SendEvent "{Click " windowX+30 " " windowY+offsetY+200 " 0}"
-			SendInput "{Wheel" ((A_Index <= prescroll) ? (prescrolldir ? ((prescrolldir = "Down") ? "Down" : "Up") : ((direction = "down") ? "Down" : "Up")) : ((direction = "down") ? "Down" : "Up")) "}"
-			Sleep 50
-		}
-		Sleep 500 ; wait for scroll to finish
+		Gdip_UnlockBits(pBMScreen, &data)
+		Gdip_DisposeImage(pBMScreen)
+
+		return found
 	}
-	unread := false
-	return (pos ?? 0) ; return list of coordinates for dragging
+	
+	HSVInRange(hsv) {
+		return (
+			(hsv.h >= 49) && (hsv.h <= 51) && 
+			(hsv.s >= 48) && (hsv.s <= 100) && 
+			(hsv.v >= 98)
+		)
+	}
 }
