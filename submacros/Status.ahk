@@ -169,7 +169,7 @@ timers.beesmas.values[8] := {varname: "LidArt", name: "Lid Art", cooldown: 28800
 timers.beesmas.values[9] := {varname: "GummyBeacon", name: "Gummy Beacon", cooldown: 28800, regex: "i)^(gummy)?beacon"}
 timers.beesmas.values[10] := {varname: "WinterMemoryMatch", name: "Winter Memory Match", cooldown: 14400, regex: "i)^winter(mm|memorymatch)?"}
 
-#Include "data\memorymatch.ahk"
+#Include "data\MemoryMatch.ahk"
 
 hBitmapsSBT := Map()
 #Include "%A_ScriptDir%\..\nm_image_assets\gui\blendershrine_bitmaps.ahk"
@@ -812,7 +812,7 @@ nm_command(command)
 {
 	global commandPrefix, MacroState, planters, timers, settings, blender, shrine, priorityListNumeric
 	static ssmode := "All"
-	, defaultPriorityList := ["Night", "Mondo", "Planter", "Bugrun", "Collect", "QuestRotate", "Boost", "GoGather"]
+	, defaultPriorityList := ["Night", "Mondo", "Planter", "Bugrun", "Collect", "Quest", "Boost", "GoGather"]
 
 	id := command.id, params := [], user_id := command.user_id
 
@@ -2422,7 +2422,7 @@ nm_command(command)
 		}
 		
 		case "FindItem":
-		static items := ["Cog", "Ticket", "SprinklerBuilder", "BeequipCase", "Gumdrops", "Coconut", "Stinger", "Snowflake", "MicroConverter", "Honeysuckle", "Whirligig", "FieldDice", "SmoothDice", "LoadedDice", "JellyBeans", "RedExtract", "BlueExtract", "Glitter", "Glue", "Oil", "Enzymes", "TropicalDrink", "PurplePotion", "SuperSmoothie", "MarshmallowBee", "Sprout", "MagicBean", "FestiveBean", "CloudVial", "NightBell", "BoxOFrogs", "AntPass", "BrokenDrive", "7ProngedCog", "RoboPass", "Translator", "SpiritPetal", "Present", "Treat", "StarTreat", "AtomicTreat", "SunflowerSeed", "Strawberry", "Pineapple", "Blueberry", "Bitterberry", "Neonberry", "MoonCharm", "GingerbreadBear", "AgedGingerbreadBear", "WhiteDrive", "RedDrive", "BlueDrive", "GlitchedDrive", "ComfortingVial", "InvigoratingVial", "MotivatingVial", "RefreshingVial", "SatisfyingVial", "PinkBalloon", "RedBalloon", "WhiteBalloon", "BlackBalloon", "SoftWax", "HardWax", "CausticWax", "SwirledWax", "Turpentine", "PaperPlanter", "TicketPlanter", "FestivePlanter", "PlasticPlanter", "CandyPlanter", "RedClayPlanter", "BlueClayPlanter", "TackyPlanter", "PesticidePlanter", "HeatTreatedPlanter", "HydroponicPlanter", "PetalPlanter", "ThePlanterOfPlenty", "BasicEgg", "SilverEgg", "GoldEgg", "DiamondEgg", "MythicEgg", "StarEgg", "GiftedSilverEgg", "GiftedGoldEgg", "GiftedDiamondEgg", "GiftedMythicEgg", "RoyalJelly", "StarJelly", "BumbleBeeEgg", "BumbleBeeJelly", "RageBeeJelly", "ShockedBeeJelly"]
+		#Include "%A_ScriptDir%\..\lib\data\ItemArray.ahk"
 		UI := SubStr(command.content, StrLen(commandPrefix)+10) ; user input
 		if !(UI) {
 			command_buffer.RemoveAt(1)
@@ -2541,7 +2541,7 @@ UpdateStr(var, value, section)
 	DetectHiddenWindows 1
 	if WinExist("natro_macro ahk_class AutoHotkey")
 		PostMessage 0x5553, settings[var].enum, sections[section]
-	if WinExist("background.ahk ahk_class AutoHotkey")
+	if WinExist("Background.ahk ahk_class AutoHotkey")
 		PostMessage 0x5553, settings[var].enum, sections[section]
 }
 
@@ -2553,7 +2553,7 @@ UpdateInt(var, value, section)
 	DetectHiddenWindows 1
 	if WinExist("natro_macro ahk_class AutoHotkey")
 		PostMessage 0x5552, settings[var].enum, value
-	if WinExist("background.ahk ahk_class AutoHotkey")
+	if WinExist("Background.ahk ahk_class AutoHotkey")
 		PostMessage 0x5552, settings[var].enum, value
 }
 

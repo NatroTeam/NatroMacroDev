@@ -3920,7 +3920,7 @@ AverageColorFromImage(bitmap)
         rowAddr += stride
     }
 
-    Gdip_UnlockBits(bitmap, bitmapData)
+    Gdip_UnlockBits(bitmap, &bitmapData)
     pixelCount := width * height
     return 0xFF000000 | (Round(r / pixelCount) << 16) | (Round(g / pixelCount) << 8) | Round(b / pixelCount)
 }
