@@ -12,9 +12,8 @@ Natro Macro is distributed in the hope that it will be useful. This does not giv
 You should have received a copy of the license along with Natro Macro. If not, please redownload from an official source.
 */
 
-co_HoneyDis(){
-	global HoneyDisCheck, LastHoneyDis
-	if (HoneyDisCheck && (nowUnix()-LastHoneyDis)>3600) { ;1 hour
+co_HoneyDis(data){
+	if co_Ready(data) {
 		Loop 2 {
 			hwnd := GetRobloxHWND()
 			offsetY := GetYOffset(hwnd)
@@ -22,9 +21,9 @@ co_HoneyDis(){
 			nm_updateAction("Collect")
 
 			nm_Reset()
-			nm_setStatus("Traveling", "Honey Dispenser" ((A_Index > 1) ? " (Attempt 2)" : ""))
+			nm_setStatus("Traveling", data.Name ((A_Index > 1) ? " (Attempt 2)" : ""))
 
-			nm_gotoCollect("honeydis")
+			co_Travel(data)
 
 			searchRet := nm_imgSearch("e_button.png",30,"high")
 			If (searchRet[1] = 0) {
@@ -32,11 +31,10 @@ co_HoneyDis(){
 				Sleep 100
 				sendinput "{" SC_E " up}"
 				Sleep 500
-				nm_setStatus("Collected", "Honey Dispenser")
+				nm_setStatus("Collected", data.Name)
 				break
 			}
 		}
-		LastHoneyDis:=nowUnix()
-		IniWrite LastHoneyDis, "settings\nm_config.ini", "Collect", "LastHoneyDis"
+		co_Save(data)
 	}
 }

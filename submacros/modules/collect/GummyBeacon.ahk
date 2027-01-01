@@ -12,9 +12,8 @@ Natro Macro is distributed in the hope that it will be useful. This does not giv
 You should have received a copy of the license along with Natro Macro. If not, please redownload from an official source.
 */
 
-co_GummyBeacon(){
-	global GummyBeaconCheck, LastGummyBeacon
-	if (GummyBeaconCheck && (nowUnix()-LastGummyBeacon)>28800 && (MoveMethod != "Walk")) { ;8 hours
+co_GummyBeacon(data){
+	if co_Ready(data) {
 		Loop 2 {
 			hwnd := GetRobloxHWND()
 			offsetY := GetYOffset(hwnd)
@@ -22,9 +21,9 @@ co_GummyBeacon(){
 			nm_updateAction("Collect")
 
 			nm_Reset()
-			nm_setStatus("Traveling", "Gummy Beacon" ((A_Index > 1) ? " (Attempt 2)" : ""))
+			nm_setStatus("Traveling", data.Name ((A_Index > 1) ? " (Attempt 2)" : ""))
 
-			nm_gotoCollect("gummybeacon")
+			co_Travel(data)
 
 			searchRet := nm_imgSearch("e_button.png",30,"high")
 			If (searchRet[1] = 0) {
@@ -32,11 +31,10 @@ co_GummyBeacon(){
 				Sleep 100
 				sendinput "{" SC_E " up}"
 				Sleep 500
-				nm_setStatus("Collected", "Gummy Beacon")
+				nm_setStatus("Collected", data.Name)
 				break
 			}
 		}
-		LastGummyBeacon:=nowUnix()
-		IniWrite LastGummyBeacon, "settings\nm_config.ini", "Collect", "LastGummyBeacon"
+		co_Save(data)
 	}
 }

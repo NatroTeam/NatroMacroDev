@@ -12,9 +12,8 @@ Natro Macro is distributed in the hope that it will be useful. This does not giv
 You should have received a copy of the license along with Natro Macro. If not, please redownload from an official source.
 */
 
-co_SnowMachine(){
-	global SnowMachineCheck, LastSnowMachine
-	if (SnowMachineCheck && (nowUnix()-LastSnowMachine)>7200) { ;2 hours
+co_SnowMachine(data){
+	if co_Ready(data) {
 		Loop 2 {
 			hwnd := GetRobloxHWND()
 			offsetY := GetYOffset(hwnd)
@@ -22,25 +21,21 @@ co_SnowMachine(){
 			nm_updateAction("Collect")
 
 			nm_Reset()
-			nm_setStatus("Traveling", "Snow Machine" ((A_Index > 1) ? " (Attempt 2)" : ""))
+			nm_setStatus("Traveling", data.Name ((A_Index > 1) ? " (Attempt 2)" : ""))
 
-			nm_gotoCollect("snowmachine")
+			co_Travel(data)
 
 			searchRet := nm_imgSearch("e_button.png",30,"high")
 			If (searchRet[1] = 0) {
 				sendinput "{" SC_E " down}"
 				Sleep 100
 				sendinput "{" SC_E " up}"
-				nm_setStatus("Collected", "Snow Machine")
-				co_updateConfig()
-				co_Honeystorm(1) ;collect Honeystorm on the way, then loot
+				nm_setStatus("Collected", data.Name)
+				co_Save(data)
+				co_Run(data.After, true) ;collect Honeystorm on the way, then loot
 				return
 			}
 		}
-		co_updateConfig()
-	}
-	co_updateConfig() {
-		LastSnowMachine:=nowUnix()
-		IniWrite LastSnowMachine, "settings\nm_config.ini", "Collect", "LastSnowMachine"
+		co_Save(data)
 	}
 }

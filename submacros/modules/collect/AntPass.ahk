@@ -12,51 +12,53 @@ Natro Macro is distributed in the hope that it will be useful. This does not giv
 You should have received a copy of the license along with Natro Macro. If not, please redownload from an official source.
 */
 
-co_Ant() { ;collect Ant Pass then do Challenge
-	global AntPassCheck, AntPassBuyCheck, AntPassAction, QuestAnt, LastAntPass
+co_Ant(data) { ;collect Ant Pass then do Challenge
+	global QuestAnt
+	action := %data.ActionKey%
+	buyPass := %data.BuyKey%
 	static AntPassNum := 2
 	started := false
 
-	passReady := nowUnix()-LastAntPass > 7200
-	regular := AntPassCheck && (AntPassNum < 10 || AntPassAction = "challenge") && passReady
-	if regular || (QuestAnt && (AntPassNum > 0 || AntPassBuyCheck || passReady)) {
+	passReady := nowUnix() - %data.Last% > data.Cooldown
+	regular := %data.Check% && (AntPassNum < data.Capacity || action = "challenge") && passReady
+	if regular || (QuestAnt && (AntPassNum > 0 || buyPass || passReady)) {
 		Loop 2 {
 			hwnd := GetRobloxHWND()
 			offsetY := GetYOffset(hwnd)
 			GetRobloxClientPos(hwnd)
 			nm_updateAction("Collect")
 
-			nm_Reset(1, (QuestAnt || (AntPassAction = "challenge")) ? 20000 : 2000)
-			nm_setStatus("Traveling", (QuestAnt ? "Ant Challenge" : ("Ant " . AntPassAction)) ((A_Index > 1) ? " (Attempt 2)" : ""))
+			nm_Reset(1, (QuestAnt || (action = "challenge")) ? 20000 : 2000)
+			nm_setStatus("Traveling", (QuestAnt ? "Ant Challenge" : ("Ant " . action)) ((A_Index > 1) ? " (Attempt 2)" : ""))
 
-			nm_gotoCollect("antpass")
+			co_Travel(data)
 
 			If (nm_imgSearch("e_button.png",30,"high")[1] = 0) {
 				sendinput "{" SC_E " down}"
 				Sleep 100
 				sendinput "{" SC_E " up}"
-				co_updateConfig()
+				co_Save(data)
 				Sleep 500
-				nm_setStatus("Collected", "Ant Pass")
+				nm_setStatus("Collected", data.Name)
 				++AntPassNum
 				break
 			}
 			else {
 				prompt := co_PassPrompt("Ant", offsetY)
 				if (prompt = "full") {
-					(AntPassNum < 10) && nm_setStatus("Confirmed", "10/10 Ant Passes")
-					AntPassNum:=10
+					(AntPassNum < data.Capacity) && nm_setStatus("Confirmed", data.Capacity "/" data.Capacity " " data.Name "es")
+					AntPassNum := data.Capacity
 					break
 				}
 				if (prompt = "cooldown") {
-					co_updateConfig()
+					co_Save(data)
 					break
 				}
 			}
 		}
 
 		;do ant challenge
-		if(QuestAnt || AntPassAction="challenge"){
+		if(QuestAnt || action="challenge"){
 			QuestAnt:=0
 			movement :=
 			(
@@ -105,7 +107,7 @@ co_Ant() { ;collect Ant Pass then do Challenge
 					if (Gdip_ImageSearch(pBMScreen, bitmaps["passnone"], , , , , , 2, , 2) = 1) {
 						Gdip_DisposeImage(pBMScreen)
 						AntPassNum:=0
-						if ((AntPassBuyCheck = 1) && (A_Index = 1)) {
+						if ((buyPass = 1) && (A_Index = 1)) {
 							movement :=
 							(
 							nm_Walk(6, LeftKey) "
@@ -122,7 +124,7 @@ co_Ant() { ;collect Ant Pass then do Challenge
 								Sleep 100
 								sendinput "{" SC_E " up}"
 								Sleep 500
-								nm_setStatus("Bought", "Ant Pass")
+								nm_setStatus("Bought", data.Name)
 								++AntPassNum
 							} else {
 								nm_setStatus("Aborting", "Cannot buy Ant Pass")
@@ -152,9 +154,4 @@ co_Ant() { ;collect Ant Pass then do Challenge
 	}
 
 	return started
-
-	co_updateConfig() {
-		LastAntPass:=nowUnix()
-		IniWrite LastAntPass, "settings\nm_config.ini", "Collect", "LastAntPass"
-	}
 }

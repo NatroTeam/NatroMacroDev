@@ -12,9 +12,8 @@ Natro Macro is distributed in the hope that it will be useful. This does not giv
 You should have received a copy of the license along with Natro Macro. If not, please redownload from an official source.
 */
 
-co_GingerbreadHouse(){
-	global GingerbreadCheck, LastGingerbread
-	if (GingerbreadCheck && (nowUnix()-LastGingerbread)>7200) { ;2 hours
+co_GingerbreadHouse(data){
+	if co_Ready(data) {
 		Loop 2 {
 			hwnd := GetRobloxHWND()
 			offsetY := GetYOffset(hwnd)
@@ -22,9 +21,9 @@ co_GingerbreadHouse(){
 			nm_updateAction("Collect")
 
 			nm_Reset()
-			nm_setStatus("Traveling", "Gingerbread House" ((A_Index > 1) ? " (Attempt 2)" : ""))
+			nm_setStatus("Traveling", data.Name ((A_Index > 1) ? " (Attempt 2)" : ""))
 
-			nm_gotoCollect("gingerbread")
+			co_Travel(data)
 
 			searchRet := nm_imgSearch("e_button.png",30,"high")
 			If (searchRet[1] = 0) {
@@ -32,11 +31,10 @@ co_GingerbreadHouse(){
 				Sleep 100
 				sendinput "{" SC_E " up}"
 				Sleep 3000
-				nm_setStatus("Collected", "Gingerbread House")
+				nm_setStatus("Collected", data.Name)
 				break
 			}
 		}
-		LastGingerbread:=nowUnix()
-		IniWrite LastGingerbread, "settings\nm_config.ini", "Collect", "LastGingerbread"
+		co_Save(data)
 	}
 }

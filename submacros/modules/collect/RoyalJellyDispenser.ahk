@@ -12,9 +12,8 @@ Natro Macro is distributed in the hope that it will be useful. This does not giv
 You should have received a copy of the license along with Natro Macro. If not, please redownload from an official source.
 */
 
-co_RoyalJellyDis(){
-	global RoyalJellyDisCheck, LastRoyalJellyDis
-	if (RoyalJellyDisCheck && (nowUnix()-LastRoyalJellyDis)>(79200) && (MoveMethod != "Walk")) { ;22 hours
+co_RoyalJellyDis(data){
+	if co_Ready(data) {
 		Loop 2 {
 			hwnd := GetRobloxHWND()
 			offsetY := GetYOffset(hwnd)
@@ -22,9 +21,9 @@ co_RoyalJellyDis(){
 			nm_updateAction("Collect")
 
 			nm_Reset()
-			nm_setStatus("Traveling", "Royal Jelly Dispenser" ((A_Index > 1) ? " (Attempt 2)" : ""))
+			nm_setStatus("Traveling", data.Name ((A_Index > 1) ? " (Attempt 2)" : ""))
 
-			nm_gotoCollect("royaljellydis")
+			co_Travel(data)
 
 			searchRet := nm_imgSearch("e_button.png",30,"high")
 			If (searchRet[1] = 0) {
@@ -32,12 +31,11 @@ co_RoyalJellyDis(){
 				Sleep 100
 				sendinput "{" SC_E " up}"
 				Sleep 500
-				nm_setStatus("Collected", "Royal Jelly Dispenser")
+				nm_setStatus("Collected", data.Name)
 				sleep 10000
 				break
 			}
 		}
-		LastRoyalJellyDis:=nowUnix()
-		IniWrite LastRoyalJellyDis, "settings\nm_config.ini", "Collect", "LastRoyalJellyDis"
+		co_Save(data)
 	}
 }

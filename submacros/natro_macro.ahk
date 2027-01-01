@@ -1023,6 +1023,7 @@ slotMove := [
 ]
 
 #Include "data\MemoryMatch.ahk"
+#Include "data\CollectData.ahk"
 #Include "data\InventoryQueries.ahk"
 #Include "data\QuestMaps.ahk"
 
@@ -11189,20 +11190,7 @@ nm_MondoInterrupt() => (utc_min := FormatTime(A_NowUTC, "m"), now := nowUnix(),
 	)
 )
 nm_BeesmasInterrupt() {
-	global BeesmasGatherInterruptCheck
-	now := nowUnix()
-	return ((beesmasActive = 1) && (BeesmasGatherInterruptCheck = 1)
-		&& ((StockingsCheck && (now-LastStockings)>3600)
-		|| (FeastCheck && (now-LastFeast)>5400)
-		|| (RBPDelevelCheck && MoveMethod != "Walk" && now - LastRBPDelevel > 10800)
-		|| (GingerbreadCheck && (now-LastGingerbread)>7200)
-		|| (SnowMachineCheck && (now-LastSnowMachine)>7200)
-		|| (CandlesCheck && (now-LastCandles)>14400)
-		|| (SamovarCheck && (now-LastSamovar)>21600)
-		|| (LidArtCheck && (now-LastLidArt)>28800)
-		|| (GummyBeaconCheck && MoveMethod != "Walk" && now - LastGummyBeacon > 28800)
-		|| (WinterMemoryMatchCheck && (now-LastWinterMemoryMatch)>14400))
-	)
+	return beesmasActive && BeesmasGatherInterruptCheck && co_AnyReady(CollectData.Beesmas)
 }
 nm_BugrunInterrupt() {
 	global BugrunInterruptCheck
@@ -11237,14 +11225,7 @@ nm_BugrunInterrupt() {
 }
 nm_GatherBoostInterrupt(ignoreGlitter := false) => (now := nowUnix(), ((now - GatherFieldBoostedStart < 900) || (!ignoreGlitter && now - LastGlitter < 900) || nm_boostBypassCheck()))
 nm_MemoryMatchInterrupt() {
-	global MemoryMatchInterruptCheck
-	now := nowUnix()
-	return ((MemoryMatchInterruptCheck = 1)
-		&& ((NormalMemoryMatchCheck && (now-LastNormalMemoryMatch)>7200)
-		|| (MegaMemoryMatchCheck && (now-LastMegaMemoryMatch)>14400)
-		|| (ExtremeMemoryMatchCheck && (now-LastExtremeMemoryMatch)>28800)
-		|| ((beesmasActive = 1) && WinterMemoryMatchCheck && (now-LastWinterMemoryMatch)>14400))
-	)
+	return MemoryMatchInterruptCheck && co_AnyReady(CollectData.Matches)
 }
 
 ;stats/status
@@ -12234,26 +12215,26 @@ nm_Boost(){
 	if(nm_NightInterrupt() || nm_MondoInterrupt())
 		return
 
-	nm_StickerStack()
+	co_Run("StickerStack")
 
 	if ((QuestBoostCheck = 0) && QuestGatherField && (QuestGatherField != "None"))
 		return
 	try
 		if (nm_PBoost() = 1)
 			return
-	nm_shrine()
+	co_Run("Shrine")
 	nm_toAnyBooster()
 }
-nm_StickerStack(){
-	global StickerStackCheck, LastStickerStack, StickerStackItem, StickerStackMode, StickerStackTimer, StickerStackHive, StickerStackCub, StickerStackVoucher, SC_E, bitmaps
+nm_StickerStack(data){
+	global StickerStackCheck, StickerStackItem, StickerStackMode, StickerStackTimer, StickerStackHive, StickerStackCub, StickerStackVoucher, SC_E, bitmaps
 	static bitmapWidth := 275, bitmapHeight := 45, HighQuality := 2
 
-	if (StickerStackCheck && (nowUnix()-LastStickerStack)>StickerStackTimer) {
+	if co_Ready(data) {
 		loop 6 { ; 4-8 Attempts necessary due to inherent volatility of sticker stack timer on laggy servers
 			nm_Reset()
-			nm_setStatus("Traveling", "Sticker Stack (Attempt " . A_Index . ")")
+			nm_setStatus("Traveling", data.Name " (Attempt " . A_Index . ")")
 
-			nm_gotoCollect("stickerstack")
+			co_Travel(data)
 			GetRobloxClientPos()
 
 			searchRet := nm_imgSearch("e_button.png",30,"high")
@@ -12363,13 +12344,12 @@ nm_StickerStack(){
 					Gdip_DisposeImage(pBMScreen)
 				}
 				Sleep 2000
-				nm_SetStatus("Collected", "Sticker Stack")
+				nm_SetStatus("Collected", data.Name)
 				break
 			}
 		}
 		if (StickerStackCheck = 1) {
-			LastStickerStack:=nowUnix()
-			IniWrite LastStickerStack, "settings\nm_config.ini", "Boost", "LastStickerStack"
+			co_Save(data)
 			if (StickerStackMode = 0) {
 				MainGui["StickerStackTimer"].Value := StickerStackTimer
 				IniWrite StickerStackTimer, "settings\nm_config.ini", "Boost", "StickerStackTimer"
@@ -12377,17 +12357,17 @@ nm_StickerStack(){
 		}
 	}
 }
-nm_shrine(){
-	global GatherFieldBoostedStart, LastGlitter, LastShrine, ShrineCheck, ShrineItem1, ShrineItem2, ShrineAmount1, ShrineAmount2, ShrineIndex1, ShrineIndex2, ShrineRot
+nm_shrine(data){
+	global GatherFieldBoostedStart, LastGlitter, ShrineCheck, ShrineItem1, ShrineItem2, ShrineAmount1, ShrineAmount2, ShrineIndex1, ShrineIndex2, ShrineRot
 
 	nm_ShrineRotation() ; make sure ShrineRot hasnt changed
-	if (ShrineCheck && (nowUnix()-LastShrine)>3600) { ;1 hour
+	if co_Ready(data) {
 		loop 2 {
 			z := A_Index
 			nm_Reset()
-			nm_setStatus("Traveling", "Wind Shrine" ((A_Index > 1) ? " (Attempt 2)" : ""))
+			nm_setStatus("Traveling", data.Name ((A_Index > 1) ? " (Attempt 2)" : ""))
 
-			nm_gotoCollect("WindShrine")
+			co_Travel(data)
 
 			searchRet := nm_imgSearch("e_button.png",30,"high")
 			If (searchRet[1] = 0) {
@@ -12492,8 +12472,7 @@ nm_shrine(){
 				}
 			}
 		}
-		LastShrine := nowUnix()
-		IniWrite LastShrine, "settings\nm_config.ini", "Shrine", "LastShrine"
+		co_Save(data)
 		IniWrite ShrineRot, "settings\nm_config.ini", "Shrine", "ShrineRot"
 	}
 }
@@ -12581,7 +12560,7 @@ nm_toAnyBooster(){
 		nm_updateAction("Booster"), nm_toBooster(next)
 	}
 	LastBoosterCheck() => ((nowUnix()-max(LastBlueBoost, LastRedBoost, LastMountainBoost, (BoostChaserCheck && CoconutBoosterCheck && CoconutDisCheck) ? LastCoconutDis : 1))>(FieldBoosterMins*60))
-	BoosterCooldown(booster) => (booster = "coconut" ? ((nowUnix()-LastCoconutDis)>14400) : (nowUnix()-Last%booster%Boost)>2700)
+	BoosterCooldown(booster) => (booster = "coconut" ? ((nowUnix()-LastCoconutDis)>CollectData["CoconutDis"].Cooldown) : (nowUnix()-Last%booster%Boost)>2700)
 }
 nm_toBooster(location){
 	global LastBlueBoost, LastRedBoost, LastMountainBoost, LastCoconutDis, RecentFBoost
@@ -12590,14 +12569,14 @@ nm_toBooster(location){
 	Loop 2 {
 		nm_Reset(0)
 		nm_setStatus("Traveling", ((location="Mountain") ? "Mountain Top Booster" : StrTitle(location) " Field Booster") . ((A_Index=2) ? " (Attempt 2)" : ""))
-		(location="coconut") ? (nm_gotoCollect("coconutdis")) : (nm_gotoBooster(location))
+		(location="coconut") ? (co_Travel(CollectData["CoconutDis"])) : (nm_gotoBooster(location))
 		if (nm_imgSearch("e_button.png",30,"high")[1] = 0) {
 			sendinput "{" SC_E " down}"
 			Sleep 100
 			sendinput "{" SC_E " up}"
 			Sleep 1000
 			If (location = "coconut")
-				LastCoconutDis:=nowUnix(), IniWrite(LastCoconutDis, "settings\nm_config.ini", "Collect", "LastCoconutDis")
+				co_Save(CollectData["CoconutDis"])
 			else
 				Last%location%Boost:=nowUnix(), IniWrite(Last%location%Boost, "settings\nm_config.ini", "Collect", "Last" location "Boost")
 
@@ -12626,8 +12605,7 @@ nm_toBooster(location){
 		else if (A_Index = 2)
 		{
 			If (location = "coconut") {
-				LastCoconutDis:=nowUnix()-7200
-				IniWrite LastCoconutDis, "settings\nm_config.ini", "Collect", "LastCoconutDis"
+				co_Save(CollectData["CoconutDis"], nowUnix() - 7200)
 			} else {
 				Last%location%Boost:=nowUnix()-1500
 				IniWrite Last%location%Boost, "settings\nm_config.ini", "Collect", "Last" location "Boost"
@@ -15808,7 +15786,7 @@ nm_GoGather(){
 			DisconnectCheck()
 			;Honey Wreath
 			if BeesmasActive && ((interruptReason = "") || InStr(interruptReason, "Backpack exceeds"))
-				co_Wreath()
+				co_Run("Wreath")
 			nm_findHiveSlot()
 		} ;reset back otherwise
 	}
@@ -16733,12 +16711,10 @@ DisconnectCheck(testCheck := 0)
 			nm_setStatus("Completed", "Reconnect`nTime: " duration " - Attempts: " i)
 			Sleep 500
 
-			LastClock:=nowUnix()
-			IniWrite LastClock, "settings\nm_config.ini", "Collect", "LastClock"
+			co_Save(CollectData["Clock"])
 			if (beesmasActive)
 			{
-				LastGingerbread += ReconnectDuration ? ReconnectDuration : 300
-				IniWrite LastGingerbread, "settings\nm_config.ini", "Collect", "LastGingerbread"
+				co_Save(CollectData["Gingerbread"], LastGingerbread + (ReconnectDuration ? ReconnectDuration : 300))
 			}
 			Loop 3 {
 				PlanterHarvestTime%A_Index% += PlanterName%A_Index% ? (ReconnectDuration ? ReconnectDuration : 300) : 0
@@ -17198,11 +17174,11 @@ nm_confirmNight()
 
 nm_NightMemoryMatch(){
 	; night (general) + no amulet + nightmm ready + night confirmed (last b/c reset)
-	if (!nm_NightInterrupt() || nm_AmuletPrompt() || !(NightMemoryMatchCheck && (nowUnix()-LastNightMemoryMatch)>28800))
+	if (!nm_NightInterrupt() || nm_AmuletPrompt() || !co_Ready(CollectData["NightMemoryMatch"]))
 			return
-	co_MemoryMatch("Night")
+	co_Run("NightMemoryMatch")
 }
-nm_NightInterrupt() => CheckNight=1 && ((NightMemoryMatchCheck && (nowUnix()-LastNightMemoryMatch)>28800) || !(StingerCheck=0 || (StingerDailyBonusCheck=1 && (VBStart-VBLastKilled)<79200)))
+nm_NightInterrupt() => CheckNight=1 && (co_Ready(CollectData["NightMemoryMatch"]) || !(StingerCheck=0 || (StingerDailyBonusCheck=1 && (VBStart-VBLastKilled)<79200)))
 nm_ViciousBee(){
 	if nm_locateVB() = 0
 		VBEnd({ result: VBResults.notfound, reason: "All fields checked" })

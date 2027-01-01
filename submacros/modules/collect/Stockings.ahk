@@ -12,9 +12,8 @@ Natro Macro is distributed in the hope that it will be useful. This does not giv
 You should have received a copy of the license along with Natro Macro. If not, please redownload from an official source.
 */
 
-co_Stockings(fromClock:=0){
-	global StockingsCheck, LastStockings
-	if (StockingsCheck && (nowUnix()-LastStockings)>(fromClock ? 3580 : 3600)) { ;1 hour
+co_Stockings(data, fromClock:=0){
+	if co_Ready(data,, fromClock ? data.FromClockCooldown : data.Cooldown) {
 		Loop 2 {
 			hwnd := GetRobloxHWND()
 			offsetY := GetYOffset(hwnd)
@@ -23,7 +22,7 @@ co_Stockings(fromClock:=0){
 
 			if (fromClock && (A_Index = 1)) {
 				Sleep 500
-				nm_setStatus("Traveling", "Stockings (Clock)")
+				nm_setStatus("Traveling", data.Name " (Clock)")
 
 				movement :=
 				(
@@ -44,9 +43,9 @@ co_Stockings(fromClock:=0){
 				nm_endWalk()
 			} else {
 				nm_Reset()
-				nm_setStatus("Traveling", "Stockings" ((A_Index > 1) ? " (Attempt 2)" : ""))
+				nm_setStatus("Traveling", data.Name ((A_Index > 1) ? " (Attempt 2)" : ""))
 
-				nm_gotoCollect("stockings")
+				co_Travel(data)
 			}
 
 			searchRet := nm_imgSearch("e_button.png",30,"high")
@@ -83,11 +82,10 @@ co_Stockings(fromClock:=0){
 				KeyWait "F14", "T60 L"
 				nm_endWalk()
 
-				nm_setStatus("Collected", "Stockings")
+				nm_setStatus("Collected", data.Name)
 				break
 			}
 		}
-		LastStockings:=nowUnix()
-		IniWrite LastStockings, "settings\nm_config.ini", "Collect", "LastStockings"
+		co_Save(data)
 	}
 }

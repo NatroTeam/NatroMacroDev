@@ -12,10 +12,10 @@ Natro Macro is distributed in the hope that it will be useful. This does not giv
 You should have received a copy of the license along with Natro Macro. If not, please redownload from an official source.
 */
 
-co_StickerPrinter(){
-	global StickerPrinterCheck, LastStickerPrinter, StickerPrinterEgg
+co_StickerPrinter(data){
+	global StickerPrinterCheck
 
-	If (StickerPrinterCheck && (nowUnix()-LastStickerPrinter)>3600) { ;1 hour
+	if co_Ready(data) {
 		loop 2 {
 			hwnd := GetRobloxHWND()
 			offsetY := GetYOffset(hwnd)
@@ -23,9 +23,9 @@ co_StickerPrinter(){
 			nm_updateAction("Collect")
 
 			nm_Reset()
-			nm_setStatus("Traveling", "Sticker Printer" ((A_Index > 1) ? " (Attempt 2)" : ""))
+			nm_setStatus("Traveling", data.Name ((A_Index > 1) ? " (Attempt 2)" : ""))
 
-			nm_gotoCollect("stickerprinter")
+			co_Travel(data)
 			searchRet := nm_imgSearch("e_button.png",30,"high")
 			If (searchRet[1] = 0) {
 				sendinput "{" SC_E " down}"
@@ -36,7 +36,7 @@ co_StickerPrinter(){
 				pBMScreen := Gdip_BitmapFromScreen(windowX+windowWidth//2+150 "|" windowY+4*windowHeight//10+160 "|100|60")
 				if (Gdip_ImageSearch(pBMScreen, bitmaps["stickerprinterCD"], , , , , , 10) = 1) {
 					Gdip_DisposeImage(pBMScreen)
-					nm_setStatus("Detected", "Sticker Printer on Cooldown")
+					nm_setStatus("Detected", data.Name " on Cooldown")
 					Sleep 500
 					sendinput "{" SC_E " down}"
 					Sleep 100
@@ -45,7 +45,7 @@ co_StickerPrinter(){
 				}
 				Gdip_DisposeImage(pBMScreen)
 				pos := Map("basic",-95, "silver",-40, "gold",15, "diamond",70, "mythic",125)
-				MouseMove windowX+windowWidth//2+pos[StrLower(StickerPrinterEgg)], windowY+4*windowHeight//10-20
+				MouseMove windowX+windowWidth//2+pos[StrLower(%data.EggKey%)], windowY+4*windowHeight//10-20
 				Sleep 200
 				Click
 				Sleep 200
@@ -83,13 +83,12 @@ co_StickerPrinter(){
 						break
 				}
 				Sleep 8000 ; wait for printer to print
-				nm_setStatus("Collected", "Sticker Printer (" StickerPrinterEgg " Egg)")
+				nm_setStatus("Collected", data.Name " (" %data.EggKey% " Egg)")
 				break
 			}
 		}
 		if (StickerPrinterCheck = 1) {
-			LastStickerPrinter:=nowUnix()
-			IniWrite LastStickerPrinter, "settings\nm_config.ini", "Collect", "LastStickerPrinter"
+			co_Save(data)
 		}
 	}
 }

@@ -12,11 +12,10 @@ Natro Macro is distributed in the hope that it will be useful. This does not giv
 You should have received a copy of the license along with Natro Macro. If not, please redownload from an official source.
 */
 
-co_Wreath(){
-	global LastWreath, WreathCheck
-	if (WreathCheck && (nowUnix()-LastWreath)>1800) { ;0.5 hours
-		nm_setStatus("Traveling", "Honey Wreath")
-		nm_gotoCollect("wreath")
+co_Wreath(data){
+	if co_Ready(data) {
+		nm_setStatus("Traveling", data.Name)
+		co_Travel(data)
 
 		searchRet := nm_imgSearch("e_button.png",30,"high")
 		if (searchRet[1] = 0) {
@@ -24,8 +23,7 @@ co_Wreath(){
 			Sleep 100
 			SendInput "{" SC_E " up}"
 
-			LastWreath:=nowUnix()
-			IniWrite LastWreath, "settings\nm_config.ini", "Collect", "LastWreath"
+			co_Save(data)
 
 			Sleep 4000
 
@@ -48,7 +46,7 @@ co_Wreath(){
 			KeyWait "F14", "T60 L"
 			nm_endWalk()
 
-			nm_setStatus("Collected", "Honey Wreath")
+			nm_setStatus("Collected", data.Name)
 		}
 
 		;walk back

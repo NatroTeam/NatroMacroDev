@@ -12,9 +12,8 @@ Natro Macro is distributed in the hope that it will be useful. This does not giv
 You should have received a copy of the license along with Natro Macro. If not, please redownload from an official source.
 */
 
-co_GlueDis(){
-	global GlueDisCheck, LastGlueDis
-	if (GlueDisCheck && (nowUnix()-LastGlueDis)>(79200)) { ;22 hours
+co_GlueDis(data){
+	if co_Ready(data) {
 		Loop 2 {
 			hwnd := GetRobloxHWND()
 			offsetY := GetYOffset(hwnd)
@@ -24,9 +23,9 @@ co_GlueDis(){
 			nm_Reset()
 			nm_OpenMenu("itemmenu")
 
-			nm_setStatus("Traveling", "Glue Dispenser" ((A_Index > 1) ? " (Attempt 2)" : ""))
+			nm_setStatus("Traveling", data.Name ((A_Index > 1) ? " (Attempt 2)" : ""))
 
-			nm_gotoCollect("gluedis", 0) ; do not wait for end
+			co_Travel(data)
 
 			;locate gumdrops
 			if ((gumdropPos := nm_InventorySearch("gumdrops")) = 0) { ;~ new function
@@ -54,11 +53,10 @@ co_GlueDis(){
 				Sleep 100
 				sendinput "{" SC_E " up}"
 				Sleep 1000
-				nm_setStatus("Collected", "Glue Dispenser")
+				nm_setStatus("Collected", data.Name)
 				break
 			}
 		}
-		LastGlueDis:=nowUnix()
-		IniWrite LastGlueDis, "settings\nm_config.ini", "Collect", "LastGlueDis"
+		co_Save(data)
 	}
 }

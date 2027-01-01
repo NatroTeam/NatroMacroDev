@@ -12,7 +12,7 @@ Natro Macro is distributed in the hope that it will be useful. This does not giv
 You should have received a copy of the license along with Natro Macro. If not, please redownload from an official source.
 */
 
-co_Blender(){
+co_Blender(data){
 	global OCREngine, BlenderCheck, BlenderRot, LastBlenderRot, BlenderEnd, TimerInterval
 	, BlenderIndex1, BlenderIndex2, BlenderIndex3
 	, BlenderItem1, BlenderItem2, BlenderItem3
@@ -21,9 +21,7 @@ co_Blender(){
 	, BlenderCount1, BlenderCount2, BlenderCount3
 
 	co_BlenderRotation()
-	TimeForBlender := BlenderTime%LastBlenderRot% - TimerInterval ; due to BlenderTime being calcuted with TimerInterval integrated to fix that we simply subtract it before
-
-	if (BlenderCheck && (nowUnix() - TimeForBlender) > TimerInterval) {
+	if co_Ready(data) {
 		Loop 2 {
 			hwnd := GetRobloxHWND()
 			offsetY := GetYOffset(hwnd)
@@ -32,8 +30,8 @@ co_Blender(){
 
 			z := A_Index ;Set variable for fail safe
 			nm_Reset()
-			nm_setStatus("Traveling", "Blender" ((A_Index > 1) ? " (Attempt 2)" : ""))
-			nm_gotoCollect("Blender")
+			nm_setStatus("Traveling", data.Name ((A_Index > 1) ? " (Attempt 2)" : ""))
+			co_Travel(data)
 
 			searchRet := nm_imgSearch("e_button.png", 30, "high")
 			If (searchRet[1] = 0) {
@@ -117,7 +115,7 @@ co_Blender(){
 						Sleep 200
 						IniWrite 0, "settings\nm_config.ini", "Blender", "BlenderCount" LastBlenderRot ; reset GUI counter
 
-						nm_setStatus("Collected", "Blender")
+						nm_setStatus("Collected", data.Name)
 
 						BlenderTime%BlenderRot% := BlenderAmount%BlenderRot% * 300 ;calculate first time variable
 						BlenderTimeTemp := BlenderTime%BlenderRot% ;set up a temporary varible to hold time

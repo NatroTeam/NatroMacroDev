@@ -13,19 +13,16 @@ You should have received a copy of the license along with Natro Macro. If not, p
 */
 
 ; Memory Match code written by OfficerAC
-co_MemoryMatch(MemoryMatchGame) {
-
-	global NormalMemoryMatchCheck, MegaMemoryMatchCheck, ExtremeMemoryMatchCheck, NightMemoryMatchCheck, WinterMemoryMatchCheck
-		, LastNormalMemoryMatch, LastMegaMemoryMatch, LastExtremeMemoryMatch, LastNightMemoryMatch, LastWinterMemoryMatch
-
-	if !(%MemoryMatchGame%MemoryMatchCheck && (nowUnix()-Last%MemoryMatchGame%MemoryMatch)>MemoryMatchGames[MemoryMatchGame].cooldown) || nm_AmuletPrompt()
+co_MemoryMatch(data) {
+	MemoryMatchGame := data.Game
+	if !co_Ready(data) || nm_AmuletPrompt()
 		return
 
 	success := deaths := 0
 	loop 2 {
 		nm_reset(MemoryMatchGame = "Night" ? 0 : 1, 0, 0)
-		nm_SetStatus("Traveling", MemoryMatchGame " Memory Match" ((A_Index > 1) ? " (Attempt 2)" : "" ))
-		nm_GoToCollect(MemoryMatchGame "mm", 0)
+		nm_SetStatus("Traveling", data.Name ((A_Index > 1) ? " (Attempt 2)" : "" ))
+		co_Travel(data)
 		loop 720 { ; 3 min timeout
 			Sleep 250
 			if ((!GetKeyState("F14") && success := 1) || (youDied && ++deaths))
@@ -34,24 +31,20 @@ co_MemoryMatch(MemoryMatchGame) {
 		nm_endWalk()
 
 		If ((success = 1) && nm_imgSearch("e_button.png",30,"high")[1] = 0) {
-			nm_setStatus("Found", MemoryMatchGame " Memory Match")
+			nm_setStatus("Found", data.Name)
 			sendinput "{" SC_E " down}"
 			Sleep 100
 			sendinput "{" SC_E " up}"
-			co_updateConfig()
+			co_Save(data)
 			sleep 1500
 			Break
 		} else if (A_Index = 2) {
-			(MemoryMatchGame != "Night") && co_updateConfig()
+			(MemoryMatchGame != "Night") && co_Save(data)
 			return
 		}
 	} ;  close Try twice to find MM
 
 	co_SolveMemoryMatch(MemoryMatchGame)
-
-	co_updateConfig() {
-		IniWrite Last%MemoryMatchGame%MemoryMatch:=nowUnix(), "settings\nm_config.ini", "Collect", "Last" MemoryMatchGame "MemoryMatch"
-	}
 }
 
 co_SolveMemoryMatch(MemoryMatchGame:="") {

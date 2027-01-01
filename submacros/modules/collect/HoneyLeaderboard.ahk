@@ -12,19 +12,17 @@ Natro Macro is distributed in the hope that it will be useful. This does not giv
 You should have received a copy of the license along with Natro Macro. If not, please redownload from an official source.
 */
 
-co_HoneyLB(){ ;Daily Honey LB
-	global HoneySSCheck
-	static LastHoneyLB:=1
-	if (HoneySSCheck) {
-		utc_hour := FormatTime(A_NowUTC, "H")
-		if ((utc_hour = 4) && (nowUnix()-LastHoneyLB)>3600) {
-			nm_Reset()
-			nm_setStatus("Traveling", "Daily Honey LB")
-			nm_gotoCollect("honeylb")
-			FormatStr := Buffer(256), DllCall("GetLocaleInfoEx", "Ptr",0, "UInt",0x20, "Ptr",FormatStr.Ptr, "Int",256)
-			DateStr := Buffer(512), DllCall("GetDateFormatEx", "Ptr",0, "UInt",0, "Ptr",0, "Ptr",FormatStr.Ptr, "Ptr",DateStr.Ptr, "Int",512, "Ptr",0)
-			nm_setStatus("Reporting", "Daily Honey LB`nDate: " StrGet(DateStr))
-			LastHoneyLB:=nowUnix()
-		}
-	}
+co_HoneyLB(data){
+	if !co_Ready(data)
+		return 0
+
+	nm_Reset()
+	nm_setStatus("Traveling", data.Name)
+	co_Travel(data)
+
+	FormatStr := Buffer(256), DllCall("GetLocaleInfoEx", "Ptr",0, "UInt",0x20, "Ptr",FormatStr.Ptr, "Int",256)
+	DateStr := Buffer(512), DllCall("GetDateFormatEx", "Ptr",0, "UInt",0, "Ptr",0, "Ptr",FormatStr.Ptr, "Ptr",DateStr.Ptr, "Int",512, "Ptr",0)
+
+	nm_setStatus("Reporting", data.Name "`nDate: " StrGet(DateStr))
+	co_Save(data)
 }

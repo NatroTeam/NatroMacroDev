@@ -12,11 +12,10 @@ Natro Macro is distributed in the hope that it will be useful. This does not giv
 You should have received a copy of the license along with Natro Macro. If not, please redownload from an official source.
 */
 
-co_RoboPass(){
-	global RoboPassCheck, LastRoboPass
+co_RoboPass(data){
 	static RoboPassNum:=1
 
-	if (RoboPassCheck && (RoboPassNum < 10) && (nowUnix()-LastRoboPass)>79200) { ;22 hours
+	if RoboPassNum < data.Capacity && co_Ready(data) {
 		Loop 2 {
 			hwnd := GetRobloxHWND()
 			offsetY := GetYOffset(hwnd)
@@ -24,37 +23,32 @@ co_RoboPass(){
 			nm_updateAction("Collect")
 
 			nm_Reset()
-			nm_setStatus("Traveling", "Robo Pass" ((A_Index > 1) ? " (Attempt 2)" : ""))
+			nm_setStatus("Traveling", data.Name ((A_Index > 1) ? " (Attempt 2)" : ""))
 
-			nm_gotoCollect("robopass")
+			co_Travel(data)
 
 			if (nm_imgSearch("e_button.png",30,"high")[1] = 0) {
 				sendinput "{" SC_E " down}"
 				Sleep 100
 				sendinput "{" SC_E " up}"
-				co_updateConfig()
+				co_Save(data)
 				Sleep 500
-				nm_setStatus("Collected", "Robo Pass")
+				nm_setStatus("Collected", data.Name)
 				++RoboPassNum
 				break
 			}
 			else {
 				prompt := co_PassPrompt("Robo", offsetY)
 				if (prompt = "full") {
-					(RoboPassNum < 10) && nm_setStatus("Confirmed", "10/10 Robo Passes")
-					RoboPassNum:=10
+					(RoboPassNum < data.Capacity) && nm_setStatus("Confirmed", data.Capacity "/" data.Capacity " " data.Name "es")
+					RoboPassNum := data.Capacity
 					break
 				}
 				if (prompt = "cooldown") {
-					co_updateConfig()
+					co_Save(data)
 					break
 				}
 			}
 		}
-	}
-
-	co_updateConfig() {
-		LastRoboPass:=nowUnix()
-		IniWrite LastRoboPass, "settings\nm_config.ini", "Collect", "LastRoboPass"
 	}
 }

@@ -520,7 +520,7 @@ qs_questExecute(task) {
                     return false
                 nm_OpenMenu()
                 QuestAnt := true
-                try return co_Ant()
+                try return co_Run("AntPass")
                 finally QuestAnt := false
             }
             color := StrReplace(target, "Boost")

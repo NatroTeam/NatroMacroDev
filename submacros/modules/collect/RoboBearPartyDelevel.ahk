@@ -12,9 +12,8 @@ Natro Macro is distributed in the hope that it will be useful. This does not giv
 You should have received a copy of the license along with Natro Macro. If not, please redownload from an official source.
 */
 
-co_RBPDelevel(){ ;Robo Bear Party De-level
-	global RBPDelevelCheck, LastRBPDelevel
-	if (RBPDelevelCheck && (nowUnix()-LastRBPDelevel)>10800 && (MoveMethod != "Walk")) { ;3 hours
+co_RBPDelevel(data){ ;Robo Bear Party De-level
+	if co_Ready(data) {
 		Loop 2 {
 			hwnd := GetRobloxHWND()
 			offsetY := GetYOffset(hwnd)
@@ -22,9 +21,9 @@ co_RBPDelevel(){ ;Robo Bear Party De-level
 			nm_updateAction("Collect")
 
 			nm_Reset()
-			nm_setStatus("Traveling", "RBP De-Level" ((A_Index > 1) ? " (Attempt 2)" : ""))
+			nm_setStatus("Traveling", data.Name ((A_Index > 1) ? " (Attempt 2)" : ""))
 
-			nm_gotoCollect("rbpdelevel")
+			co_Travel(data)
 
 			searchRet := nm_imgSearch("e_button.png",30,"high")
 			If (searchRet[1] = 0) {
@@ -32,11 +31,10 @@ co_RBPDelevel(){ ;Robo Bear Party De-level
 				Sleep 100
 				sendinput "{" SC_E " up}"
 				Sleep 500
-				nm_setStatus("Collected", "RBP De-Level")
+				nm_setStatus("Collected", data.Name)
 				break
 			}
 		}
-		LastRBPDelevel:=nowUnix()
-		IniWrite LastRBPDelevel, "settings\nm_config.ini", "Collect", "LastRBPDelevel"
+		co_Save(data)
 	}
 }

@@ -12,9 +12,8 @@ Natro Macro is distributed in the hope that it will be useful. This does not giv
 You should have received a copy of the license along with Natro Macro. If not, please redownload from an official source.
 */
 
-co_Candles(){
-	global CandlesCheck, LastCandles
-	if (CandlesCheck && (nowUnix()-LastCandles)>14400) { ;4 hours
+co_Candles(data){
+	if co_Ready(data) {
 		Loop 2 {
 			hwnd := GetRobloxHWND()
 			offsetY := GetYOffset(hwnd)
@@ -22,9 +21,9 @@ co_Candles(){
 			nm_updateAction("Collect")
 
 			nm_Reset()
-			nm_setStatus("Traveling", "Candles" ((A_Index > 1) ? " (Attempt 2)" : ""))
+			nm_setStatus("Traveling", data.Name ((A_Index > 1) ? " (Attempt 2)" : ""))
 
-			nm_gotoCollect("candles")
+			co_Travel(data)
 
 			searchRet := nm_imgSearch("e_button.png",30,"high")
 			If (searchRet[1] = 0) {
@@ -44,11 +43,10 @@ co_Candles(){
 				KeyWait "F14", "T60 L"
 				nm_endWalk()
 
-				nm_setStatus("Collected", "Candles")
+				nm_setStatus("Collected", data.Name)
 				break
 			}
 		}
-		LastCandles:=nowUnix()
-		IniWrite LastCandles, "settings\nm_config.ini", "Collect", "LastCandles"
+		co_Save(data)
 	}
 }

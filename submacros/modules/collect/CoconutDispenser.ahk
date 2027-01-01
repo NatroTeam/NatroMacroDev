@@ -12,9 +12,8 @@ Natro Macro is distributed in the hope that it will be useful. This does not giv
 You should have received a copy of the license along with Natro Macro. If not, please redownload from an official source.
 */
 
-co_CoconutDis(){
-	global CoconutDisCheck, LastCoconutDis, CoconutBoosterCheck, BoostChaserCheck
-	if (CoconutDisCheck && (nowUnix()-LastCoconutDis)>14400 && !(CoconutBoosterCheck && BoostChaserCheck)) { ;4 hours
+co_CoconutDis(data){
+	if co_Ready(data) && !(CoconutBoosterCheck && BoostChaserCheck) {
 		Loop 2 {
 			hwnd := GetRobloxHWND()
 			offsetY := GetYOffset(hwnd)
@@ -22,9 +21,9 @@ co_CoconutDis(){
 			nm_updateAction("Collect")
 
 			nm_Reset()
-			nm_setStatus("Traveling", "Coconut Dispenser" ((A_Index > 1) ? " (Attempt 2)" : ""))
+			nm_setStatus("Traveling", data.Name ((A_Index > 1) ? " (Attempt 2)" : ""))
 
-			nm_gotoCollect("coconutdis")
+			co_Travel(data)
 
 			searchRet := nm_imgSearch("e_button.png",30,"high")
 			If (searchRet[1] = 0) {
@@ -32,11 +31,10 @@ co_CoconutDis(){
 				Sleep 100
 				sendinput "{" SC_E " up}"
 				sleep 500
-				nm_setStatus("Collected", "Coconut Dispenser")
+				nm_setStatus("Collected", data.Name)
 				break
 			}
 		}
-		LastCoconutDis:=nowUnix()
-		IniWrite LastCoconutDis, "settings\nm_config.ini", "Collect", "LastCoconutDis"
+		co_Save(data)
 	}
 }

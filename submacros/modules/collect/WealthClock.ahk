@@ -12,9 +12,8 @@ Natro Macro is distributed in the hope that it will be useful. This does not giv
 You should have received a copy of the license along with Natro Macro. If not, please redownload from an official source.
 */
 
-co_Clock(){
-	global ClockCheck, LastClock
-	if (ClockCheck && (nowUnix()-LastClock)>3600) { ;1 hour
+co_Clock(data){
+	if co_Ready(data) {
 		hwnd := GetRobloxHWND()
 		offsetY := GetYOffset(hwnd)
 		GetRobloxClientPos(hwnd)
@@ -22,9 +21,9 @@ co_Clock(){
 
 		Loop 2 {
 			nm_Reset()
-			nm_setStatus("Traveling", "Wealth Clock" ((A_Index > 1) ? " (Attempt 2)" : ""))
+			nm_setStatus("Traveling", data.Name ((A_Index > 1) ? " (Attempt 2)" : ""))
 
-			nm_gotoCollect("clock")
+			co_Travel(data)
 
 			searchRet := nm_imgSearch("e_button.png",30,"high")
 			If (searchRet[1] = 0) {
@@ -32,14 +31,13 @@ co_Clock(){
 				Sleep 100
 				sendinput "{" SC_E " up}"
 				Sleep 500
-				nm_setStatus("Collected", "Wealth Clock")
+				nm_setStatus("Collected", data.Name)
 				break
 			}
 		}
 
-		LastClock:=nowUnix()
-		IniWrite LastClock, "settings\nm_config.ini", "Collect", "LastClock"
+		co_Save(data)
 		if beesmasActive
-			co_Stockings(1)
+			co_Run(data.After, true)
 	}
 }

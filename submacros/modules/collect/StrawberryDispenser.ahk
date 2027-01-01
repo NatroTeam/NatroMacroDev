@@ -12,9 +12,8 @@ Natro Macro is distributed in the hope that it will be useful. This does not giv
 You should have received a copy of the license along with Natro Macro. If not, please redownload from an official source.
 */
 
-co_StrawberryDis(){
-	global StrawberryDisCheck, LastStrawberryDis
-	if (StrawberryDisCheck && (nowUnix()-LastStrawberryDis)>14400) { ;4 hours
+co_StrawberryDis(data){
+	if co_Ready(data) {
 		Loop 2 {
 			hwnd := GetRobloxHWND()
 			offsetY := GetYOffset(hwnd)
@@ -22,9 +21,9 @@ co_StrawberryDis(){
 			nm_updateAction("Collect")
 
 			nm_Reset()
-			nm_setStatus("Traveling", "Strawberry Dispenser" ((A_Index > 1) ? " (Attempt 2)" : ""))
+			nm_setStatus("Traveling", data.Name ((A_Index > 1) ? " (Attempt 2)" : ""))
 
-			nm_gotoCollect("strawberrydis")
+			co_Travel(data)
 
 			searchRet := nm_imgSearch("e_button.png",30,"high")
 			If (searchRet[1] = 0) {
@@ -32,11 +31,10 @@ co_StrawberryDis(){
 				Sleep 100
 				sendinput "{" SC_E " up}"
 				sleep 500
-				nm_setStatus("Collected", "Strawberry Dispenser")
+				nm_setStatus("Collected", data.Name)
 				break
 			}
 		}
-		LastStrawberryDis:=nowUnix()
-		IniWrite LastStrawberryDis, "settings\nm_config.ini", "Collect", "LastStrawberryDis"
+		co_Save(data)
 	}
 }

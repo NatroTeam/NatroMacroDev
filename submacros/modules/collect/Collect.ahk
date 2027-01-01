@@ -12,6 +12,8 @@ Natro Macro is distributed in the hope that it will be useful. This does not giv
 You should have received a copy of the license along with Natro Macro. If not, please redownload from an official source.
 */
 
+;@note This file is for UNIFIED functions between collects!
+
 #Include "WealthClock.ahk"
 #Include "Blender.ahk"
 #Include "AntPass.ahk"
@@ -40,49 +42,58 @@ You should have received a copy of the license along with Natro Macro. If not, p
 
 ;//todo: add: 1. cooldown detection, set Last__ according to detected time, 2. remove double loop for going to collects unless cooldown could not be detected
 nm_Collect(){
-	global GatherFieldBoostedStart, LastGlitter, resetTime
-
-	if (nm_NightInterrupt() || nm_MondoInterrupt() || nm_GatherBoostInterrupt())
+	if nm_NightInterrupt() || nm_MondoInterrupt() || nm_GatherBoostInterrupt()
 		return
 
-	;MACHINES
-	co_Clock()
-	co_Blender()
-	co_Ant()
-	co_RoboPass()
+	for key in CollectData.Order
+		co_Run(key)
+}
 
-	;DISPENSERS
-	co_HoneyDis()
-	co_TreatDis()
-	co_BlueberryDis()
-	co_StrawberryDis()
-	co_CoconutDis()
-	co_GlueDis()
-	co_RoyalJellyDis()
+co_Run(key, args*) {
+	data := CollectData[key]
+	return data.Handler.Call(data, args*)
+}
 
-	;BEESMAS
-	if beesmasActive {
-		co_Stockings()
-		co_Feast()
-		co_GingerbreadHouse()
-		co_SnowMachine()
-		co_Candles()
-		co_Samovar()
-		co_LidArt()
-		co_GummyBeacon()
-		co_RBPDelevel()
-		co_MemoryMatch("Winter")
+; Resolve live settings on each check so GUI changes and chained collects take effect immediately.
+co_Ready(data, now?, cooldown?) {
+	global
+	if !%data.Check% || (data.HasOwnProp("Beesmas") && data.Beesmas && !beesmasActive)
+		return false
+	if data.HasOwnProp("NoWalk") && data.NoWalk && MoveMethod = "Walk"
+		return false
+	if !IsSet(now)
+		now := nowUnix()
+	if data.HasOwnProp("DueKeys")
+		return now > %data.DueKeys[%data.IndexKey%]%
+	if data.HasOwnProp("SessionOnly")
+		return FormatTime(A_NowUTC, "H") = data.UtcHour && now - data.LastRun > data.Cooldown
+	if !IsSet(cooldown)
+		cooldown := data.HasOwnProp("CooldownKey") ? %data.CooldownKey% : data.Cooldown
+	return now - %data.Last% > cooldown
+}
+
+co_AnyReady(entries) {
+	now := nowUnix()
+	for data in entries
+		if co_Ready(data, now)
+			return true
+	return false
+}
+
+co_Save(data, stamp?) {
+	global
+	if !IsSet(stamp)
+		stamp := nowUnix()
+	if data.HasOwnProp("SessionOnly") {
+		data.LastRun := stamp
+		return
 	}
+	%data.Last% := stamp
+	IniWrite stamp, "settings\nm_config.ini", data.Section, data.Last
+}
 
-	;MEMORY MATCH
-	co_MemoryMatch("Normal")
-	co_MemoryMatch("Mega")
-	co_MemoryMatch("Extreme")
-
-	;OTHER
-	co_Honeystorm()
-	co_HoneyLB()
-	co_StickerPrinter()
+co_Travel(data) {
+	nm_gotoCollect(data.Path, !data.HasOwnProp("WaitEnd") || data.WaitEnd)
 }
 
 co_PassPrompt(passType, offsetY) {
