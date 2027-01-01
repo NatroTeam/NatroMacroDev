@@ -5,13 +5,35 @@
  ***********************************************************************/
 Class DigitDetection {
     static dll := ""
-    static init(dll := A_ScriptDir "\lib\digit_detection" . A_PtrSize * 8 . ".dll") {
+    static loadError := 0
+
+    static init() {
+        if this.dll || this.loadError
+            return !!this.dll
+
+        SplitPath A_LineFile, , &libDir
+        dll := libDir "\digit_detection" (A_PtrSize * 8) ".dll"
+        module := DllCall("LoadLibraryW", "Str", dll, "Ptr")
+        if !module {
+            this.loadError := A_LastError
+            return false
+        }
+
+        try {
+            for name in ["find_char", "read_char", "get_template_width", "version"] {
+                addr := DllCall("GetProcAddress", "Ptr", module, "AStr", name, "Ptr")
+                if !addr
+                    throw OSError(A_LastError)
+                if name = "version" && DllCall(addr, "Cdecl Int") != 0
+                    throw OSError(1306) ; ERROR_REVISION_MISMATCH
+            }
+        } catch Error as err {
+            this.loadError := err is OSError ? err.Number : 11 ; ERROR_BAD_FORMAT
+            DllCall("FreeLibrary", "Ptr", module)
+            return false
+        }
         this.dll := dll
-        if !DllCall("LoadLibrary", "str", this.dll, "ptr")
-            throw Error("Could not load " this.dll)
-        v := this.version()
-        if (v != 0)
-            throw Error("Wrong digit_detection DLL version (" v ", need 0.0.0)")
+        return true
     }
     /**
      * Returns (VERSION_MAJOR << 16) | (VERSION_MINOR << 8) | VERSION_PATCH
@@ -31,10 +53,11 @@ Class DigitDetection {
         , "Int*", &outX:=0, "Int*", &outY:=0, "Cdecl Int")
 
     static ReadMultiplier(pBitmap, sx, sy, sw, sh, minScore := 850) {
-        Gdip_LockBits(pBitmap, sx, sy, sw, sh, &stride:=0, &scan0:=0, &bd:=0, 1)
-        result := this._Read(scan0, stride, sw, sh, minScore)
-        Gdip_UnlockBits(pBitmap, &bd)
-        return result
+        ; Stat Monitor and field boost checks still know the buff is present.
+        if !this.dll || Gdip_LockBits(pBitmap, sx, sy, sw, sh, &stride:=0, &scan0:=0, &bd:=0, 1)
+            return 1
+        try return this._Read(scan0, stride, sw, sh, minScore)
+        finally Gdip_UnlockBits(pBitmap, &bd)
     }
     static _Read(scan0, stride, w, h, minScore) {
         static x_template_width := this.get_template_width(Ord("x"))
