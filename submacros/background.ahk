@@ -50,8 +50,10 @@ ConvertBalloon := A_Args[10]
 NightMemoryMatchCheck := A_Args[11]
 ;LastNightMemoryMatch := A_Args[12] not in use
 
-if !(OCREngine := OCRInit())
-	ExitApp()
+if AnnounceGuidingStar {
+	if !(OCREngine := OCRInit())
+		ExitApp()
+}
 pToken := Gdip_Startup()
 bitmaps := Map(), bitmaps.CaseSense := 0
 #Include "%A_ScriptDir%\..\nm_image_assets\offset\bitmaps.ahk"
@@ -377,7 +379,7 @@ nm_backpackPercentFilter(){
 }
 
 nm_guidingStarDetect(){
-	static LastGuidDetected:=0, fieldnames := ["tree", "stum", "bamb", "bluef", "ntain", "cact", "coco", "pinea", "spi", "pump", "dand", "sunfl", "clov", "pep", "ros", "straw", "mush"]
+	static LastGuidDetected:=0, fieldnames := ["tree", "stum", "bamb", "blue f", "ntain", "cact", "coco", "pinea", "spi", "pump", "dand", "sunfl", "clov", "pep", "ros", "straw", "mush"]
 
 	if ((AnnounceGuidingStar=0) || (nowUnix()-LastGuidDetected<10))
 		return
@@ -403,10 +405,10 @@ nm_guidingStarDetect(){
 	if(GSfound && (lines.Length > 0)){
 		for value in fieldnames {
 			for line in lines {
-				if result := InStr(line.Text, "star") && InStr(line.Text, value)
+				if result := (InStr(line.Text, "star") > 0) && (InStr(line.Text, value) > 0)
 					break
 			}
-			if (result = 1) {
+			if (result) {
 				if WinExist("natro_macro ahk_class AutoHotkey") {
 					Send_WM_COPYDATA(value, "natro_macro ahk_class AutoHotkey", 1)
 					LastGuidDetected := nowUnix()
