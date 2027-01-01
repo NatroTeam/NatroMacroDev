@@ -40,7 +40,7 @@ Loop
 		PostMessage 0x5556
 	if WinExist("Status.ahk ahk_class AutoHotkey")
 		PostMessage 0x5556
-	if WinExist("background.ahk ahk_class AutoHotkey")
+	if WinExist("Background.ahk ahk_class AutoHotkey")
 		PostMessage 0x5556
 	if WinExist("Communicator.ahk ahk_class AutoHotkey")
 		PostMessage 0x5556
