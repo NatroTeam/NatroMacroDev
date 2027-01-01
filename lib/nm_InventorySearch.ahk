@@ -40,6 +40,7 @@ nm_InventorySearch(item, &unread?) {
 	}
 	
 	ClickInventoryButton(bitmaps["closeSearch"])
+	Sleep(100)
 	unread := foundPosition = false
 	return foundPosition
 

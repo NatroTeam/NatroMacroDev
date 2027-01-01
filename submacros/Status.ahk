@@ -86,6 +86,9 @@ MonsterRespawnTime := A_Args[35]
 HoneyUpdateSSCheck := A_Args[36]
 discordUIDCommands := A_Args[37]
 
+coordinateMask := A_Args[38]
+shiftOffset := A_Args[39]
+
 pToken := Gdip_Startup()
 OnExit(ExitFunc)
 OnMessage(0x004A, nm_sendPostData, 255)
@@ -2605,7 +2608,6 @@ nm_sendHeartbeat(*)
 }
 
 nm_sendItemPicture(wParam, lParam,*) {
-	static mask := 0xffff, shiftOffset := 16
 	critical
 	switch wParam {
 		case 0:
@@ -2619,7 +2621,7 @@ nm_sendItemPicture(wParam, lParam,*) {
 			}
 		default:
 			GetRobloxClientPos()
-			discord.SendEmbed("Item Found!", 5066239, , (pBMScreen := Gdip_BitmapFromScreen(wParam & mask "|" wParam >> shiftOffset "|69|69")))
+			discord.SendEmbed("Item Found!", 5066239, , (pBMScreen := Gdip_BitmapFromScreen(wParam & coordinateMask "|" wParam >> shiftOffset "|69|69")))
 			Gdip_DisposeImage(pBMScreen)
 	}
 }
