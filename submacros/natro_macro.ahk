@@ -126,7 +126,7 @@ OnMessage(0x5560, nm_copyDebugLog)
 OnMessage(0x0020, nm_WM_SETCURSOR)
 
 ; set version identifier
-VersionID := "1.2.0-T"
+VersionID := "1.2.0"
 
 ;initial load warnings
 if (A_ScreenDPI != 96)
@@ -216,7 +216,7 @@ nm_importPatterns()
 			Check for an updated version of the pattern
 			or ask the creator to update it"
 			), "Error", 0x40010 " T60"
-		if !InStr(imported, imported_pattern := '("' (pattern_name := StrReplace(A_LoopFileName, "." A_LoopFileExt)) '")`r`n' pattern '`r`n`r`n') 
+		if !InStr(imported, imported_pattern := '("' (pattern_name := StrReplace(A_LoopFileName, "." A_LoopFileExt)) '")`r`n' pattern '`r`n`r`n')
 		{
 			patternhash := HashFile(A_LoopFilePath, 6)
 			for hash in installedPatternHashes {
@@ -233,7 +233,7 @@ nm_importPatterns()
 						You should only run patterns from sources you trust.
 
 						We provide a few sources for trusted pattern downloads, including:
-						
+
 						- Our discord server, in the #patterns channel
 						- https://github.com/NatroTeam/Paths-Patterns, a collection of verified patterns
 
@@ -412,7 +412,7 @@ nm_importConfig()
 		, "TimersHotkey", "F5"
 		, "ShowOnPause", 0
 		, "IgnoreUpdateVersion", ""
-		, "IgnoreIncorrectRobloxSettings", 0 
+		, "IgnoreIncorrectRobloxSettings", 0
 		, "IgnoreTouchscreen", 0
 		, "IgnoreHDR", 0
 		, "FDCWarn", 1
@@ -4052,7 +4052,7 @@ SetCursor(name:=0){
 
     if !cursor_types.Has(name)
         throw Error("Invalid cursor type. see https://learn.microsoft.com/en-us/windows/win32/menurc/about-cursors")
-    
+
 	HCURSOR := DllCall("LoadCursor", "Ptr", 0, "uint", cursor_types[name])
 	DllCall("SetCursor", "Ptr", HCURSOR)
 }
@@ -4746,7 +4746,7 @@ BeesmasActiveFail(*){
 		(
 		Could not fetch Beesmas data from GitHub!
 		To enable Beesmas features automatically, make sure you have a working internet connection and then reload the macro!
-		
+
 		If you would like to enable Beesmas manually, select "Yes". This will open a menu where you can specifiy the amount of days you would like to manually enable beesmas for.
 		)', "Error", 0x1134 " Owner" MainGui.Hwnd) != "Yes"
 			return
@@ -5836,7 +5836,7 @@ ba_planterSwitch(*){
 		,"MSlot3PlanterText","MSlot3FieldText","MSlot3SettingsText"
 		,"MSectionSeparatorLine","MSliderSeparatorLine"
 		,"MSlot1CycleText","MSlot1CycleNo","MSlot1Left","MSlot1Right","MSlot2CycleText","MSlot2CycleNo","MSlot2Left","MSlot2Right","MSlot3CycleText","MSlot3CycleNo","MSlot3Left","MSlot3Right"
-		,"MCurrentCycle","MHarvestText","MHarvestInterval","MHarvestSeparatorLine","MPageLeft","MPageNumberText","MPageRight", "MPagesSeparatorLine" 
+		,"MCurrentCycle","MHarvestText","MHarvestInterval","MHarvestSeparatorLine","MPageLeft","MPageNumberText","MPageRight", "MPagesSeparatorLine"
 		,"MPuffModeSeparatorLine","MPuffModeHelp","MPuffModeText","MPuffModeA","MPuffMode1","MPuffMode2","MPuffMode3"
 		,"MGatherSeparatorLine","MPlanterGatherHelp","MPlanterGatherText","MPlanterGatherA","MPlanterGather1","MPlanterGather2","MPlanterGather3","MConvertFullBagHarvest","MGatherPlanterLoot"
 		,"MHILeft","MHIRight"]
@@ -7021,7 +7021,7 @@ nm_WebhookGUI(*){
 			UpdateLayeredWindow(hMain, hdc)
 			SetTimer nm_WebhookGUI, -1000, 1
 			(s != 0) && UpdateStr("discordUID")
-      
+
 			case "PasteUserID2":
 			ControlGetPos , &ctrl_y, , &ctrl_h, hCtrl
 			Gdip_FillRoundedRectanglePath(G, pBrush := Gdip_BrushCreateSolid(0xff222932), w//2+15, ctrl_y+1, w//2-78, ctrl_h-2, 15), Gdip_FillRectangle(G, pBrush, w-94, ctrl_y+1, 28, ctrl_h-2), Gdip_DeleteBrush(pBrush)
@@ -7212,7 +7212,7 @@ nm_AnnounceGuidWarn(GuiCtrl, *){
 		Pressing "Cancel" will disable this feature.
 		)", "Announce Guiding Star", 0x40031)="Ok")
 			IniWrite (GuiCtrl.Value := AnnounceGuidingStar := 1), "settings\nm_config.ini", "Settings", "AnnounceGuidingStar"
-		 else 
+		 else
 			IniWrite (GuiCtrl.Value := AnnounceGuidingStar := 0), "settings\nm_config.ini", "Settings", "AnnounceGuidingStar"
 	}
 }
@@ -7382,10 +7382,10 @@ nm_ServerLink(GuiCtrl, *){
 	p := EditGetCurrentCol(GuiCtrl)
 	k := GuiCtrl.Name
 	str := Trim(GuiCtrl.Value)
-	RegExMatch(str, "i)roblox\.com\/([a-z]{2}\/)?games\/1537690962\/?([^\/]*)\?privateServerLinkCode=(?<code>[a-z0-9]{32})", &NewPrivLink) ; not too sure if LinkCode can have letters but better safe than sorry 
+	RegExMatch(str, "i)roblox\.com\/([a-z]{2}\/)?games\/1537690962\/?([^\/]*)\?privateServerLinkCode=(?<code>[a-z0-9]{32})", &NewPrivLink) ; not too sure if LinkCode can have letters but better safe than sorry
 	RegExMatch(str, "i)roblox\.com\/share\?code=(?<code>[a-f0-9]{32})&type=Server", &NewShareCode)
 
-	
+
 	if NewShareCode { ; fetch link
 		SetCursor("IDC_APPSTARTING")
 		link := "https://www.roblox.com/share?code=" NewShareCode.code "&type=Server"
@@ -7395,7 +7395,7 @@ nm_ServerLink(GuiCtrl, *){
 
 		if !(wr.WaitForResponse(3000)) || wr.Status != 200 || !InStr(wr.ResponseText, "roblox:start_place_id") ; roblox:start_place_id is not present if the link is invalid
 			return failed("Failed to fetch link", "The link could not be fetched. Make sure you are using a valid Share Code link and that you copied the entire link.`r`n`r`nIt's also possible that roblox is down.")
-		
+
 		if !InStr(wr.ResponseText, 'content="1537690962"') ; All share code links contain a meta tag: <meta name="roblox:start_place_id" content="1537690962">. this is the BSS gameID
 			return failed("Invalid Share Code", "Your link is not for Bee Swarm Simulator by Onett.")
 
@@ -7626,7 +7626,7 @@ nm_DetectedApplicationHelp(*){ ; detected application information
 nm_FPSUnlockerHelp(*) {
     MsgBox "
     (
-    "UWP" or "Web" Roblox refers to the difference between the Microsoft Store version (UWP) and the Roblox Player downloaded from the official website. 
+    "UWP" or "Web" Roblox refers to the difference between the Microsoft Store version (UWP) and the Roblox Player downloaded from the official website.
     You must use the web version, as the macro currently does not support UWP version.
 
 To reset your Roblox framerate cap without the macro, follow these steps:
@@ -7721,7 +7721,7 @@ nm_ReleaseChannel(GuiCtrl, *){
 		'
 		WARNING:
 		Switching to the beta release channel may expose your macro to more bugs than normal. This can cause your macro to function unexpectedly.
-		
+
 		You will need to restart the macro to fetch beta updates (if any exist)
 
 		Only enable this feature if you know what you are doing!
@@ -9500,7 +9500,7 @@ UpdateHoneyGui() {
 		if !selectedBees.length
 			return msgbox("You must select at least one bee to run this macro!", "Auto-Jelly", 0x40030)
 		yOffset := GetYOffset(hwndRoblox, &fail)
-		if fail	
+		if fail
 			MsgBox("Unable to detect in-game GUI offset!``nThis means the macro will NOT work correctly!``n``nThere are a few reasons why this can happen:``n- Incorrect graphics settings (check Troubleshooting Guide!)``n- Your Experience Language is not set to English``n- Something is covering the top of your Roblox window``n``nJoin our Discord server for support!", "WARNING!!", 0x1030 " T60")
 		if mgui is Gui {
 			mgui.hide()
@@ -9524,8 +9524,8 @@ UpdateHoneyGui() {
 					if Gdip_ImageSearch(pBitmap, bitmaps["+" j]) {
 						Gdip_DisposeImage(pBitmap)
 						msgbox "Found a gifted bee!", "Auto-Jelly", 0x40040
-						break 2	
-					}	
+						break 2
+					}
 				}
 			found := 0
 			for i, j in selectedBees {
@@ -9556,7 +9556,7 @@ UpdateHoneyGui() {
 			found := 0
 			for i, j in selectedMutations
 				for k, trigger in j.triggers
-					if inStr(text, trigger) { 
+					if inStr(text, trigger) {
 						found := 1
 						break
 					}
@@ -10394,6 +10394,7 @@ nm_ContributorsImage(page:=1, contributors:=""){
 			, ["Dully176",0xff138718,"522940239904243712"]
 			, ["nooby",0xff915dd5,"https://n-by.me"]
 			, ["Myurius",0xff9900ff,"398221420330614796"]
+			, ["prodbyichigo",0xffc5faf7,"715232319274745947"]
 		]
 
 		testers := [
@@ -10739,7 +10740,7 @@ nm_priorityListGui(*) {
 
 	try ProcessClose(PGUIPID)
 
-	script := 
+	script :=
 	(
 	'
 	#NoTrayIcon
@@ -10780,8 +10781,8 @@ nm_priorityListGui(*) {
 	textColor := "0xffffffff"
 	itemsColor := "0xff323942"
 	accentColors := [
-		"0xFFF24646", "0xFFF34F4F", "0xFFF45858", "0xFFF56161", 
-		"0xFFF66A6A", "0xFFF77373", "0xFFF87C7C", "0xFFF98585", 
+		"0xFFF24646", "0xFFF34F4F", "0xFFF45858", "0xFFF56161",
+		"0xFFF66A6A", "0xFFF77373", "0xFFF87C7C", "0xFFF98585",
 		"0xFFFA8E8E", "0xFFFB9797", "0xFFF9B5B5"
 	]
 
@@ -10831,7 +10832,7 @@ nm_priorityListGui(*) {
 			Gdip_DrawLine(G, pPen, groupw-20, groupy + 20, groupw-5, groupy + 20), Gdip_DeletePen(pPen)
 		}
 		if IsSet(movingItem) && !IsSet(drop) {
-			groupy := (mouseY > priorityList.Length * 34+3) ? priorityList.Length * 34+3 : mouseY < 44 ? 44 : mouseY 
+			groupy := (mouseY > priorityList.Length * 34+3) ? priorityList.Length * 34+3 : mouseY < 44 ? 44 : mouseY
 			Gdip_FillRoundedRectangle(G, pBrush := Gdip_BrushCreateSolid("0x99323942"), groupx, groupy, groupw, grouph, 8), Gdip_DeleteBrush(pBrush)
 			Gdip_TextToGraphics(G, movingItem, "x" groupx+8 " y" groupY + 7 " s15 c99ffffff Bolder","Arial")
 			Gdip_DrawLine(G, pPen := Gdip_CreatePen(accentColors[10], 3), groupw-20, groupy + 10, groupw-5, groupy + 10)
@@ -10965,7 +10966,7 @@ nm_copyDebugLog(param:="", *) {
 
 	header("Roblox Info")
 	RobloxInfo()
-	
+
 	header("Detected Problems")
 	DetectedProblems()
 
@@ -10984,7 +10985,7 @@ nm_copyDebugLog(param:="", *) {
 	header(text, newlines:="`n`n") => newlines "# " text
 	point(label, text) => "`n- " label ": " text
 	path(text) => "``" text "``"
- 
+
 	PcInfo(){
 		static DisplayScale := Map(
 		96, 100,
@@ -10993,7 +10994,7 @@ nm_copyDebugLog(param:="", *) {
 		192, 200
 		)
 		if fromRC {
-			return 
+			return
 			(
 			'%OS%'
 			point("Resolution", A_ScreenWidth 'x' A_ScreenHeight ' (' DisplayScale[A_ScreenDPI] '%)')
@@ -11025,10 +11026,10 @@ nm_copyDebugLog(param:="", *) {
 		)
 	}
 	MacroInfo(){
-		return 
+		return
 		(
 			point("AHK Version", A_AhkVersion (A_AhkPath = A_WorkingDir '\submacros\AutoHotkey32.exe' ? ' (built-in)' : ' (installed)'))
-			point("Natro Version", VersionID ((VerCompare(VersionID, LatestVer) < 0) ? ' (outdated)' : ''))	
+			point("Natro Version", VersionID ((VerCompare(VersionID, LatestVer) < 0) ? ' (outdated)' : ''))
 			point("Installation Path", path(StrReplace(A_WorkingDir, EnvGet("USERPROFILE"), '%USERPROFILE%')))
 		)
 	}
@@ -11039,9 +11040,9 @@ nm_copyDebugLog(param:="", *) {
 			robloxpath := nm_GetRobloxUWPPath()
 		else
 			robloxpath := nm_GetRobloxWebPath()
-		if robloxpath 
+		if robloxpath
 			robloxpath := Trim(StrReplace(StrReplace(StrReplace(robloxpath, EnvGet("USERPROFILE"), '%USERPROFILE%'), '%1', ''), '"', ''))
-		return 
+		return
 		(
 			(robloxpath ? point("Path", path(robloxpath)) : '')
 			point("Default app", robloxtype)
@@ -11077,7 +11078,7 @@ nm_copyDebugLog(param:="", *) {
 		loop parse latestLogs, '`r`n' {
 			if InStr(A_LoopField, 'Error') || InStr(A_LoopField, 'Warning') || InStr(A_LoopField, 'Failed'){
 				issues .= A_LoopField '`n'
-				if ++totalissues > 10	
+				if ++totalissues > 10
 					break
 			}
 		}
@@ -11136,11 +11137,11 @@ robloxFPSGui(*) {
 			if robloxtype = RobloxTypes.Web {
 				while WinExist("ahk_exe RobloxPlayerBeta.exe") || WinExist("ahk_exe ApplicationFrameHost.exe")
 					if MsgBox("Please close Web Roblox before applying FPS changes.", , 0x40135) != "Retry"
-						continue 2 
+						continue 2
 			} else {
 				while WinExist("ahk_exe ApplicationFrameHost.exe")
 					if MsgBox("Please close UWP Roblox before applying FPS changes.", , 0x40135) != "Retry"
-						continue 2 
+						continue 2
 			}
 			try {
 				xml := FileRead(xmlpath)
@@ -11171,7 +11172,7 @@ robloxFPSGui(*) {
 nm_Start(){
 	ActivateRoblox()
 	global serverStart := nowUnix()
-	Loop 
+	Loop
 		for i in priorityList
 			(%"nm_" i%)()
 }
@@ -11366,7 +11367,7 @@ nm_HealthDetection(w:=0)
 	if w = 1 ; king beetle, right half search only to avoid false detections
 		pBMScreen := Gdip_BitmapFromScreen((windowX + windowWidth//2) "|" windowY "|" windowWidth//2 "|" windowHeight)
 	else
-		pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY "|" windowWidth "|" windowHeight)	
+		pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY "|" windowWidth "|" windowHeight)
 	G := Gdip_GraphicsFromImage(pBMScreen)
 	pBrush := Gdip_BrushCreateSolid(0xff000000)
 	while ((Gdip_ImageSearch(pBMScreen, pBMHealth, &HPStart, , , , , , , 5) > 0) || (Gdip_ImageSearch(pBMScreen, pBMDamage, &HPStart, , , , , , , 5) > 0))
@@ -11534,7 +11535,7 @@ nm_Reset(checkAll := 1, wait := 2000, convert := 1, force := 0)
 	global resetTime, youDied, KeyDelay, SC_E, SC_Esc, SC_R, SC_Enter, RotRight, RotLeft, RotUp, RotDown, ZoomOut, objective, AFBrollingDice, AFBuseGlitter, AFBuseBooster, currentField, HiveConfirmed, GameFrozenCounter, bitmaps
 	static hivedown := 0
 
-	; Game frozen conditions - 3 strikes	
+	; Game frozen conditions - 3 strikes
 	if GameFrozenCounter >= 3
 	{
 		nm_setStatus("Detected", "Roblox Game Frozen, Restarting")
@@ -11576,7 +11577,7 @@ nm_Reset(checkAll := 1, wait := 2000, convert := 1, force := 0)
 		if (!Gdip_ImageSearch(pBMBuffs, bitmaps["Polar"]) && Gdip_ImageSearch(pBMBuffs, bitmaps["PolarVignette"]))
 			Send("^{F7}") ; revert changes, perf stats arent the issue
 	}
-	
+
 	Gdip_DisposeImage(pBMBuffs)
 
 	While !HiveConfirmed
@@ -11632,7 +11633,7 @@ nm_Reset(checkAll := 1, wait := 2000, convert := 1, force := 0)
 
 		; Dully's Hivecheck for if we spawn at baseplate
 
-		if nm_DetectSpawn() 
+		if nm_DetectSpawn()
 		{
 			Sleep 500
 			GetRobloxClientPos(hwnd)
@@ -11645,10 +11646,10 @@ nm_Reset(checkAll := 1, wait := 2000, convert := 1, force := 0)
 			sleep 500
 			if arrived
 				break
-		} 
+		}
 	}
 
-	if convert = 1 
+	if convert = 1
 		nm_convert()
 
 	if (nowUnix() - resetTime) < wait
@@ -11666,7 +11667,7 @@ nm_Reset(checkAll := 1, wait := 2000, convert := 1, force := 0)
 
 ClearResidualPrompts()
 {
-	; Function to check for all UI elements which can still be here from other tasks/lag 
+	; Function to check for all UI elements which can still be here from other tasks/lag
 	; when they can impede the regular macro operations.
 	static UIElementBitmaps := [
 		{checkBitmap: bitmaps["CloseGUI"], closeBitmap: bitmaps["CloseGUI"], spamClick: false},
@@ -11681,7 +11682,7 @@ ClearResidualPrompts()
 
 
 	pBMScreen := Gdip_BitmapFromScreen(windowX "|" windowY "|" windowWidth "|" windowHeight)
-	
+
 	for k in UIElementBitmaps
 	{
 		if !Gdip_ImageSearch(pBMScreen, k.checkBitmap)
@@ -11702,7 +11703,7 @@ ClearResidualPrompts()
 				Click()
 		}
 	}
-	for k in UIElementTexts 
+	for k in UIElementTexts
 	{
 		loop 5
 		{
@@ -11805,7 +11806,7 @@ nm_DetectSpawn() { ; some of the code was from hive check, repurposing it here s
 			s := Max(s, Gdip_ImageSearch(pBMScreen, k, , , , , , 5, , , sconf))
 			if (s >= sconf) {
 				Gdip_DisposeImage(pBMScreen)
-				spawnConfirmed := 1 
+				spawnConfirmed := 1
 				break 2
 			}
 		}
@@ -11867,7 +11868,7 @@ nm_HiveCameraDirection(fromWhirligig := false) {
 
     loop fromWhirligig ? 16 : 18
     {
-        n := A_Index + (fromWhirligig ? 2 : 0) 
+        n := A_Index + (fromWhirligig ? 2 : 0)
 
         if n = 2
         {
@@ -11959,7 +11960,7 @@ nm_AmuletPrompt(decision:=0, type:=0, *){
 		{
 			case "keep",1:
 			if type = "Ant" || type = "King Beetle" || type = "Shell"
-				nm_setStatus("Keeping", type " Amulet")	
+				nm_setStatus("Keeping", type " Amulet")
 			Gdip_DisposeImage(pBMScreen)
 			loop 10
 			{
@@ -11970,7 +11971,7 @@ nm_AmuletPrompt(decision:=0, type:=0, *){
 					MouseMove windowX+windowWidth//2-250+posX+10, windowY+posY+10, 5
 					Sleep 200
 					Click
-				} 
+				}
 				Gdip_DisposeImage(pBMScreen)
 			}
 			nm_setShiftLock(Prev_ShiftLock)
@@ -12185,7 +12186,7 @@ nm_findHiveSlot(){
 	GetRobloxClientPos(hwnd)
 	MouseMove windowX+350, windowY+offsetY+100
 
-	
+
 	if nm_ConfirmAtHive()
 		HiveConfirmed := 1
 	else
@@ -14140,7 +14141,7 @@ nm_ShrineRotation() {
 		}
 	}
 }
-nm_toAnyBooster(){	
+nm_toAnyBooster(){
 	global LastBooster
 
 	; prioritise coconut every 4 hours if enabled
@@ -14160,8 +14161,8 @@ nm_toAnyBooster(){
 					if eligible.Length >= A_Index && eligible[A_Index][1] = name
 						continue 2
 
-				if BoosterCooldown(name) && LastBoosterCheck() 
-					eligible.Push([name, "available"]), available++ 
+				if BoosterCooldown(name) && LastBoosterCheck()
+					eligible.Push([name, "available"]), available++
 				else
 					eligible.Push([name, "unavailable"])
 			}
@@ -14170,37 +14171,37 @@ nm_toAnyBooster(){
 	; ensure rotation through all available boosters, even if earlier one comes off cool-down
 	if available > 0
 	{
-		loop 1 
+		loop 1
 		{
-			if IsSet(LastBooster) 
+			if IsSet(LastBooster)
 			{
 				loop eligible.Length
 				{
 					i := A_Index
-					if eligible[i][1] = LastBooster 
+					if eligible[i][1] = LastBooster
 					{
 						loop eligible.Length
 						{
 							i := (i < eligible.Length) ? i+1 : 1
 							if eligible[i][2] = "available"
 							{
-								next := eligible[i][1] 
+								next := eligible[i][1]
 								break 3
 							}
 						}
-						break 
+						break
 					}
 				}
 			}
 			; otherwise default to first available, for session start and as failsafe
-			loop eligible.Length 
-				if eligible[A_Index][2] = "available" 
+			loop eligible.Length
+				if eligible[A_Index][2] = "available"
 				{
 					next := eligible[A_Index][1]
 					break 2
 				}
 		}
-		LastBooster := next	
+		LastBooster := next
 		nm_updateAction("Booster"), nm_toBooster(next)
 	}
 	LastBoosterCheck() => ((nowUnix()-max(LastBlueBoost, LastRedBoost, LastMountainBoost, (BoostChaserCheck && CoconutBoosterCheck && CoconutDisCheck) ? LastCoconutDis : 1))>(FieldBoosterMins*60))
@@ -14209,7 +14210,7 @@ nm_toAnyBooster(){
 nm_toBooster(location){
 	global LastBlueBoost, LastRedBoost, LastMountainBoost, LastCoconutDis, RecentFBoost
 	static blueBoosterFields:=["Pine Tree", "Bamboo", "Blue Flower", "Stump"], redBoosterFields:=["Rose", "Strawberry", "Mushroom", "Pepper"], mountainBoosterfields:=["Cactus", "Pumpkin", "Pineapple", "Spider", "Clover", "Dandelion", "Sunflower"], coconutBoosterfields:=["Coconut"]
-	
+
 	Loop 2 {
 		nm_Reset(0)
 		nm_setStatus("Traveling", ((location="Mountain") ? "Mountain Top Booster" : StrTitle(location) " Field Booster") . ((A_Index=2) ? " (Attempt 2)" : ""))
@@ -14223,7 +14224,7 @@ nm_toBooster(location){
 				LastCoconutDis:=nowUnix(), IniWrite(LastCoconutDis, "settings\nm_config.ini", "Collect", "LastCoconutDis")
 			else
 				Last%location%Boost:=nowUnix(), IniWrite(Last%location%Boost, "settings\nm_config.ini", "Collect", "Last" location "Boost")
-			
+
 			nm_createWalk((location = "mountain") ? nm_Walk(8, LeftKey) : (location = "red") ? nm_Walk(8, BackKey) : nm_Walk(8, RightKey))
 			KeyWait "F14", "D T5 L"
 			KeyWait "F14", "T10 L"
@@ -14239,11 +14240,11 @@ nm_toBooster(location){
 					}
 
 				}
-				
+
 				sleep 200
-				If A_Index = 10 
+				If A_Index = 10
 					nm_setStatus("Failed", "Could not find field boost!")
-			} 
+			}
 			break
 		}
 		else if (A_Index = 2)
@@ -14312,7 +14313,7 @@ nm_fieldBoostCheck(fieldName, variant:=0){
 	GetRobloxClientPos(hwnd:=GetRobloxHWND())
 	pBMScreen:=Gdip_BitmapFromScreen(windowX "|" windowY + GetYOffset(hwnd) + 36 "|" windowWidth "|" 38)
 	loop Floor(windowWidth/38) ; flooring because you won't have half of an icon
-	{ 
+	{
 		ico:=(A_Index-1)*38
 		if (Gdip_ImageSearch(pBMScreen, bitmaps["boost"][StrReplace(fieldName, " ") variant],,ico,,ico+38,,(variant=1 || variant=0) ? 35 : 50) = 1) ; testing tighter variation
 		{ ; check with original 30 not 35
@@ -14323,7 +14324,7 @@ nm_fieldBoostCheck(fieldName, variant:=0){
 				continue ; winds: keep searching, winds and booster may both have boosted the field
 			else if ((p & 0xFF0000 >= 0xb80000) && (p & 0xFF0000 <= 0xe10000)) ; b8a43a-blackBG|e1cd63-whiteBG
 				&& ((p & 0x00FF00 >= 0x00a400) && (p & 0x00FF00 <= 0x00cd00))
-				&& ((p & 0x0000FF >= 0x00003a) && (p & 0x0000FF <= 0x000063)) 
+				&& ((p & 0x0000FF >= 0x00003a) && (p & 0x0000FF <= 0x000063))
 				{
 					stacks := 1
 					if !variant {
@@ -14333,7 +14334,7 @@ nm_fieldBoostCheck(fieldName, variant:=0){
 					}
 					Gdip_DisposeImage(pBMScreen)
 					return stacks && stacks <= 5 ? stacks : 1
-				}	
+				}
 		}
 	}
 	Gdip_DisposeImage(pBMScreen)
@@ -15801,15 +15802,15 @@ nm_Bugrun(){
 				nm_gotoRamp()
 				if (MoveMethod = "walk") {
 					nm_gotoramp()
-	
-					movement := 
+
+					movement :=
 					(
 					nm_Walk(67.5, BackKey, LeftKey) "
 					send '{" RotRight " 4}'
 					" nm_Walk(23.5, FwdKey) "
 					" nm_Walk(31.5, FwdKey, RightKey) "
 					" nm_Walk(10, RightKey) "
-					send '{" RotRight " 2}' 
+					send '{" RotRight " 2}'
 					" nm_Walk(28, FwdKey) "
 					" nm_Walk(13, LeftKey) "
 					" nm_Walk(25, RightKey) "
@@ -15826,14 +15827,14 @@ nm_Bugrun(){
 					" nm_Walk(5, Backkey) "
 					" nm_Walk(15, RightKey) "
 					" nm_Walk(10, BackKey) "
-					Sleep(3000) 
+					Sleep(3000)
 					send '{" RotRight " 4}{" RotUp " 3}' "
 					)
 				} else {
 					nm_gotoramp()
 					nm_gotocannon()
-	
-					movement := 
+
+					movement :=
 					(
 					" send '{" SC_E " down}'
 					sleep 100
@@ -15849,7 +15850,7 @@ nm_Bugrun(){
 					" nm_Walk(5, Backkey) "
 					" nm_Walk(15, RightKey) "
 					" nm_Walk(10, BackKey) "
-					Sleep(3000) 
+					Sleep(3000)
 					send '{" RotRight " 4}{" RotUp " 3}' "
 					)
 				}
@@ -16086,7 +16087,7 @@ nm_Bugrun(){
 				if(kingdead) {
 					;check for amulet
 					if !nm_AmuletPrompt(((KingBeetleAmuletMode = 1) ? 1 : 3), "King Beetle")
-						nm_setStatus("Looting", "King Beetle"), nm_loot(13.5, 7, "right", 1)							
+						nm_setStatus("Looting", "King Beetle"), nm_loot(13.5, 7, "right", 1)
 					TotalBossKills:=TotalBossKills+1
 					SessionBossKills:=SessionBossKills+1
 					PostSubmacroMessage("StatMonitor", 0x5555, 1, 1)
@@ -17451,7 +17452,7 @@ nm_GoGather(){
 
 			if !nm_HiveCameraDirection(true) ; fromWhirligig flag
 				nm_setStatus("Warning", "Unable to confirm hive!")
-			
+
 			LastWhirligig:=nowUnix()
 			IniWrite LastWhirligig, "settings\nm_config.ini", "Boost", "LastWhirligig"
 			nm_convert() ;convert all pollen, then reset if needed.
@@ -17585,7 +17586,7 @@ nm_createWalk(movement, name:="", vars:="") ; this function generates the 'walk'
 	(
 	'
 	#Include "Walk.ahk"
-	
+
 	movespeed := ' MoveSpeedNum '
 	both            := (Mod(movespeed*1000, 1265) = 0) || (Mod(Round((movespeed+0.005)*1000), 1265) = 0)
 	hasty_guard     := (both || Mod(movespeed*1000, 1100) < 0.00001)
@@ -18623,7 +18624,7 @@ nm_claimHiveSlot(){
 		}
 
 		; old system
-		
+
 		;go to slot 1
 		Sleep 500
 		GetRobloxClientPos(hwnd)
@@ -18854,7 +18855,7 @@ nm_confirmNight()
 
 	pBMArea := Gdip_BitmapFromScreen(windowX+300 "|" windowY+windowHeight//2+50 "|" windowWidth-600 "|" windowHeight//2-50) ; searches bottom middle of the screen with offset
 
-	for key, bitmap in bitmaps["confirm_night"] 
+	for key, bitmap in bitmaps["confirm_night"]
 		if Gdip_ImageSearch(pBMArea, bitmap,,,,,, 4) = 1
 			isNight := 1
 
@@ -18863,7 +18864,7 @@ nm_confirmNight()
 
 	if isNight
 		nm_SetStatus("Confirmed", "Night")
-	else 
+	else
 		nm_SetStatus("Aborting", "Not night")
 
 	return isNight
@@ -18886,11 +18887,11 @@ nm_ViciousBee(){
  * @returns {x = 0} if all fields checked
  * @returns {x = 1} if success
  */
-nm_locateVB(){ 
+nm_locateVB(){
 	global VBfieldStart, VBStart := nowUnix(), fieldsChecked := 0, attackingVB := 0
 	; don't run if disabled or only daily bonus
 	if (StingerCheck=0) || (StingerDailyBonusCheck=1 && (VBStart-VBLastKilled)<79200) {
-		return -1 
+		return -1
 	}
 
 	static VBData := [
@@ -18950,7 +18951,7 @@ nm_locateVB(){
 			return -2
 	}
 
-	
+
 	nm_setStatus("Starting", "Vicious Bee Cycle")
 	nm_updateAction("Stingers")
 
@@ -18964,14 +18965,14 @@ nm_locateVB(){
 
 		fieldsChecked++
 		global VBfieldStart := nowUnix()
-		
+
 		fieldloop:
 		while (A_Index < 4) || attackingVB ; keep going to field if attacking vb, max 3 loops otherwise
 		{
 			nm_Reset(0, 2000, 0)
 			nm_setStatus("Traveling", "Vicious Bee (" data.field ")" ((A_Index > 1) ? " — Attempt " A_Index : ""))
 			nm_gotoField(data.field)
-			
+
 			if attackingVB {
 				switch (vic := nm_killVB(data.field)).result {
 					case VBResults.success, VBResults.failed: ; death message or timeout
@@ -19020,7 +19021,7 @@ VBEnd(vic){
 
 	nm_setStatus("Completed"
 	, "Vicious Bee — " vic.result  " — " vic.reason
-	. "`nTime: " DurationFromSeconds(nowUnix() - VBStart, "mm:ss") 
+	. "`nTime: " DurationFromSeconds(nowUnix() - VBStart, "mm:ss")
 	. "`nFields Checked: " fieldsChecked)
 
 	if vic.result = VBResults.success {
@@ -19030,7 +19031,7 @@ VBEnd(vic){
 		return 1
 	}
 }
-/** 
+/**
  * Create a movement with vicious bee detection. Used in both find and attack VB
  * @returns {{result: found/dead/retry/0, reason?: youDied/inactivehoney}}
  */
@@ -19166,11 +19167,11 @@ nm_openChat(){
     pBMHaystack := Gdip_BitmapFromScreen(windowX + 120 "|" windowY + yOffset - 20 "|250|50")
 
     isOpen := (Gdip_ImageSearch(pBMHaystack, nOpen, , , , , , 20) > 0)
-    isClosed := (Gdip_ImageSearch(pBMHaystack, nClosed, &out, , , , , 0) > 0) 
+    isClosed := (Gdip_ImageSearch(pBMHaystack, nClosed, &out, , , , , 0) > 0)
 
 	Gdip_DisposeImage(pBMHaystack)
 
-    if (!isOpen && isClosed) 
+    if (!isOpen && isClosed)
 	{
         coords := StrSplit(out, ",")
         Click(windowX + 120 + coords[1], windowY + yOffset - 20 + coords[2])
@@ -19613,7 +19614,7 @@ nm_PathVars(pattern_only := false, validate := false){
 				pBMScreen := Gdip_BitmapFromScreen(region), s := 0
 				for i, k in bitmaps["hive"] {
 					s := Max(s, Gdip_ImageSearch(pBMScreen, k, , , , , , 4, , , sconf))
-					if (s >= sconf) {						
+					if (s >= sconf) {
 						Gdip_DisposeImage(pBMScreen)
 						success := 1
 						Send "{" RotRight " 4}"
@@ -19696,7 +19697,7 @@ nm_textPrompt(pBitmap, searchText, &x?, &y?, &ocr_lines?) {
 		return false
 
 	needle := bitmaps.Get(searchText, 0)
-	
+
 	if needle && Gdip_ImageSearch(pBitmap, needle, &result, , , , , 2) > 0 {
 		pos := StrSplit(result, ",")
 		if searchText = "Close" {
@@ -19737,7 +19738,7 @@ nm_textPrompt(pBitmap, searchText, &x?, &y?, &ocr_lines?) {
 
 			x := Floor(word.X + word.Width/2)
 			y := Floor(word.Y + word.Height/2)
-			
+
 			return true
 		}
 	}
@@ -19797,10 +19798,10 @@ start(*){
 	nm_setStatus("Begin", "Macro")
 
 	;//todo: make startup errors an array
-	
+
 	for i in StrSplit(priorityListNumeric)
 		priorityList.push(defaultPriorityList[i])
-	
+
 	if !ForceStart {
 		robloxtype := nm_DetectRobloxType()
 		if RemoteStart && (robloxtype = RobloxTypes.UWP || robloxtype = RobloxTypes.NotFound) {
@@ -19846,7 +19847,7 @@ start(*){
 		}
 
 		;Auto Field Boost WARNING @ start
-		;nm_SetStatus("Debug", "AFB" AutoFieldBoostActive " RC" RemoteStart " Force" ForceStart) 
+		;nm_SetStatus("Debug", "AFB" AutoFieldBoostActive " RC" RemoteStart " Force" ForceStart)
 		if AutoFieldBoostActive {
 			local futureDice  := (AFBDiceEnable ? (AFBDiceLimitEnable ? (AFBDiceLimit-AFBdiceUsed) : 'All') : 'None')
 			local futureGlitter  := (AFBGlitterEnable ? (AFBGlitterLimitEnable ? (AFBGlitterLimit-AFBglitterUsed) : 'All') : 'None')
@@ -19858,7 +19859,7 @@ start(*){
 				If you continue the following quantity of items can be used:
 				Dice: " futureDice "
 				Glitter: " futureGlitter "
-	
+
 				HIGHLY RECOMMENDED:
 				Disable any non-essential tasks such as quests, bug runs, stingers, etc. Any time away from your gathering field can result in the loss of your field boost."
 				), "WARNING!!", 257 " T30"
@@ -19912,8 +19913,8 @@ start(*){
 			else
 				nm_setStatus("Warning",
 					(StickerStackHive + StickerStackCub > 0) ? ("`nSticker Stack is enabled. Unwanted stickers may be donated.`nYou have also enabled **VALUABLE STICKERS:**"
-					(StickerStackHive ? "`n- **__Hive Skins__**" : "") 
-					(StickerStackCub ? "`n- **__Cub Skins__**" : "") 
+					(StickerStackHive ? "`n- **__Hive Skins__**" : "")
+					(StickerStackCub ? "`n- **__Cub Skins__**" : "")
 					(StickerStackVoucher ? "`n- **__Vouchers__**" : ""))
 				: "")
 		}
@@ -19921,7 +19922,7 @@ start(*){
 		if AnnounceGuidingStar
 			if !RemoteStart
 				nm_AnnounceGuidWarn(MainGui["AnnounceGuidingStar"])
-			else 
+			else
 				nm_setStatus("Warning","`nAnnounce Guiding Star is enabled. Make sure you are in a private server.")
 	}
 	ActivateRoblox()
@@ -19934,7 +19935,7 @@ start(*){
 		;check UIPI
 		try PostMessage 0x100, 0x7, 0, , "ahk_id " hRoblox
 		catch {
-			if !RemoteStart 
+			if !RemoteStart
 				MsgBox "
 				(
 				Your Roblox window is run as admin, but the macro is not!
@@ -19948,7 +19949,7 @@ start(*){
 		}
 		try PostMessage 0x101, 0x7, 0xC0000000, , "ahk_id " hRoblox
 		if (offsetfail = 1)
-			if !RemoteStart 
+			if !RemoteStart
 				MsgBox "
 				(
 				Unable to detect in-game GUI offset!
@@ -19961,7 +19962,7 @@ start(*){
 
 				Join our Discord server for support and our Knowledge Base post on this topic (Unable to detect in-game GUI offset)!
 				)", "WARNING!!", 0x1030 " T60"
-			else 
+			else
 				nm_setStatus("Error","`nUnable to detect in-game GUI offset! Please check that all of your settings are correct.")
 	}
 	nm_OpenMenu()
