@@ -521,9 +521,9 @@ EasterEgg()
         ["gRhe8DeedJcfzSpnsVmKBL0eR6Q3g32QGYIoLOZegBusH06kLJVnxQjDPS0=", "Legendary"],
         ["oR5dpD2RfZcMgiRt8kmKUK4UXqQugnbQA8MneA==", "Rare"],
         ["iDlhpDeDM8QCgjl++FaMBKAHT6QtgDPfDMZpeP4biBGiFArwNpUz2wTAO23jUoAD", "Epic"],
-        ["qwNF4DeVM8QY0D9l516BUKUYQeF+yDPfAtc7fw==", "Legendary"], ;myu after i was unbanned from no appeal and then got no appealed
-        ["kB4K8zaRZ5Aegj1k9BuHH71RWvY7lnrPTcA=", "Mythic"], ;my first message ever to natro macro
-        ["kB5fpDOVZ5cAx2lt5RuEUL8UWP1+h3beH8ZpePhWgFCgHwrpJ9B/3gvHZw==", "Astral"] ;sums up who i was and why i was a demon. 16 bans. what a record.
+        ["qwNF4DeVM8QY0D9l516BUKUYQeF+yDPfAtc7fw==", "Legendary"],
+        ["kB4K8zaRZ5Aegj1k9BuHH71RWvY7lnrPTcA=", "Mythic"], 
+        ["kB5fpDOVZ5cAx2lt5RuEUL8UWP1+h3beH8ZpePhWgFCgHwrpJ9B/3gvHZw==", "Astral"]
     ]
 
     static totalWeight := 0
