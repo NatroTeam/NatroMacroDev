@@ -23,6 +23,8 @@ You should have received a copy of the license along with Natro Macro. If not, p
 #Include "DurationFromSeconds.ahk"
 #Include "nowUnix.ahk"
 #include "ErrorHandling.ahk"
+#Include "OCRInit.ahk"
+#Include "nm_cornerPrompt.ahk"
 SetWorkingDir A_ScriptDir "\.."
 
 if (A_Args.Length = 0)
@@ -48,6 +50,8 @@ ConvertBalloon := A_Args[10]
 NightMemoryMatchCheck := A_Args[11]
 ;LastNightMemoryMatch := A_Args[12] not in use
 
+if !(OCREngine := OCRInit())
+	ExitApp()
 pToken := Gdip_Startup()
 bitmaps := Map(), bitmaps.CaseSense := 0
 #Include "%A_ScriptDir%\..\nm_image_assets\offset\bitmaps.ahk"
@@ -373,7 +377,7 @@ nm_backpackPercentFilter(){
 }
 
 nm_guidingStarDetect(){
-	static LastGuidDetected:=0, fieldnames := ["PineTree", "Stump", "Bamboo", "BlueFlower", "MountainTop", "Cactus", "Coconut", "Pineapple", "Spider", "Pumpkin", "Dandelion", "Sunflower", "Clover", "Pepper", "Rose", "Strawberry", "Mushroom"]
+	static LastGuidDetected:=0, fieldnames := ["tree", "stum", "bamb", "bluef", "ntain", "cact", "coco", "pinea", "spi", "pump", "dand", "sunfl", "clov", "pep", "ros", "straw", "mush"]
 
 	if ((AnnounceGuidingStar=0) || (nowUnix()-LastGuidDetected<10))
 		return
@@ -383,7 +387,7 @@ nm_guidingStarDetect(){
 	ww:=windowX+windowWidth
 	wh:=windowY+windowHeight
 
-	GSfound:=0
+	GSfound:=0, lines := []
 	Loop 2 {
 		try
 			result := ImageSearch(&FoundX, &FoundY, xi, yi, ww, wh, "*50 nm_image_assets\guiding_star_icon" A_Index ".png")
@@ -391,16 +395,17 @@ nm_guidingStarDetect(){
 			return
 		if (result = 1) {
 			GSfound:=1
+			lines := nm_cornerPrompt()
 			break
 		}
 	}
 
-	if(GSfound){
+	if(GSfound && (lines.Length > 0)){
 		for value in fieldnames {
-			try
-				result := ImageSearch(&FoundX, &FoundY, xi, yi, ww, wh, "*50 nm_image_assets\guiding_star_" value ".png")
-			catch
-				return
+			for line in lines {
+				if result := InStr(line.Text, "star") && InStr(line.Text, value)
+					break
+			}
 			if (result = 1) {
 				if WinExist("natro_macro ahk_class AutoHotkey") {
 					Send_WM_COPYDATA(value, "natro_macro ahk_class AutoHotkey", 1)

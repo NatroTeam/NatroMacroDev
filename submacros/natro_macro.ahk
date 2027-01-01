@@ -11735,6 +11735,7 @@ nm_Start(){
 #Include "%A_ScriptDir%\..\lib"
 #Include "nm_OpenMenu.ahk"
 #Include "nm_InventorySearch.ahk"
+#Include "nm_cornerPrompt.ahk"
 ;interrupts
 nm_MondoInterrupt() => (utc_min := FormatTime(A_NowUTC, "m"), now := nowUnix(),
 	((MondoBuffCheck = 1) && ((utc_min<14 && (now-LastMondoBuff)>960 && MondoAction="Kill")
@@ -19829,15 +19830,6 @@ nm_openChat(){
         coords := StrSplit(out, ",")
         Click(windowX + 120 + coords[1], windowY + yOffset - 20 + coords[2])
     }
-}
-nm_cornerPrompt() {
-	global OCREngine
-	GetRobloxClientPos()
-	pBMScreen := Gdip_BitmapFromScreen(windowX + (windowWidth - 400) "|" windowY + windowHeight * 2 // 3  "|400|" windowHeight // 3)
-	lines := []
-	try lines := OCREngine.ReadFromGpBitmap(pBMScreen).Lines
-	Gdip_DisposeImage(pBMScreen)
-	return lines
 }
 nm_IncrementStat(stat, amount:=1){ ; //todo: add to Quests/Bugrun when they are rewritten
 	global TotalBossKills, SessionBossKills
