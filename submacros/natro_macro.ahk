@@ -123,6 +123,7 @@ OnMessage(0x5557, nm_ForceReconnect)
 OnMessage(0x5558, nm_AmuletPrompt)
 OnMessage(0x5559, nm_FindItem)
 OnMessage(0x5560, nm_copyDebugLog)
+OnMessage(0x5561, nm_walkCorrectionFailed)
 OnMessage(0x0020, nm_WM_SETCURSOR)
 
 ; set version identifier
@@ -1523,7 +1524,7 @@ try Hotkey StopHotkey, stop, "On"
 if !(OCREngine := OCRInit())
 	ExitApp
 pToken := Gdip_Startup()
-currentWalk := {pid:"", name:""} ; stores "pid" (script process ID) and "name" (pattern/movement name)
+currentWalk := {pid:"", name:"", correctionFailed:false}
 
 priorityList:=[], defaultPriorityList:=["Night", "Mondo", "Planter", "Bugrun", "Collect", "Quest", "Boost", "GoGather"]
 for x in StrSplit(priorityListNumeric)
@@ -14329,7 +14330,7 @@ nm_fieldBoostCheck(fieldName, variant:=0){
 					stacks := 1
 					if !variant {
 						if !DigitDetection.dll
-							DigitDetection.init(A_ScriptDir "\..\lib\digit_detection32.dll")
+							DigitDetection.init()
 						stacks := DigitDetection.ReadMultiplier(pBMScreen, ico, 12, 38, 26)
 					}
 					Gdip_DisposeImage(pBMScreen)
@@ -17549,6 +17550,14 @@ nm_Walk(tiles, MoveKey1, MoveKey2:=0){ ; string form of the function which holds
 	Send "{' MoveKey1 ' up}' (MoveKey2 ? '{' MoveKey2 ' up}"' : '"')
 	)
 }
+nm_walkCorrectionFailed(code, bits, *) {
+	if currentWalk.correctionFailed
+		return
+	currentWalk.correctionFailed := true
+	msg := "MoveSpeed Correction disabled until restart. Using fixed speed. digit_detection" bits ".dll failed (error " code ")."
+	nm_setStatus("Warning", msg)
+	TrayTip msg, "Natro Macro", 2
+}
 nm_createWalk(movement, name:="", vars:="") ; this function generates the 'walk' code and runs it for a given 'movement' (AHK code string), using movespeed correction if 'NewWalk' is enabled and legacy movement otherwise
 {
 	global NewWalk
@@ -17569,6 +17578,7 @@ nm_createWalk(movement, name:="", vars:="") ; this function generates the 'walk'
 	ProcessSetPriority("AboveNormal")
 	KeyHistory 0
 	ListLines 0
+	' nm_KeyVars() '
 	OnExit(ExitFunc)
 
 	#Include "%A_ScriptDir%\lib"
@@ -17582,12 +17592,14 @@ nm_createWalk(movement, name:="", vars:="") ; this function generates the 'walk'
 	; #Include Walk.ahk performs most of the initialisation, i.e. creating bitmaps and storing the necessary functions
 	; MoveSpeedNum must contain the exact in-game movespeed without buffs so the script can calculate the true base movespeed
 
-	. (NewWalk ?
+	. (NewWalk && !currentWalk.correctionFailed ?
 	(
 	'
 	#Include "Walk.ahk"
 
 	movespeed := ' MoveSpeedNum '
+	if !DigitDetection.init()
+		DllCall("PostMessageW", "Ptr", ' A_ScriptHwnd ', "UInt", 0x5561, "Ptr", DigitDetection.loadError, "Ptr", A_PtrSize * 8)
 	both            := (Mod(movespeed*1000, 1265) = 0) || (Mod(Round((movespeed+0.005)*1000), 1265) = 0)
 	hasty_guard     := (both || Mod(movespeed*1000, 1100) < 0.00001)
 	gifted_hasty    := (both || Mod(movespeed*1000, 1150) < 0.00001)
@@ -17607,7 +17619,6 @@ nm_createWalk(movement, name:="", vars:="") ; this function generates the 'walk'
 	'
 	offsetY := ' GetYOffset() '
 
-	' nm_KeyVars() '
 	' vars '
 
 	start()
@@ -17616,7 +17627,7 @@ nm_createWalk(movement, name:="", vars:="") ; this function generates the 'walk'
 	nm_Walk(tiles, MoveKey1, MoveKey2:=0)
 	{
 		Send "{" MoveKey1 " down}" (MoveKey2 ? "{" MoveKey2 " down}" : "")
-		' (NewWalk ? 'Walk(tiles)' : ('HyperSleep(4000/' MoveSpeedNum '*tiles)')) '
+		Walk(tiles)
 		Send "{" MoveKey1 " up}" (MoveKey2 ? "{" MoveKey2 " up}" : "")
 	}
 

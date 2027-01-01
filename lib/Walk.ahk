@@ -1,5 +1,4 @@
 ﻿pToken := Gdip_Startup()
-; buff characters for stack detection
 #Include DigitDetection.ahk
 
 ; bitmaps for buff identification
@@ -22,11 +21,11 @@ bitmaps["pBMBearMother"] := Gdip_BitmapFromBase64("iVBORw0KGgoAAAANSUhEUgAAABAAA
 
 offsetY := 0
 
-DigitDetection.init()
-
-
 Walk(n, hasteCap:=0)
 {
+	if !DigitDetection.dll
+		return HyperSleep(4000 / movespeed * n)
+
 	;hasteCap values > 0 will cause all haste values lower than it to be treated as no haste but haste values above it will be treated as the cap value.
 	;In otherwords, no haste compensation up to the cap and then 100% compensation after that.
 	static freq := 0, init := DllCall("QueryPerformanceFrequency", "Int64*", &freq) ; obtain frequency on first execution
@@ -43,7 +42,7 @@ DetectMovespeed(&s, &f, hasteCap:=0)
 	static chdc := CreateCompatibleDC(), last_width := 0, _deinit := {}.DefineProp("__Delete", {Call: deinit}), hbm := 0, obm := 0
 	DllCall("QueryPerformanceCounter", "Int64*", &s := 0)
 	
-	global hasty_guard, gifted_hasty, base_movespeed, buff_characters, bitmaps, offsetY
+	global hasty_guard, gifted_hasty, base_movespeed, bitmaps, offsetY
 	
 	; check roblox window exists
 	GetRobloxClientPos()
