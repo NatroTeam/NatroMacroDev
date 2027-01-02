@@ -61,19 +61,19 @@ pl_findPlanterInField(field, name, atField) {
         nm_Reset(1, pl_planterBeeWait(field))
         nm_OpenMenu("itemmenu")
         nm_setStatus("Traveling", name " (" field ")")
-        if pl_planterInterrupted(true) || !pl_gotoPlanter(field, false) {
+        if pl_planterInterrupted(true) || !pl_gotoPlanter(field) {
             nm_endWalk()
             return "Interrupted"
         }
     }
 
-    pos := nm_InventorySearch(name, "up", PlanterRules.InventoryScroll, , , , &unread)
-    if !atField {
-        arrived := KeyWait("F14", PlanterRules.WalkTimeout)
-        nm_endWalk()
-        if !arrived
-            return "Interrupted"
-    }
+    pos := nm_InventorySearch(name, &unread)
+    ; if !atField {
+    ;     arrived := KeyWait("F14", PlanterRules.WalkTimeout)
+    ;     nm_endWalk()
+    ;     if !arrived
+    ;         return "Interrupted"
+    ; }
     if result := pl_waitForPlanterField(field)
         return result
 
@@ -166,7 +166,7 @@ pl_placePlanter(task, atField := false) {
     }
 
     nm_setStatus("Placing", task.Name)
-    MouseMove windowX + pos[inventory_x], windowY + pos[inventory_y]
+    MouseMove pos[inventory_x], pos[inventory_y]
     Click
 
     if !pl_planterPrompt("Yes", &clicked) {
@@ -657,7 +657,7 @@ pl_checkReturned(slot, success) {
         return "Failed"
     if youDied || pl_planterInterrupted() || !ActivateRoblox()
         return "Interrupted"
-    if nm_InventorySearch(slot.Name, "up", PlanterRules.InventoryScroll, , , , &unread)
+    if nm_InventorySearch(slot.Name, &unread)
         return success
 
     return unread ? "Interrupted" : "Failed"

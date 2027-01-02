@@ -794,7 +794,7 @@ qs_feed(food) {
 
         x := windowX + windowWidth // 2
         y := windowY + 41 * windowHeight // 100 - 10 * (A_Index - 1)
-        MouseClickDrag "Left", windowX + pos[1], windowY + pos[2], x, y, 5
+        MouseClickDrag "Left", pos[1], pos[2], x, y, 5
         Sleep 500
 
         if !qs_feedPrompt(&feedX, &feedY, &inputX)

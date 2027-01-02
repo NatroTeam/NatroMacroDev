@@ -147,19 +147,19 @@ mp_useGlitter(i, at_field := false) {
         nm_Reset(1, pl_planterBeeWait(field))
         nm_OpenMenu("itemmenu")
         nm_setStatus("Traveling", "Glitter: " PlanterName%i% " (" field ")")
-        if !pl_gotoPlanter(field, false) {
+        if !pl_gotoPlanter(field) {
             nm_endWalk()
             return 0
         }
     }
 
-    pos := nm_InventorySearch("glitter", "down", 30, "up")
-    if !at_field {
-        arrived := KeyWait("F14", PlanterRules.WalkTimeout)
-        nm_endWalk()
-        if !arrived
-            return 0
-    }
+    pos := nm_InventorySearch("glitter")
+    ; if !at_field {
+    ;     arrived := KeyWait("F14", PlanterRules.WalkTimeout)
+    ;     nm_endWalk()
+    ;     if !arrived
+    ;         return 0
+    ; }
 
     if !pos {
         nm_setStatus("Missing", "Glitter")
@@ -169,7 +169,7 @@ mp_useGlitter(i, at_field := false) {
     if pl_waitForPlanterField(field) || !ActivateRoblox() || !GetRobloxClientPos()
         return 0
 
-    MouseClickDrag "Left", windowX + pos[1], windowY + pos[2], windowX + windowWidth // 2, windowY + windowHeight // 2, drag_speed
+    MouseClickDrag "Left", pos[1], pos[2], windowX + windowWidth // 2, windowY + windowHeight // 2, drag_speed
     now := LastGlitter := nowUnix()
     IniWrite LastGlitter, PlanterRules.AutoConfig, "Boost", "LastGlitter"
     pl_savePlanterSlot(i, {PlanterGlitter: now})

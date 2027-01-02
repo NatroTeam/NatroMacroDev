@@ -86,6 +86,9 @@ MonsterRespawnTime := A_Args[35]
 HoneyUpdateSSCheck := A_Args[36]
 discordUIDCommands := A_Args[37]
 
+coordinateMask := A_Args[38]
+shiftOffset := A_Args[39]
+
 pToken := Gdip_Startup()
 OnExit(ExitFunc)
 OnMessage(0x004A, nm_sendPostData, 255)
@@ -2613,12 +2616,12 @@ nm_sendItemPicture(wParam, lParam,*) {
 					discord.SendEmbed("No Roblox window found!", 16711731)
 				case 1:
 					discord.SendEmbed("Item was not found.", 16711731)
-				case 2:
-					discord.SendEmbed("Can't open inventory!", 16711731)
+				; case 2:
+				; 	discord.SendEmbed("Can't open inventory!", 16711731)
 			}
 		default:
 			GetRobloxClientPos()
-			discord.SendEmbed("Item Found!", 5066239, , (pBMScreen := Gdip_BitmapFromScreen(windowX "|" wParam "|306|97")))
+			discord.SendEmbed("Item Found!", 5066239, , (pBMScreen := Gdip_BitmapFromScreen(wParam & coordinateMask "|" wParam >> shiftOffset "|69|69")))
 			Gdip_DisposeImage(pBMScreen)
 	}
 }
