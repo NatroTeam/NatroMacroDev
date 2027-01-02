@@ -61,19 +61,19 @@ pl_findPlanterInField(field, name, atField) {
         nm_Reset(1, pl_planterBeeWait(field))
         nm_OpenMenu("itemmenu")
         nm_setStatus("Traveling", name " (" field ")")
-        if pl_planterInterrupted(true) || !pl_gotoPlanter(field, false) {
+        if pl_planterInterrupted(true) || !pl_gotoPlanter(field) {
             nm_endWalk()
             return "Interrupted"
         }
     }
 
     pos := nm_InventorySearch(name, &unread)
-    if !atField {
-        arrived := KeyWait("F14", PlanterRules.WalkTimeout)
-        nm_endWalk()
-        if !arrived
-            return "Interrupted"
-    }
+    ; if !atField {
+    ;     arrived := KeyWait("F14", PlanterRules.WalkTimeout)
+    ;     nm_endWalk()
+    ;     if !arrived
+    ;         return "Interrupted"
+    ; }
     if result := pl_waitForPlanterField(field)
         return result
 

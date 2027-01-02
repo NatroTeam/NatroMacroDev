@@ -147,19 +147,19 @@ mp_useGlitter(i, at_field := false) {
         nm_Reset(1, pl_planterBeeWait(field))
         nm_OpenMenu("itemmenu")
         nm_setStatus("Traveling", "Glitter: " PlanterName%i% " (" field ")")
-        if !pl_gotoPlanter(field, false) {
+        if !pl_gotoPlanter(field) {
             nm_endWalk()
             return 0
         }
     }
 
     pos := nm_InventorySearch("glitter")
-    if !at_field {
-        arrived := KeyWait("F14", PlanterRules.WalkTimeout)
-        nm_endWalk()
-        if !arrived
-            return 0
-    }
+    ; if !at_field {
+    ;     arrived := KeyWait("F14", PlanterRules.WalkTimeout)
+    ;     nm_endWalk()
+    ;     if !arrived
+    ;         return 0
+    ; }
 
     if !pos {
         nm_setStatus("Missing", "Glitter")
