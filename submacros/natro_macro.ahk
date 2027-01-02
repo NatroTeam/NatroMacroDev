@@ -12029,6 +12029,8 @@ nm_FindItem(chosenItem, *) {
 		DetectHiddenWindows 0
 		return 0
 	}
+	if WinExist("ahk_class AutoHotkey ahk_pid " currentWalk.pid)
+		Send "{F16}"
 	Prev_ShiftLock := ShiftLockEnabled
 	nm_setShiftLock(0)
 	pos := nm_InventorySearch(items[chosenItem])
@@ -12045,6 +12047,8 @@ nm_FindItem(chosenItem, *) {
 	DetectHiddenWindows 0
 	nm_OpenMenu()
 	nm_setShiftLock(Prev_ShiftLock)
+	if WinExist("ahk_class AutoHotkey ahk_pid " currentWalk.pid)
+		Send "{F16}"
 }
 nm_gotoRamp(){
 	global FwdKey, RightKey, HiveSlot, state, objective, HiveConfirmed
