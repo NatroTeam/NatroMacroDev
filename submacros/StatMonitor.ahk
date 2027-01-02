@@ -48,7 +48,7 @@ Gdip_SetInterpolationMode(G, 7)
 ; store buff icons for drawing
 (buff_bitmaps := Map()).CaseSense := 0
 (bitmaps := Map()).CaseSense := 0
-DigitDetection.init(A_ScriptDir "\..\lib\digit_detection64.dll")
+DigitDetection.init(A_ScriptDir "\..\lib\detection\digit_detection64.dll")
 
 #Include "%A_ScriptDir%\..\nm_image_assets\offset\bitmaps.ahk"
 #Include "%A_ScriptDir%\..\nm_image_assets\statmonitor\bitmaps.ahk"

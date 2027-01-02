@@ -5,7 +5,7 @@
  ***********************************************************************/
 Class DigitDetection {
     static dll := ""
-    static init(dll := A_ScriptDir "\lib\digit_detection" . A_PtrSize * 8 . ".dll") {
+    static init(dll := A_ScriptDir "\lib\detection\digit_detection" . A_PtrSize * 8 . ".dll") {
         this.dll := dll
         if !DllCall("LoadLibrary", "str", this.dll, "ptr")
             throw Error("Could not load " this.dll)

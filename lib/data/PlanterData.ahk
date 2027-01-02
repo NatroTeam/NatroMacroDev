@@ -274,3 +274,13 @@ PlanterData["Cactus"] := {Nectar: "Invigorating", Types: [
     {Name: "PaperPlanter", Rate: 0.75, GrowTime: 3600},
     {Name: "TicketPlanter", Rate: 2, GrowTime: 7200}
 ]}
+
+nectarnames:=["Comforting", "Refreshing", "Satisfying", "Motivating", "Invigorating"]
+planternames:=["PlasticPlanter", "CandyPlanter", "BlueClayPlanter", "RedClayPlanter", "TackyPlanter", "PesticidePlanter", "HeatTreatedPlanter", "HydroponicPlanter", "PetalPlanter", "PlanterOfPlenty", "PaperPlanter", "TicketPlanter"]
+fieldnames:=["dandelion", "sunflower", "mushroom", "blueflower", "clover", "strawberry", "spider", "bamboo", "pineapple", "stump", "cactus", "pumpkin", "pinetree", "rose", "mountaintop", "pepper", "coconut"]
+
+ComfortingFields:=["Dandelion", "Bamboo", "Pine Tree"]
+RefreshingFields:=["Coconut", "Strawberry", "Blue Flower"]
+SatisfyingFields:=["Pineapple", "Sunflower", "Pumpkin"]
+MotivatingFields:=["Stump", "Spider", "Mushroom", "Rose"]
+InvigoratingFields:=["Pepper", "Mountain Top", "Clover", "Cactus"]
